@@ -37,6 +37,7 @@ if (count _podPaid == 2 && {(_podPaid select 1) isEqualTo _side} && {!(call MCCM
 	_podBack = [floor (_ca * _pct), floor (_cs * _pct), floor (_cf * _pct), floor (_cm * _pct)];
 };
 private _name = getText (configOf _v >> "displayName");
+[getPosATL _v, "Salvage", typeOf _v, alive _v] remoteExec ["MCCMK_fnc_wreckMark", 0];
 {deleteVehicle _x} forEach (crew _v);
 deleteVehicle _v;
 if (count _podBack == 4 && {((_podBack select 0) + (_podBack select 1) + (_podBack select 2) + (_podBack select 3)) > 0}) exitWith {

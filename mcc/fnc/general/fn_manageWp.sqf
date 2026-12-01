@@ -20,6 +20,7 @@ private _objects = objNull;
 private _wpObject = nil;
 private _wp2 = [];
 private _WPTypeIndecator = 0;
+private _mkGiDrv = false;
 private _wpTypes = [];
 private _isShown = false;
 
@@ -51,8 +52,29 @@ _WPTypeIndecator 	= _wpArray select 0;
 
 	_wpTypes = ["MOVE", "DESTROY", "GETIN", "SAD", "JOIN", "LEADER", "GETOUT", "CYCLE", "LOAD", "UNLOAD", "TR UNLOAD", "HOLD", "SENTRY","GUARD","SUPPORT","GETIN NEAREST","DISMISS","Helicopter - Land","Helicopter - Get in","Artillery - Fire Mission","Loiter","Taru - Pick up pod","Taru - Winch drop pod","Taru - Parachute pod","Taru - Release pod"];
 	//(MK) 25-31: the console's troop drops (handled before here); 32 / 33: the water landings (MCCMK_fnc_heliWaterLandWp)
-	_wpTypes append ["MOVE", "MOVE", "MOVE", "MOVE", "MOVE", "MOVE", "MOVE", "Water landing (engine on)", "Water landing (engine off)", "MOVE", "Boat drop (landed)", "Boat drop (low hover)", "Boat load"];
+	_wpTypes append ["MOVE", "MOVE", "MOVE", "MOVE", "MOVE", "MOVE", "MOVE", "Water landing (engine on)", "Water landing (engine off)", "MOVE", "Boat drop (landed)", "Boat drop (low hover)", "Boat load", "GETIN"];
 	_wpType  = _wpTypes param [_WPTypeIndecator, "MOVE"];	//(MK) the console's troop drops (25-30) aren't in this list (Clear with one selected failed)
+	_mkGiDrv = _WPTypeIndecator isEqualTo 38;
+};
+
+if (missionNamespace getVariable ["MCC_debug", false]) then {
+	{
+		private _mkEg = _x;
+		if (!isNull _mkEg) then {
+			private _mkEl = leader _mkEg;
+			private _mkEv = vehicle _mkEl;
+			if (_mkEv != _mkEl && {_mkEv in (missionNamespace getVariable [format ["MCC_evacVehicles_%1", side _mkEg], []])}) then {
+				private _mkEd = driver _mkEv;
+				["INFO", "console", "%1 (leader a player %2) is aboard the evac %3: order %4, action %5 | its driver %6 of %7 - a player %8, same squad %9, same side %10, commandable %11 | an order of this kind is handed to the crew %12 | the crew has %13 waypoint(s), current %14", [
+					_mkEg, isPlayer _mkEl, typeOf _mkEv, _wpType, _action,
+					if (isNull _mkEd) then {"none"} else {name _mkEd}, group _mkEd, isPlayer _mkEd, (group _mkEd) == _mkEg, (side (group _mkEd)) == (side _mkEg),
+					(group _mkEd) getVariable ["MCC_canbecontrolled", false],
+					!(_wpType in ["GETIN", "JOIN", "LEADER", "GETOUT", "GETIN NEAREST", "DISMISS", "Helicopter - Get in", "Artillery - Fire Mission"]),
+					count (waypoints (group _mkEd)), currentWaypoint (group _mkEd)
+				]] call MCC_fnc_log;
+			};
+		};
+	} forEach _groups;
 };
 
 //(MK) A group riding as passengers in a vehicle driven by another group can't take the vehicle anywhere itself: the order
@@ -79,7 +101,9 @@ if !(_wpType in ["GETIN", "JOIN", "LEADER", "GETOUT", "GETIN NEAREST", "DISMISS"
 	private _mkJobbed = if (_fromJob) then {false} else {[_x, _action, _wpLoc, _wpArray, _isShown, _wpType] call MCCMK_fnc_wpJob};
 	if (!_mkJobbed) then {
 	if (isPlayer (leader _x)) then {["DEBUG", "console", "manageWp: %1 (player-led) action %2 to %3, type %4, had %5 waypoints (current %6)", [_x, _action, _wpLoc apply {round _x}, _wpType, count (waypoints _x), currentWaypoint _x]] call MCC_fnc_log};
-	if (_action != 0 || {isPlayer (leader _x)}) then {while {(count (waypoints _x)) > 0} do {deleteWaypoint ((waypoints _x) select 0)}};	//Delete WP
+	private _mkDis = !isPlayer (leader _x) && {(waypointType [_x, currentWaypoint _x]) == "DISMISS"};
+	private _mkMenDis = !isPlayer (leader _x) && {((units _x) findIf {(currentCommand _x) == "DISMISS"}) >= 0};
+	if (_action != 0 || {isPlayer (leader _x)} || {_mkDis}) then {while {(count (waypoints _x)) > 0} do {deleteWaypoint ((waypoints _x) select 0)}};	//Delete WP
 	if (_action <2) then																						//Add or replace WP
 		{
 			private _mkN0 = count (waypoints _x);
@@ -98,6 +122,26 @@ if !(_wpType in ["GETIN", "JOIN", "LEADER", "GETOUT", "GETIN NEAREST", "DISMISS"
 						if (isnil "_wpObject") exitWith 				//Exit - no vehicle found
 							{
 								_wp = _x addWaypoint [_wpLoc, 0];
+								_wp setWaypointType _wpType;
+								_wp setWaypointCombatMode (_wpArray select 1);
+								_wp setWaypointFormation (_wpArray select 2);
+								_wp setWaypointSpeed (_wpArray select 3);
+								_wp setWaypointBehaviour (_wpArray select 4);
+								_wp setWaypointStatements [(_wpArray select 5),(_wpArray select 6)];
+								_wp setWaypointTimeout [_wpArray select 7,_wpArray select 7,_wpArray select 7];
+							};
+						private _mkGiMe = _x;
+						private _mkGiOwn = (({alive _x} count (crew _wpObject)) != 0) && {((crew _wpObject) findIf {alive _x && {(group _x) != _mkGiMe}}) < 0};
+						if (_mkGiOwn) exitWith
+							{
+								private _mkGiFoot = (units _mkGiMe) select {alive _x && {vehicle _x == _x}};
+								{_x assignAsCargo _wpObject} forEach _mkGiFoot;
+								if (_mkGiDrv && {isNull (driver _wpObject)}) then {
+									(leader _mkGiMe) assignAsDriver _wpObject;
+									_mkGiFoot pushBackUnique (leader _mkGiMe);
+								};
+								_mkGiFoot orderGetIn true;
+								_wp = _mkGiMe addWaypoint [_wpLoc, 0];
 								_wp setWaypointType _wpType;
 								_wp setWaypointCombatMode (_wpArray select 1);
 								_wp setWaypointFormation (_wpArray select 2);
@@ -133,6 +177,14 @@ if !(_wpType in ["GETIN", "JOIN", "LEADER", "GETOUT", "GETIN NEAREST", "DISMISS"
 							{
 								_wp = _x addWaypoint [_wpObject, 0];	//If transport empty
 								_wp setWaypointType _wpType;
+								if (_mkGiDrv) then {
+									private _mkGiSq = _x;
+									private _mkGiLd = leader _mkGiSq;
+									{if (_x == _mkGiLd) then {_x assignAsDriver _wpObject} else {_x assignAsCargo _wpObject}} forEach (units _mkGiSq);
+									(units _mkGiSq) orderGetIn true;
+								} else {
+									_wp waypointAttachVehicle _wpObject;
+								};
 								_wp setWaypointCombatMode (_wpArray select 1);
 								_wp setWaypointFormation (_wpArray select 2);
 								_wp setWaypointSpeed (_wpArray select 3);
@@ -319,7 +371,7 @@ if !(_wpType in ["GETIN", "JOIN", "LEADER", "GETOUT", "GETIN NEAREST", "DISMISS"
 						if (isPlayer (leader _x)) then {
 							[_x, _wpLoc] remoteExec ["MCC_fnc_formationMove", leader _x];
 						} else {
-							if (_action != 0) then {private _ld = leader _x; {if (_x != _ld) then {_x doFollow _ld}} forEach units _x};
+							if (_action != 0 || {_mkDis}) then {private _ld = leader _x; {if (_x != _ld && {vehicle _x == _x}) then {_x doFollow _ld}} forEach units _x};
 						};
 					};
 			};
@@ -338,6 +390,22 @@ if !(_wpType in ["GETIN", "JOIN", "LEADER", "GETOUT", "GETIN NEAREST", "DISMISS"
 				};
 			};
 		};
+	if (!isPlayer (leader _x) && {_action < 2} && {_action != 0 || _mkDis} && {(count (waypoints _x)) > 0}) then {_x setCurrentWaypoint [_x, 0]};
+	if (_mkMenDis && {_action < 2} && {(count (waypoints _x)) > 0}) then {private _g = _x; private _ld = leader _g; {if (_x != _ld && {(currentCommand _x) == "DISMISS"}) then {[_x] joinSilent grpNull; [_x] joinSilent _g}} forEach (units _g); {_x doFollow _ld} forEach units _g; _ld doMove (waypointPosition [_g, currentWaypoint _g])};
+	if (_action < 2 && {_wpType in ["GETOUT", "UNLOAD", "TR UNLOAD"]} && {!isPlayer (leader _x)}) then {
+		private _mkG = _x;
+		private _mkRide = [];
+		{if (vehicle _x != _x) then {_mkRide pushBackUnique (vehicle _x)}} forEach (units _mkG);
+		{
+			private _mkV = _x;
+			private _mkD = driver _mkV;
+			private _mkOther = !isNull _mkD && {alive _mkD} && {(group _mkD) != _mkG};
+			private _mkPass = (isNull _mkD || {!alive _mkD}) && {((fullCrew [_mkV, "", false]) findIf {(group (_x select 0)) == _mkG && {(_x select 1) != "cargo"} && {!(_x select 4)}}) < 0};
+			if (_mkOther || _mkPass) then {
+				_mkG leaveVehicle _mkV;
+			};
+		} forEach _mkRide;
+	};
 	};
 } foreach _groups;
 

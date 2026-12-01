@@ -1,3 +1,4 @@
+if !(call MCCMK_fnc_mccActive) exitWith {_this spawn {waitUntil {sleep 2; call MCCMK_fnc_mccActive}; _this call MCCMK_fnc_salvageInit}};
 /*
 	MCCMK_fnc_salvageInit  (every computer, postInit)
 	Wreck salvage: every destroyed vehicle gets a "Salvage wreck" hold action (MCCMK_fnc_salvageAction) for every player,
@@ -41,23 +42,19 @@ if (hasInterface) then {
 		{[_x, 0, ["ACE_MainActions"], _act, true] call ace_interact_menu_fnc_addActionToClass} forEach ["Air", "LandVehicle"];
 	};
 	if (call MCCMK_fnc_scrollMenus) then {	//(MK) the scroll menu too with "ACE menu and scroll menu"
-		[] spawn {
-			waitUntil {sleep 1; !isNull player};
-			private _add = {
+		["salvageDrone", {
+				params ["_u"];
 				private _icon = "\a3\ui_f\data\IGUI\Cfg\Actions\repair_ca.paa";
-				[
-					player, "Salvage wreck", _icon, _icon,
+				[["hold", [
+					_u, "Salvage wreck", _icon, _icon,
 					"[cursorObject, _this] call MCCMK_salvageDroneOk && {call MCCMK_fnc_salvageCan}",
 					"!isNull (missionNamespace getVariable ['MCCMK_salvageDroneTgt', objNull]) && {(_this distance MCCMK_salvageDroneTgt) < 9}",
 					{MCCMK_salvageDroneTgt = cursorObject}, {},
 					{params ["", "_caller"]; if (!isNull MCCMK_salvageDroneTgt) then {[MCCMK_salvageDroneTgt, _caller] remoteExec ["MCCMK_fnc_salvageDone", 2]}},
 					{},
 					[], 5, 10, false, false
-				] call BIS_fnc_holdActionAdd;
-			};
-			call _add;
-			player addEventHandler ["Respawn", _add];
-		};
+				] call BIS_fnc_holdActionAdd]]
+		}] call MCCMK_fnc_unitActsRegister;
 	};
 };
 if (!isServer) exitWith {};
@@ -73,7 +70,7 @@ MCCMK_salvageOffer = {
 			params ["_v"];
 			sleep 120;
 			if (isNull _v || {alive _v}) exitWith {};
-			if ([["hq", 1], _v, 300] call MCC_fnc_CheckBuildings) then {{deleteVehicle _x} forEach (crew _v); deleteVehicle _v};
+			if ([["hq", 1], _v, 300] call MCC_fnc_CheckBuildings) then {[getPosATL _v, "Automatic salvage at base", typeOf _v, alive _v] remoteExec ["MCCMK_fnc_wreckMark", 0]; {deleteVehicle _x} forEach (crew _v); deleteVehicle _v};
 		};
 	};
 };

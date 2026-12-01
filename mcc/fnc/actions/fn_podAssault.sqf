@@ -91,10 +91,10 @@ if (((toLower (typeOf _p)) find "_fuel") >= 0) then {
 // (MK) The transport (covered) pod: its ramp opens as it's lowered, and it's "down" when its underside is on the ground
 // (its centre sits higher than the bench's).
 private _covered = ((toLower (typeOf _p)) find "covered") >= 0;
-if (_covered) then {
+if (_covered && {!(_p getVariable ["MCCMK_podDoorsManual", false])}) then {
 	{
 		private _an = toLower (configName _x);
-		if ((_an find "door") >= 0 || {(_an find "ramp") >= 0}) then {_p animateSource [configName _x, 1]};
+		if ((_an find "door") >= 0 || {(_an find "ramp") >= 0}) then {if ((getText (_x >> "source")) == "door") then {_p animateDoor [configName _x, 1]} else {_p animateSource [configName _x, 1]}};
 	} forEach ("true" configClasses (configOf _p >> "AnimationSources"));
 };
 // (MK) every pod - bench and transport - is "down" when its underside is on the ground (the bench went by its centre)
@@ -114,6 +114,20 @@ private _atl = 0;
 private _hitObj = objNull;
 private _lastZ = (getPosATL _p) select 2;
 private _lastMove = time;
+private _fnc_lowGap = {
+	private _crewP = crew _p;
+	private _g = 99;
+	{
+		private _c = _p modelToWorldWorld _x;
+		private _hit = (lineIntersectsSurfaces [_c vectorAdd [0, 0, 0.5], _c vectorAdd [0, 0, -60], _h, _p, true, 4]) select {
+			private _o = _x select 2;
+			isNull _o || {!(_o isKindOf "CAManBase") && {!(_o in _crewP)} && {!(_o isKindOf "Rope")} && {_o != _h}}
+		};
+		private _gz = if (count _hit > 0) then {((_hit select 0) select 0) select 2} else {getTerrainHeightASL _c};
+		_g = _g min ((_c select 2) - _gz);
+	} forEach _corners;
+	_g
+};
 waitUntil {
 	private _pw = getPosWorld _p;
 	private _crewP = crew _p;
@@ -126,16 +140,7 @@ waitUntil {
 	_atl = _atl - _botOff + 1.5; _rel = _rel - _botOff + 1.5;	// underside within 0.5 m counts as down (< 2 below)
 	_hitObj = if (count _ins > 0) then {(_ins select 0) select 2} else {objNull};
 	// the lowest corner: its height above the terrain or whatever is under it
-	_lowGap = 99;
-	{
-		private _c = _p modelToWorldWorld _x;
-		private _hit = (lineIntersectsSurfaces [_c vectorAdd [0, 0, 0.5], _c vectorAdd [0, 0, -60], _h, _p, true, 4]) select {
-			private _o = _x select 2;
-			isNull _o || {!(_o isKindOf "CAManBase") && {!(_o in _crewP)} && {!(_o isKindOf "Rope")} && {_o != _h}}
-		};
-		private _gz = if (count _hit > 0) then {((_hit select 0) select 0) select 2} else {getTerrainHeightASL _c};
-		_lowGap = _lowGap min ((_c select 2) - _gz);
-	} forEach _corners;
+	_lowGap = call _fnc_lowGap;
 	_arrived = (_lowGap <= 0.2) || {!isNull _hitObj && {_hitObj isKindOf "Building"} && {_rel < 1.5} && {abs ((velocity _p) select 2) < 0.5}};
 	if (abs (_atl - _lastZ) > 0.3) then {_lastZ = _atl; _lastMove = time};
 	_stuck = !_arrived && {(time - _lastMove) > 3} && {count (ropes _h) > 0} && {ropeLength ((ropes _h) select 0) > 8};
@@ -166,7 +171,15 @@ if (missionNamespace getVariable ["MCC_debug", false]) then {
 	]] call MCC_fnc_log;
 };
 {ropeUnwind [_x, 0, ropeLength _x]} forEach (ropes _h);
-if (alive _h && {alive _p} && {_arrived}) then {sleep 1};	//(MK) held where it stopped - no more rope paid out (no slack)
+if (alive _h && {alive _p} && {_arrived}) then {
+	private _roof = !isNull _hitObj && {_hitObj isKindOf "Building"} && {_rel < 1.5};
+	private _fnc_settled = {((call _fnc_lowGap) <= 0.05) || {_roof && {abs ((velocity _p) select 2) < 0.2}}};
+	{ropeUnwind [_x, 2, ((ropeLength _x) + 1.5) min 100]} forEach (ropes _h);
+	private _ts = time + 2;
+	waitUntil {sleep 0.1; !alive _h || {!alive _p} || {count (ropes _h) == 0} || {call _fnc_settled} || {time > _ts}};
+	_arrived = alive _h && {alive _p} && {count (ropes _h) > 0} && {call _fnc_settled};
+	if (_arrived) then {sleep 1};
+};
 if (!alive _h || {!alive _p} || {count (ropes _h) == 0}) exitWith {["WARN", "podAssault", "%1: the pod was lost while lowering", [typeOf _h]] call MCC_fnc_log; false};
 if (!_arrived) exitWith {
 	private _docked = if (_sling) then {[_h, 5, false, false] call MCC_fnc_podDock} else {_h call MCC_fnc_attachPod; !isNull (_h getVariable ["MCC_attachedPod", objNull])};
@@ -184,6 +197,8 @@ if (!_arrived) exitWith {
 	} else {
 		["WARN", "podAssault", "%1: pod stopped above the ground %2 - troops kept aboard", [typeOf _h, ["(again)", "and could not be winched back up"] select (!_docked)]] call MCC_fnc_log;
 	};
+	if (_covered && {_docked} && {!_res} && {alive _p} && {!(_p getVariable ["MCCMK_podDoorsManual", false])}) then {{private _an = toLower (configName _x); if ((_an find "door") >= 0 || {(_an find "ramp") >= 0}) then {if ((getText (_x >> "source")) == "door") then {_p animateDoor [configName _x, 0]} else {_p animateSource [configName _x, 0]}}} forEach ("true" configClasses (configOf _p >> "AnimationSources"))};
+	if (_covered) then {_p setVariable ["MCCMK_podDoorsManual", nil, true]};
 	_res
 };
 
@@ -194,6 +209,18 @@ if (_leave) exitWith {
 	["INFO", "podAssault", "%1: pod set down at %2 and left there", [typeOf _h, mapGridPosition _p]] call MCC_fnc_log;
 	true
 };
+private _tw = time + 3;
+private _slk0 = 99;
+waitUntil {
+	_slk0 = 99;
+	{
+		(ropeEndPosition _x) params [["_e1", []], ["_e2", []]];
+		if (count _e1 > 2 && {count _e2 > 2}) then {_slk0 = _slk0 min ((ropeLength _x) - (_e1 distance _e2))};
+	} forEach (ropes _h);
+	if (_slk0 < 0.5) then {{ropeUnwind [_x, 2, ((ropeLength _x) + 0.5) min 100]} forEach (ropes _h)};
+	sleep 0.2;
+	_slk0 >= 0.5 || {time > _tw} || {!alive _p} || {count (ropes _h) == 0}
+};
 private _n = count (crew _p);
 {
 	["podMoveOut", [_x, "podAssault"]] remoteExec ["MCC_fnc_secAction", _x, false];
@@ -202,17 +229,22 @@ private _n = count (crew _p);
 private _tl = time + 20;
 waitUntil {
 	sleep 0.2;
-	// (MK) the ropes kept just taut while the passengers get out (taut ropes hold the bench upright): the pod lifted off
-	// the ground (the Taru climbing in its hover) - a little more rope; slack (the Taru sinking) - wound back in
+	// (MK) the ropes kept slack while the passengers get out, so the pod sits on the ground: the pod lifted off the ground
+	// (the Taru climbing in its hover) or under 0.5 m of slack - more rope; over 2 m of slack - wound back in to about 1 m
 	if (alive _p && {count (ropes _h) > 0}) then {
-		if ((((getPosATL _p) select 2) - _botOff) > 0.4) then {
+		private _slk = 99;
+		{
+			(ropeEndPosition _x) params [["_e1", []], ["_e2", []]];
+			if (count _e1 > 2 && {count _e2 > 2}) then {_slk = _slk min ((ropeLength _x) - (_e1 distance _e2))};
+		} forEach (ropes _h);
+		if ((call _fnc_lowGap) > 0.05 || {_slk < 0.5}) then {
 			{ropeUnwind [_x, 2, ((ropeLength _x) + 0.5) min 100]} forEach (ropes _h);
 		} else {
 			{
 				(ropeEndPosition _x) params [["_e1", []], ["_e2", []]];
 				if (count _e1 > 2 && {count _e2 > 2}) then {
 					private _slack = (ropeLength _x) - (_e1 distance _e2);
-					if (_slack > 0.6) then {ropeUnwind [_x, 2, ((ropeLength _x) - (_slack - 0.2)) max 1]};
+					if (_slack > 2) then {ropeUnwind [_x, 2, ((ropeLength _x) - (_slack - 1)) max 1]};
 				};
 			} forEach (ropes _h);
 		};
@@ -222,6 +254,8 @@ waitUntil {
 [_p getVariable ["MCCMK_dd", []], -1] call MCCMK_fnc_dropDone;	//(MK) a supply pod lowered: its green dot off the map
 ["INFO", "podAssault", "drop pod lowered at %1 - %2 passengers out%3", [mapGridPosition _p, _n, if (count _tgt > 1) then {format [" - %1 m from its place on the line", round (_p distance2D _tgt)]} else {""}]] call MCC_fnc_log;
 sleep 1;
+if (_covered && {alive _p} && {!(_p getVariable ["MCCMK_podDoorsManual", false])}) then {{private _an = toLower (configName _x); if ((_an find "door") >= 0 || {(_an find "ramp") >= 0}) then {if ((getText (_x >> "source")) == "door") then {_p animateDoor [configName _x, 0]} else {_p animateSource [configName _x, 0]}}} forEach ("true" configClasses (configOf _p >> "AnimationSources"))};
+if (_covered) then {_p setVariable ["MCCMK_podDoorsManual", nil, true]};
 
 if (_sling) exitWith {
 	[_h] spawn {

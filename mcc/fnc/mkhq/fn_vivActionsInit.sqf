@@ -1,3 +1,4 @@
+if !(call MCCMK_fnc_mccActive) exitWith {_this spawn {waitUntil {sleep 2; call MCCMK_fnc_mccActive}; _this call MCCMK_fnc_vivActionsInit}};
 /*
 	MCCMK_fnc_vivActionsInit - every player, postInit: with ACE, vehicle-in-vehicle loading on foot in ACE's interaction
 	menu. "Load onto vehicle" on any object Arma can carry that way (a crate, a box, a quad bike ...), one entry per

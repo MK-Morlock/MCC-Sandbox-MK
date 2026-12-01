@@ -1406,6 +1406,16 @@ MCC_CONST_CAM_Handler =
 };
 
 
+private _rtsKeep = missionNamespace getVariable ["MCCMK_rtsLastBuilding", objNull];
+if (!isNull _rtsKeep && {_rtsKeep isKindOf MCC_RTS_BUILDING_DUMMY_ANCHOR} && {(_rtsKeep getVariable ["mcc_constructionItemType", ""]) != ""}) then {
+	MCC_ConsoleGroupSelected = [_rtsKeep];
+	[MCC_ConsoleGroupSelected] spawn MCC_fnc_baseSelected;
+	[] call MCC_fnc_rtsMakeMarkers;
+	["INFO", "rts select", "entering RTS mode: selected again %1 level %2 at %3", [_rtsKeep getVariable ["mcc_constructionItemType", ""], _rtsKeep getVariable ["mcc_constructionItemTypeLevel", 1], mapGridPosition _rtsKeep]] call MCC_fnc_log;
+} else {
+	["INFO", "rts select", "entering RTS mode: nothing selected again (%1)", [["no building was remembered or it is gone", "the remembered object is no longer a building"] select (!isNull _rtsKeep)]] call MCC_fnc_log;
+};
+
 //Clean up
 waituntil {!dialog};
 
@@ -1427,6 +1437,9 @@ missionnamespace setvariable ["MCC_CON_border",nil];
 
 if (!isnil "MCC_CONST_PLACEHOLDER") then {deleteVehicle MCC_CONST_PLACEHOLDER; MCC_CONST_PLACEHOLDER = objnull};
 [] call MCC_fnc_rtsPreviewClear;
+private _rtsLast = (MCC_ConsoleGroupSelected select {_x isEqualType objNull && {!isNull _x} && {_x isKindOf MCC_RTS_BUILDING_DUMMY_ANCHOR}}) param [0, objNull];
+missionNamespace setVariable ["MCCMK_rtsLastBuilding", _rtsLast];
+["INFO", "rts select", "leaving RTS mode: selection was %1 | remembered %2", [MCC_ConsoleGroupSelected, if (isNull _rtsLast) then {"nothing"} else {format ["%1 level %2 at %3", _rtsLast getVariable ["mcc_constructionItemType", ""], _rtsLast getVariable ["mcc_constructionItemTypeLevel", 1], mapGridPosition _rtsLast]}]] call MCC_fnc_log;
 MCC_ConsoleGroupSelected = [];
 
 //Remove the event handlers

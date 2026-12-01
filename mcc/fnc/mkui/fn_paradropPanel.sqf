@@ -95,6 +95,17 @@ if (lbSize _hc == 0) then {
 	_hc lbSetCurSel ((_hts find _h) max 0);
 };
 MCCMK_pdHeight = _h;
+{
+	_x params ["_idc", "_key", "_var", "_hts", "_def", "_fmt"];
+	private _cc = _d displayCtrl _idc;
+	private _hv = MCCMK_pdMem getOrDefault [_key, _def];
+	if !(_hv in _hts) then {_hv = _def; MCCMK_pdMem set [_key, _def]};
+	if (lbSize _cc == 0) then {
+		{private _i = _cc lbAdd format [_fmt, _x]; _cc lbSetValue [_i, _x]} forEach _hts;
+		_cc lbSetCurSel ((_hts find _hv) max 0);
+	};
+	missionNamespace setVariable [_var, _hv];
+} forEach [[1074, "podH", "MCCMK_pdPodHeight", [150, 200, 250, 300, 350, 400, 450, 500, 550, 600], 150, "Pod drop: %1 m"], [1075, "winchH", "MCCMK_pdWinchHeight", [30, 40, 50, 60, 75, 100, 125, 150], 30, "Winch approach: %1 m"]];
 [0] call MCCMK_fnc_paradropOpen;
 [1] call MCCMK_fnc_paradropOpen;
 MCCMK_pdHaloForm = MCCMK_pdMem getOrDefault ["haloForm", true];

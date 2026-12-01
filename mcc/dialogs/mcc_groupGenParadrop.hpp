@@ -4,7 +4,7 @@ class MCC_paradropDialogControls:MCC_RscControlsGroup
 	x = 0.196625 * safezoneW + safezoneX;
 	y = 0.134000 * safezoneH + safezoneY;
 	w = 0.280729 * safezoneW;
-	h = 0.312000 * safezoneH;
+	h = 0.364000 * safezoneH;
 
 	class Controls
 	{
@@ -17,7 +17,7 @@ class MCC_paradropDialogControls:MCC_RscControlsGroup
 			colorBackground[] = {0,0,0,0};
 
 			w = 0.280729* safezoneW;
-			h = 0.312000* safezoneH;
+			h = 0.364000* safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.8)";
 		};
 		class MCC_pdTittle: MCC_RscText
@@ -123,17 +123,23 @@ class MCC_paradropDialogControls:MCC_RscControlsGroup
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
 			onKeyUp = "[] call MCCMK_fnc_paradropPanel";
 		};
-		class MCC_pdParaTittle: MCC_RscText
+		class MCC_pdParaTittle: MCC_RscStructuredText
 		{
 			idc = -1;
-
-			text = "Paratroopers - aircraft for Airdrop>Paradrop";
+			shadow = 0;
+			text = "<t font='RobotoCondensedBold' color='#FFFFFF'>Paratroopers</t> - aircraft for Airdrop&gt;Paradrop";
 			x = 0.008000* safezoneW;
 			y = 0.078000* safezoneH;
 			w = 0.175000* safezoneW;
 			h = 0.018000* safezoneH;
-			colorText[] = {0.62,0.65,0.68,1};
-			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
+			size = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
+			class Attributes
+			{
+				align = "left";
+				color = "#9EA6AD";
+				font = "RobotoCondensed";
+				shadow = 0;
+			};
 		};
 		class MCC_pdParaSeats: MCC_RscText
 		{
@@ -148,17 +154,63 @@ class MCC_paradropDialogControls:MCC_RscControlsGroup
 			colorText[] = {0.62,0.65,0.68,1};
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
 		};
-		class MCC_pdHaloTittle: MCC_RscText
+		class MCC_pdPodTittle: MCC_RscStructuredText
 		{
 			idc = -1;
-
-			text = "HALO";
+			shadow = 0;
+			text = "<t font='RobotoCondensedBold' color='#FFFFFF'>Drop pods</t> - heights for Airdrop&gt;Drop pods";
 			x = 0.008000* safezoneW;
 			y = 0.176000* safezoneH;
+			w = 0.264729* safezoneW;
+			h = 0.018000* safezoneH;
+			size = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
+			class Attributes
+			{
+				align = "left";
+				color = "#9EA6AD";
+				font = "RobotoCondensed";
+				shadow = 0;
+			};
+		};
+		class MCC_pdPodHeight: MCC_RscCombo
+		{
+			idc = 1074;
+			tooltip = "Flight height for pod drops (parachuted pods)";
+			x = 0.008000* safezoneW;
+			y = 0.194000* safezoneH;
+			w = 0.100000* safezoneW;
+			h = 0.022000* safezoneH;
+			onLBSelChanged = "if (isNil 'MCCMK_pdMem') then {MCCMK_pdMem = createHashMap}; MCCMK_pdMem set ['podH', (_this select 0) lbValue (_this select 1)]; MCCMK_pdPodHeight = (_this select 0) lbValue (_this select 1)";
+			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.8)";
+		};
+		class MCC_pdWinchHeight: MCC_RscCombo
+		{
+			idc = 1075;
+			tooltip = "Winch drop approach height: the Taru flies in at this height,\nthen comes down to its hover over the spot";
+			x = 0.112000* safezoneW;
+			y = 0.194000* safezoneH;
+			w = 0.100000* safezoneW;
+			h = 0.022000* safezoneH;
+			onLBSelChanged = "if (isNil 'MCCMK_pdMem') then {MCCMK_pdMem = createHashMap}; MCCMK_pdMem set ['winchH', (_this select 0) lbValue (_this select 1)]; MCCMK_pdWinchHeight = (_this select 0) lbValue (_this select 1)";
+			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.8)";
+		};
+		class MCC_pdHaloTittle: MCC_RscStructuredText
+		{
+			idc = -1;
+			shadow = 0;
+			text = "<t font='RobotoCondensedBold' color='#FFFFFF'>HALO</t>";
+			x = 0.008000* safezoneW;
+			y = 0.228000* safezoneH;
 			w = 0.100000* safezoneW;
 			h = 0.018000* safezoneH;
-			colorText[] = {0.62,0.65,0.68,1};
-			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
+			size = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
+			class Attributes
+			{
+				align = "left";
+				color = "#9EA6AD";
+				font = "RobotoCondensed";
+				shadow = 0;
+			};
 		};
 		class MCC_pdHaloSeats: MCC_RscText
 		{
@@ -167,7 +219,7 @@ class MCC_paradropDialogControls:MCC_RscControlsGroup
 
 			text = "";
 			x = 0.111714* safezoneW;
-			y = 0.176000* safezoneH;
+			y = 0.228000* safezoneH;
 			w = 0.099714* safezoneW;
 			h = 0.018000* safezoneH;
 			colorText[] = {0.62,0.65,0.68,1};
@@ -180,7 +232,7 @@ class MCC_paradropDialogControls:MCC_RscControlsGroup
 
 			text = "4,000 m";
 			x = 0.215429* safezoneW;
-			y = 0.194000* safezoneH;
+			y = 0.246000* safezoneH;
 			w = 0.057300* safezoneW;
 			h = 0.022000* safezoneH;
 			colorText[] = {0.62,0.65,0.68,1};
@@ -203,7 +255,7 @@ class MCC_paradropDialogControls:MCC_RscControlsGroup
 			tooltip = "Aircraft for HALO drops (planes only)";
 			idc = 1055;
 			x = 0.008000* safezoneW;
-			y = 0.194000* safezoneH;
+			y = 0.246000* safezoneH;
 			w = 0.203429* safezoneW;
 			h = 0.022000* safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.8)";
@@ -281,7 +333,7 @@ class MCC_paradropDialogControls:MCC_RscControlsGroup
 			idc = -1;
 			text = "Manual";
 			x = 0.008000* safezoneW;
-			y = 0.220000* safezoneH;
+			y = 0.272000* safezoneH;
 			w = 0.024000* safezoneW;
 			h = 0.022000* safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -291,7 +343,7 @@ class MCC_paradropDialogControls:MCC_RscControlsGroup
 			idc = 1063;
 			tooltip = "Manual: players open their own chute";
 			x = 0.033000* safezoneW;
-			y = 0.222000* safezoneH;
+			y = 0.274000* safezoneH;
 			w = 0.010500* safezoneW;
 			h = 0.018000* safezoneH;
 			onCheckedChanged = "[1, 1, _this select 1] call MCCMK_fnc_paradropOpen";
@@ -303,7 +355,7 @@ class MCC_paradropDialogControls:MCC_RscControlsGroup
 			idc = -1;
 			text = "Auto";
 			x = 0.103000* safezoneW;
-			y = 0.220000* safezoneH;
+			y = 0.272000* safezoneH;
 			w = 0.024000* safezoneW;
 			h = 0.022000* safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -313,7 +365,7 @@ class MCC_paradropDialogControls:MCC_RscControlsGroup
 			idc = 1065;
 			tooltip = "Auto: players' chutes open automatically";
 			x = 0.128000* safezoneW;
-			y = 0.222000* safezoneH;
+			y = 0.274000* safezoneH;
 			w = 0.010500* safezoneW;
 			h = 0.018000* safezoneH;
 			onCheckedChanged = "[1, 0, _this select 1] call MCCMK_fnc_paradropOpen";
@@ -323,7 +375,7 @@ class MCC_paradropDialogControls:MCC_RscControlsGroup
 			idc = 1064;
 			tooltip = "AI chute opening height: the lowest AI open here, the rest up\nto 50 m higher (highest jumper first)";
 			x = 0.008000* safezoneW;
-			y = 0.244000* safezoneH;
+			y = 0.296000* safezoneH;
 			w = 0.057300* safezoneW;
 			h = 0.022000* safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.8)";
@@ -337,7 +389,7 @@ class MCC_paradropDialogControls:MCC_RscControlsGroup
 			text = "Formation";
 			tooltip = "HALO formation: ticked - jump in formation; unticked -\neveryone falls on his own";
 			x = 0.077000* safezoneW;
-			y = 0.244000* safezoneH;
+			y = 0.296000* safezoneH;
 			w = 0.050000* safezoneW;
 			h = 0.022000* safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -348,7 +400,7 @@ class MCC_paradropDialogControls:MCC_RscControlsGroup
 			tooltip = "HALO formation: ticked - jump in formation; unticked -\neveryone falls on his own";
 			onCheckedChanged = "if (isNil 'MCCMK_pdMem') then {MCCMK_pdMem = createHashMap}; MCCMK_pdMem set ['haloForm', (_this select 1) == 1]; MCCMK_pdHaloForm = (_this select 1) == 1; ((ctrlParent (_this select 0)) displayCtrl 1067) ctrlEnable ((_this select 1) == 0);";
 			x = 0.128000* safezoneW;
-			y = 0.246000* safezoneH;
+			y = 0.298000* safezoneH;
 			w = 0.010500* safezoneW;
 			h = 0.018000* safezoneH;
 		};
@@ -360,7 +412,7 @@ class MCC_paradropDialogControls:MCC_RscControlsGroup
 			text = "Lead first";
 			tooltip = "Ticked: the squad leader always jumps first. Unticked: a\nplayer leading the squad takes a random place in the stick\n(not with Formation)";
 			x = 0.198000* safezoneW;
-			y = 0.244000* safezoneH;
+			y = 0.296000* safezoneH;
 			w = 0.050000* safezoneW;
 			h = 0.022000* safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -371,7 +423,7 @@ class MCC_paradropDialogControls:MCC_RscControlsGroup
 			tooltip = "Ticked: the squad leader always jumps first. Unticked: a\nplayer leading the squad takes a random place in the stick\n(not with Formation)";
 			onCheckedChanged = "if (isNil 'MCCMK_pdMem') then {MCCMK_pdMem = createHashMap}; MCCMK_pdMem set ['haloLead', (_this select 1) == 1]; MCCMK_pdHaloLead = (_this select 1) == 1;";
 			x = 0.249000* safezoneW;
-			y = 0.246000* safezoneH;
+			y = 0.298000* safezoneH;
 			w = 0.010500* safezoneW;
 			h = 0.018000* safezoneH;
 		};
@@ -395,7 +447,7 @@ class MCC_paradropDialogControls:MCC_RscControlsGroup
 			tooltip = "Paint and parts for the chosen vehicle.\nKept in your profile, used whenever it is spawned here.\nCtrl + click: back to its own look.";
 			onMouseButtonClick = "if ((_this select 1) == 0) then {['halo', _this select 5] call MCCMK_fnc_garageButton}";
 			x = 0.215429* safezoneW;
-			y = 0.220000* safezoneH;
+			y = 0.272000* safezoneH;
 			w = 0.057300* safezoneW;
 			h = 0.022000* safezoneH;
 		};
@@ -406,7 +458,7 @@ class MCC_paradropDialogControls:MCC_RscControlsGroup
 			onButtonClick = "((uiNamespace getVariable 'MCC_groupGen_Dialog') displayCtrl 521) ctrlShow false";
 
 			x = 0.008000* safezoneW;
-			y = 0.280000* safezoneH;
+			y = 0.332000* safezoneH;
 			w = 0.057300* safezoneW;
 			h = 0.022000* safezoneH;
 		};

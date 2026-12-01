@@ -16,8 +16,8 @@ if (!isServer) exitWith {};
 		private _list = [_fac, "transportheli"] call MCCMK_fnc_factionAssets;
 		if (_list isEqualTo [] && {missionNamespace getVariable ["MCCMK_vanillaFallback", true]}) then {_list = [["O_Heli_Light_02_unarmed_F"], ["B_Heli_Transport_01_F"], ["I_Heli_Transport_02_F"]] select ([east, west, independent] find _side max 0)};
 		if (_list isEqualTo []) exitWith {};
-		private _fit = (_list apply {[[_x] call MCCMK_seatsOf, _x]}) select {(_x select 0) >= count _us};
-		private _cls = if (_fit isNotEqualTo []) then {_fit sort true; (_fit select 0) select 1} else {private _a = _list apply {[[_x] call MCCMK_seatsOf, _x]}; _a sort false; (_a select 0) select 1};
+		private _fit = (_list apply {[[1, 0] select ((toLower getText (configFile >> "CfgVehicles" >> _x >> "faction")) == toLower _fac), [_x] call MCCMK_seatsOf, _x]}) select {(_x select 1) >= count _us};
+		private _cls = if (_fit isNotEqualTo []) then {_fit sort true; (_fit select 0) select 2} else {private _a = _list apply {[[_x] call MCCMK_seatsOf, _x]}; _a sort false; (_a select 0) select 1};
 		private _lp = getPos (leader _g);
 		private _p = [_lp, 4500, false] call MCCMK_fnc_sarSpawnPos;
 		if (_p isEqualTo []) then {_p = _lp getPos [4500, random 360]};
@@ -53,7 +53,7 @@ if (!isServer) exitWith {};
 			waitUntil {sleep 2; !alive _h || {(_h distance2D _lz) < 150} || {time > _tl}};
 			// landed and waiting: nobody put out - ordered out (F keys) by a player leader, or by their own AI leader
 			[_h, 180] spawn MCCMK_fnc_heliDoorWatch;	//(MK) doors and ramp open as it touches down, shut as it takes off
-			_h land "GET OUT";	// (down and staying down, engine running - "GET IN" is a low hover; it climbed away)
+			_h land "LAND";	// (a full landing - down and staying down; "GET OUT" lifts again as soon as some are out)
 			private _tg = time + 60;
 			waitUntil {sleep 1; !alive _h || {isTouchingGround _h} || {((getPosATL _h) select 2) < 1.5} || {time > _tg}};
 			_h flyInHeight 0;

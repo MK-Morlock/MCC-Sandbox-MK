@@ -103,7 +103,10 @@ if ( ( (isServer) && ( (_loc == 0) || !(MCC_isHC) ) ) || ( (MCC_isLocalHC) && (_
 					_safepos  = if (_startN == 2) then {_pos} else {if (_landed) then {
 						private _e = _pos findEmptyPosition [0, 80, _unitClass];
 						if (_e isEqualTo []) then {[_pos,1,50,2,_waterSpawn,50,0] call BIS_fnc_findSafePos} else {_e}
-					} else {[_pos,1,50,2,_waterSpawn,50,0] call BIS_fnc_findSafePos}};
+					} else {if (_waterSpawn == 0 && {!((toLower _unitSim) in ["airplanex", "helicopterrtd", "helicopterx"])}) then {
+						private _e = _pos findEmptyPosition [0, 50, _unitClass];
+						if (_e isEqualTo []) then {[_pos,1,50,2,_waterSpawn,50,0] call BIS_fnc_findSafePos} else {_e}
+					} else {[_pos,1,50,2,_waterSpawn,50,0] call BIS_fnc_findSafePos}}};
 					_unit = [[_safepos select 0,_safepos select 1,0], 0, _unitClass, _group, true, true, "", _startN] call MCC_fnc_spawnVehicle;
 					{_x addCuratorEditableObjects [[_unit select 0],true]} forEach allCurators;
 					if ((count _this) > 6) then {[_unit select 0] call MCCMK_fnc_spawnAnchor};

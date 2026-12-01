@@ -86,7 +86,7 @@ if (isplayer _unit) then {
 
 
 	//Cinametic
-	if (!(missionNamespace getVariable ["MCC_dropCutscene", true]) || {_plane getVariable ["MCCMK_pickupDrop", false]}) exitWith {titleText ["","BLACK IN",1]};	//(MK) picked up: no cut-scene
+	if (!(missionNamespace getVariable ["MCC_dropCutscene", true]) || {_plane getVariable ["MCCMK_pickupDrop", false]}) exitWith {if !(_plane getVariable ["MCCMK_pickupDrop", false]) then {titleText ["","BLACK IN",1]}};	//(MK) picked up: no cut-scene
 	if (!alive _unit || !alive _plane) exitWith {};
 	private _viewBefore = ["INTERNAL", "EXTERNAL"] select (cameraView == "EXTERNAL");
 	["INFO", "paradrop", "cut-scene: %1 is in %2, view %3 (camera view %4)", [name _unit, typeOf (vehicle _unit), _viewBefore, cameraView]] call MCC_fnc_log;
@@ -94,6 +94,7 @@ if (isplayer _unit) then {
 	private _relPos = [];
 	private _relDir = 0;
 	_camera = "Camera" camcreate getpos _unit;
+	_unit switchCamera "EXTERNAL";
 	_camera cameraeffect ["internal","back"];
 	_camera camPrepareFOV 0.900;
 	_camera camsetTarget vehicle _unit;
@@ -159,6 +160,7 @@ if (isplayer _unit) then {
 			if (_filmFP) then {_camera cameraEffect ["TERMINATE", "BACK"]; _unit switchCamera "INTERNAL"} else {_camera cameraEffect ["INTERNAL", "BACK"]};
 		};
 		_pvW = _pvN;
+		if (!_filmFP && {cameraView != "EXTERNAL"}) then {_unit switchCamera "EXTERNAL"; _camera cameraEffect ["INTERNAL", "BACK"]};
 		time > _tEnd || {!alive _unit} || {!alive _plane} || {MCC_dropCutSkip}
 	};
 	if (_filmFP) then {_viewBefore = "INTERNAL"};
@@ -233,10 +235,12 @@ if (isplayer _unit) then {
 							MCC_dropChase set [6, MCC_dropChase select 3];
 							MCC_dropChase set [8, MCC_dropChase select 7];
 						};
+						_u switchCamera "EXTERNAL";
 						_cam cameraEffect ["INTERNAL", "BACK"];
 					};
 				};
 				if (!_fp) then {
+					if (!_map && {cameraView != "EXTERNAL"}) then {_u switchCamera "EXTERNAL"; _cam cameraEffect ["INTERNAL", "BACK"]};
 					if (MCC_dropChaseMap && {!_map}) then {
 						_map = true;
 						_cam cameraEffect ["TERMINATE", "BACK"];
@@ -402,15 +406,15 @@ while {(_y > -5)} do {
 
 if (_isHalo == 0) then {
 	private _tOut = time + 3;
-	while {vehicle _unit != _unit && {time < _tOut} && {alive _unit}} do {
+	while {vehicle _unit == _plane && {time < _tOut} && {alive _unit}} do {
 		if (missionNamespace getVariable ["MCC_debug", false]) then {["DEBUG", "getout", "MOVEOUT by aircraft exit (moveOut) | %1 from %2 at %3 m", [name _unit, typeOf (vehicle _unit), round ((getPosATL _unit) select 2)]] call MCC_fnc_log}; 
 		unassignVehicle _unit;
 		moveOut _unit;
 		sleep 0.1;
-		if (vehicle _unit != _unit) then {if (missionNamespace getVariable ["MCC_debug", false]) then {["DEBUG", "getout", "MOVEOUT by aircraft exit (Eject) | %1 from %2 at %3 m", [name _unit, typeOf (vehicle _unit), round ((getPosATL _unit) select 2)]] call MCC_fnc_log}; _unit action ["Eject", vehicle _unit]; sleep 0.2};
+		if (vehicle _unit == _plane) then {if (missionNamespace getVariable ["MCC_debug", false]) then {["DEBUG", "getout", "MOVEOUT by aircraft exit (Eject) | %1 from %2 at %3 m", [name _unit, typeOf (vehicle _unit), round ((getPosATL _unit) select 2)]] call MCC_fnc_log}; _unit action ["Eject", vehicle _unit]; sleep 0.2};
 	};
 	if (!isPlayer _unit && {vehicle _unit == _unit} && {!(missionNamespace getVariable ["MCC_paraShayChute", true])}) then {[_unit] orderGetIn false};
-	if (vehicle _unit != _unit) then {
+	if (vehicle _unit == _plane) then {
 		["WARN", "paradrop", "%1 (jumper %2) could not be moved out of %3 - the stick carries on", [name _unit, _unitNumber + 1, typeOf (vehicle _unit)]] call MCC_fnc_log;
 	} else {
 		["INFO", "paradrop", "%1 (jumper %2) out", [name _unit, _unitNumber + 1]] call MCC_fnc_log;

@@ -5,7 +5,7 @@
 */
 params [["_c", objNull, [objNull]]];
 if (!isServer || {isNull _c} || {_c getVariable ["MCCMK_wcCrate", false]}) exitWith {};
-private _isEmpty = {params ["_c"]; ((count (weaponCargo _c)) + (count (magazineCargo _c)) + (count (itemCargo _c)) + (count (backpackCargo _c))) == 0};
+private _isEmpty = {params ["_c"]; ((count (weaponCargo _c)) + (count (magazineCargo _c)) + (count (itemCargo _c)) + (count (backpackCargo _c))) == 0 && {([getAmmoCargo _c, getRepairCargo _c, getFuelCargo _c] findIf {finite _x && {_x > 0}}) < 0}};
 if !([_c] call _isEmpty) exitWith {};
 _c setVariable ["MCCMK_wcCrate", true];
 [_c, _isEmpty] spawn {

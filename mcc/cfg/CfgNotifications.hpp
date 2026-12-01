@@ -28,3 +28,13 @@ class MCCNotificationGood
 	priority = 8;
 	sound = "communicationMenuItemAdded";
 };
+
+class MCCNotificationReport
+{
+	description = "%1";
+	iconPicture = "%2";
+	iconText = "%3";
+	priority = 4;
+	sound = "communicationMenuItemAdded";
+	title = "HQ REPORT";
+};

@@ -427,7 +427,7 @@ if (MCC_UMParadropRequestMarker && _pressed==0) then
 
 	//Pass the line actually drawn (start and end), not the middle of the arrow marker: the drop follows the line,
 	//HALO drops over the start point (where you clicked)
-	[[+MCC_pointA, +(missionNamespace getVariable ["MCC_pointB", MCC_pointA])], MCC_selectedUnits, MCC_UMUnit, MCC_UMparadropIsHalo,_spawn,_away, [missionNamespace getVariable ["MCCMK_pdAirPara", ""], missionNamespace getVariable ["MCCMK_pdAirHalo", ""], missionNamespace getVariable ["MCCMK_pdHeight", 300], missionNamespace getVariable ["MCCMK_pdOpenPara", [0, 120]], missionNamespace getVariable ["MCCMK_pdOpenHalo", [0, 120]], missionNamespace getVariable ["MCCMK_pdHaloForm", true], missionNamespace getVariable ["MCCMK_pdHaloLead", true]]] remoteExec ["MCC_fnc_realParadrop", 2, false];
+	[[+MCC_pointA, +(missionNamespace getVariable ["MCC_pointB", MCC_pointA])], MCC_selectedUnits, MCC_UMUnit, MCC_UMparadropIsHalo,_spawn,_away, [missionNamespace getVariable ["MCCMK_pdAirPara", ""], missionNamespace getVariable ["MCCMK_pdAirHalo", ""], missionNamespace getVariable ["MCCMK_pdHeight", 300], missionNamespace getVariable ["MCCMK_pdOpenPara", [0, 120]], missionNamespace getVariable ["MCCMK_pdOpenHalo", [0, 120]], missionNamespace getVariable ["MCCMK_pdHaloForm", true], missionNamespace getVariable ["MCCMK_pdHaloLead", true]], [-1, "", missionNamespace getVariable ["MCCMK_pdPodHeight", 150], missionNamespace getVariable ["MCCMK_pdWinchHeight", 30]]] remoteExec ["MCC_fnc_realParadrop", 2, false];
 
 	if (if (MCC_UMUnit == 0) then {player in MCC_selectedUnits} else {(MCC_selectedUnits findIf {_x isEqualType grpNull && {player in (units _x)}}) >= 0}) then {
 		(uiNamespace getVariable ["MCC_groupGen_Dialog", displayNull]) closeDisplay 2;
@@ -690,6 +690,7 @@ if (_pressed==0
 		{_x removeGroupIcon (_x getVariable ["MCCgroupIconDataSelected", -1])} forEach MCC_GroupGenGroupSelected;
 		MCC_GroupGenGroupSelected = [];
 		MCC_selectedUnits = [];
+		MCCMK_emptySel = [];
 		MCC_ConsoleGroupFocused = grpNull;
 		UMName = objNull;
 		deleteMarkerLocal "currentUnitSelected";

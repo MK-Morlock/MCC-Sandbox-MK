@@ -1,3 +1,5 @@
+if !(call MCCMK_fnc_mccActive) exitWith {_this spawn {waitUntil {sleep 2; call MCCMK_fnc_mccActive}; _this call MCCMK_fnc_worldCleanup}};
+if ((call MCCMK_fnc_trgmMode) == 1) exitWith {};
 /*
 	MCCMK_fnc_worldCleanup - (every computer, postInit) the cleanup OUTSIDE generated missions, all driven by events (no
 	scanning loop - each thing gets its own timer only when it needs one). Missions keep their own cleanup.
@@ -88,6 +90,7 @@ addMissionEventHandler ["EntityKilled", {
 			private _wait = _mins * 60;
 			if (_mins > 0 && {(time - _t0) >= _wait} && {!([_v] call MCCMK_wcMission)} && {!([_v] call MCCMK_wcNearBase)} && {!([_v, call MCCMK_wcPeople, 50] call MCCMK_wcWatched)}) exitWith {
 				if (missionNamespace getVariable ["MCC_debug", false]) then {["INFO", "MCCMK_fnc_worldCleanup", "wreck %1 at %2 removed%3", [typeOf _v, mapGridPosition _v, ["", " (sunk)"] select _sunk]] call MCC_fnc_log};
+				[getPosATL _v, "Cleanup: Wrecks", typeOf _v, alive _v] remoteExec ["MCCMK_fnc_wreckMark", 0];
 				{deleteVehicle _x} forEach (crew _v);
 				deleteVehicle _v;
 			};

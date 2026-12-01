@@ -87,8 +87,8 @@ if ((_st getOrDefault ["mode", "taru"]) == "rope") exitWith {	// a fast-rope at 
 };
 if ((_st getOrDefault ["mode", "taru"]) == "para") then {
 	// a paradrop by the aircraft that picked them up
-	[[_la, _lb], [_st get "grp"], 1, 0, [0, 0, 0], [0, 0, 0], [_st get "cls", "", missionNamespace getVariable ["MCCMK_pdHeight", 300], _st getOrDefault ["paraH", [0, 120]], [0, 120], true, true], [], _preset, _route, _st getOrDefault ["dd", []]] spawn MCC_fnc_realParadrop;
+	[[_la, _lb], [_st get "grp"], 1, 0, [0, 0, 0], [0, 0, 0], [_st get "cls", "", (_st getOrDefault ["heights", []]) param [0, 300], _st getOrDefault ["paraH", [0, 120]], [0, 120], true, true], [], _preset, _route, _st getOrDefault ["dd", []]] spawn MCC_fnc_realParadrop;
 } else {
-	[[_la, _lb], [_st get "grp"], 1, 1, [0, 0, 0], [0, 0, 0], ["", "", missionNamespace getVariable ["MCCMK_pdHeight", 300], [0, 120], [0, 120], true, true], [_st get "method", _st get "podType"], _preset, _route, _st getOrDefault ["dd", []]] spawn MCC_fnc_realParadrop;
+	[[_la, _lb], [_st get "grp"], 1, 1, [0, 0, 0], [0, 0, 0], ["", "", missionNamespace getVariable ["MCCMK_pdHeight", 300], [0, 120], [0, 120], true, true], [_st get "method", _st get "podType", (_st getOrDefault ["heights", []]) param [1, 150], (_st getOrDefault ["heights", []]) param [2, 30]], _preset, _route, _st getOrDefault ["dd", []]] spawn MCC_fnc_realParadrop;
 };
 ["INFO", "MCCMK_fnc_pickupGo", "pickup %1: %2 - %3 Taru(s) with %4 men, route of %5 points to the line-up", [_id, ["take off", "sent without the leader"] select (_what == "send"), count _loaded, call {private _c = 0; {_c = _c + count (_x select 2)} forEach _preset; _c}, count _route]] call MCC_fnc_log;

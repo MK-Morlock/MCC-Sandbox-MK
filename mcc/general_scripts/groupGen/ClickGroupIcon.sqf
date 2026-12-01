@@ -58,6 +58,7 @@ if ((_button == 0) && (_ctrl)) then 													//multi-select
 if (((_button == 0) && (!_ctrl)) || (_button == 1 )) then 								//Not multi-select
 	{
 		MCC_ConsoleGroupFocused = _group;
+		MCCMK_emptySel = [];
 		{_x removeGroupIcon (_x getvariable "MCCgroupIconDataSelected")} foreach MCC_GroupGenGroupSelected;
 		MCC_GroupGenGroupSelected = [];
 		MCC_GroupGenGroupSelected set [count MCC_GroupGenGroupSelected, _group];
@@ -74,7 +75,15 @@ if (_button == 1) then 											//Right click - get info
 	{
 		_rank =[leader _group,"displayNameShort"] call BIS_fnc_rankParams;
 
-		_groupSize	= gettext (configfile >> "CfgMarkers" >> ((_group getvariable "MCCgroupIconSize") select 1) >> "name");
+		private _szData = _group getvariable ["MCCgroupIconSize", []];
+		private _szMarker = if ((count _szData) > 1) then {_szData select 1} else {
+			private _c = [_group] call MCC_fnc_countGroupHC;
+			if (isNil "_c" || {!(_c isEqualType [])}) then {_c = [0,0,0,0,0,0,0,0]};
+			private _n = 0;
+			{_n = _n + ((_c param [_forEachIndex, 0]) * _x)} forEach [1, 3, 3, 3, 3, 1, 3, 1];
+			format ["group_%1", (floor (_n / 4)) min 10]
+		};
+		_groupSize	= gettext (configfile >> "CfgMarkers" >> _szMarker >> "name");
 		_html = "<t color='#809966' size='1' shadow='1' align='center' underline='true'>" +groupID _group + " - " + toupper _groupSize +"</t><br/>";
 
 		_info = [_group] call MCC_fnc_countGroupHC;

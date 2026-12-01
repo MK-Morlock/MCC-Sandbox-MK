@@ -240,6 +240,7 @@ switch _mode do {
 		_pos = position _logic;
 		_owner = sideEnemy;
 		_ownerOld = _owner;
+		private _caStart = time;
 		_sideLeading = sideUnknown;
 		_sideLeadingID = 0;
 		_step = 0;
@@ -296,20 +297,36 @@ switch _mode do {
 			_sideLeadingID = _sectorBalance find _extreme;
 			_sideLeading = _sideLeadingID call bis_fnc_sideType;
 
+			private _caMode = if (_logic getVariable ["MCC_MWClearArea", false]) then {missionNamespace getVariable ["MCCMK_clearAreaMode", 0]} else {2};
+			private _gain = _extreme;
+			if (_caMode == 0) then {_gain = 0};
+			if (_caMode == 1) then {
+				private _second = 0;
+				{if (_forEachIndex != _sideLeadingID) then {_second = _second max _x}} forEach _sectorBalance;
+				_gain = _extreme - _second;
+				if (_gain < 0.001) then {_gain = 0};
+			};
+			private _capturedNow = false;
+
 			//Decay sector
-			if (_extreme !=0) then {
+			if (_gain !=0) then {
 
 				for "_i" from 0 to (count _sectorScore)-1 do {
-					_score = ((_sectorScore select _i) + (if (_i == _sideLeadingID) then {_extreme} else {-_extreme})) max 0;
+					_score = ((_sectorScore select _i) + (if (_i == _sideLeadingID) then {_gain} else {-_gain})) max 0;
 					_sectorScore set [_i,_score min 1];
 
 					//we have a winner
 					if (_score >= 1 && _owner !=(_i call bis_fnc_sideType)) exitWith {
+						_capturedNow = true;
 						_owner = (_i call bis_fnc_sideType);
 						_sectorScore = [0,0,0,0,0,0];
 						_sectorScore set [_i,1];
 					};
 				};
+			};
+
+			if (_capturedNow && {_logic getVariable ["MCC_MWClearArea", false]}) then {
+				["INFO", "MCC_fnc_moduleCapturePoint", "Clear Area captured by %1 (rule: %2) after %3 s | men in the area: East %4, West %5, Independent %6", [_owner, ["Clear the area", "Hold the area", "Original MCC"] select (_caMode min 2), round (time - _caStart), round ((_sectorBalance select 0) * 200), round ((_sectorBalance select 1) * 200), round ((_sectorBalance select 2) * 200)]] call MCC_fnc_log;
 			};
 
 			//--- Execute code when ownership changes

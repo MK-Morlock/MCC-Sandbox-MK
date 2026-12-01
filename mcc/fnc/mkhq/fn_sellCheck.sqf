@@ -13,6 +13,7 @@ if (_rec isNotEqualTo []) then {
 	private _cs = getNumber (configOf _v >> "side");
 	private _vs = [east, west, independent, civilian] param [_cs, civilian];
 	if (_cs in [0, 1, 2] && {[_side, _vs] call BIS_fnc_sideIsEnemy}) then {_cat = "seized"};
+	if (_cs == 3 && {_v getVariable ["MCC_seized", false]}) then {_cat = "seized"};
 };
 if (_cat == "") exitWith {_no};
 private _r = missionNamespace getVariable ["MCCMK_sellRadius", 30];

@@ -7,7 +7,11 @@
     ["Save Gear","Players will respawn with the gear they had when they\ndied"],
     ["MCCMK Respawn", "Respawn"],
     false,
-    true
+    true,
+    {
+        params ["_value"];
+        MCC_saveGear = _value;
+    }
 ] call CBA_Settings_fnc_init;
 
 //Delet players body

@@ -1,4 +1,5 @@
 [findDisplay 2993] call MCC_fnc_consoleApply3D;
+["init"] call MCCMK_fnc_ccMapView;
 ["start"] spawn {sleep 0.1; ["start"] call MCC_fnc_consoleCampaignTiles};	//no campaign territory overlay on the Commander Console map (once its display exists)
 [] spawn {sleep 0.15; ["init", "cc"] call MCC_fnc_consoleMapLayers};
 private _mccdialog = controlNull;
@@ -68,7 +69,7 @@ MCC_Console3Open = false;
 MCC_Console4Open = false;
 
 ctrlShow [MCC_CONSOLEINFOTEXT,false];
-ctrlShow [MCC_CONSOLEINFOLIVEFEED,false];
+ctrlShow [MCC_CONSOLEINFOLIVEFEED,false]; ctrlShow [9235,false];
 ctrlShow [MCC_CONSOLEINFOLIVEFEEDNV,false];
 ctrlShow [MCC_CONSOLEINFOLIVEFEEDTM,false];
 ctrlShow [MCC_CONSOLEINFOLIVEFEEDCLOSE,false];
@@ -83,6 +84,9 @@ ctrlShow [MCC_CONSOLEWPREPLACE,false];
 ctrlShow [MCC_CONSOLEWPCLEAR,false];
 ctrlShow [MCC_CONSOLEWPCANCEL,false];
 ctrlShow [9219,false];
+ctrlShow [9232,false];
+ctrlShow [9233,false];
+ctrlShow [9234,false];
 ctrlShow [MCC_CONSOLEINFOUAVCONTROL,false];
 ctrlShow [MCC_ResourcesControlsGroup,false];
 
@@ -226,7 +230,7 @@ if (count _evacVehicles > 0) then {
 
 	if (_type iskindof "helicopter") then {									//Case we choose aircrft
 		ctrlShow [MCC_ConsoleEvacFlyHightComboBox_IDD,true];
-		_insetionArray = ["Free Landing (engine on)","Free Landing (engine off)","Hover","Helocasting(Water)","Smoke Signal","Fast-Rope","Precise Landing","Paradrop","Water landing (engine on)","Water landing (engine off)","RTB"];
+		_insetionArray = ["Free Landing (engine on)","Free Landing (engine off)","Infil","Exfil","Move","Hover","Helocasting(Water)","Smoke Signal","Fast-Rope","Precise Landing","Paradrop","Water landing (engine on)","Water landing (engine off)","Sling load","Sling load drop","RTB"];
 		_comboBox = _mccdialog displayCtrl MCC_ConsoleEvacFlyHightComboBox_IDD;		//fill combobox Fly in Hight
 		lbClear _comboBox;
 		{
@@ -242,6 +246,7 @@ if (count _evacVehicles > 0) then {
 		_displayname = _x;
 		_index = _comboBox lbAdd _displayname;
 	} foreach _insetionArray;
+	[_comboBox] call MCCMK_fnc_evacInfilTips;
 	[_comboBox, "MCC_ccEvacInsertion"] call MCC_fnc_consoleListMemory;
 };
 if (count _evacVehicles > 0 && {(lbCurSel MCC_ConsoleEvacTypeText_IDD) >= 0}) then {missionNamespace setVariable ["MCC_evacConsoleObj", _evacVehicles select (lbCurSel MCC_ConsoleEvacTypeText_IDD)]};
@@ -528,10 +533,24 @@ MCC_fnc_mapDrawWPConsole =
 		!isNil "_t" && {((_g getGroupIcon _t) param [0, ""]) != ""}
 	};
 	MCCMK_iconMartaOff = {
+		private _back = [];
 		{
-			if (_x getVariable ["MCCMK_iconMarta", false]) then {_x setVariable ["MARTA_customicon", nil]; _x setVariable ["MCCMK_iconMarta", nil]};
+			if (_x getVariable ["MCCMK_iconMarta", false]) then {
+				_x setVariable ["MARTA_customicon", nil]; _x setVariable ["MCCMK_iconMarta", nil];
+				private _mT = _x getVariable "BIS_MARTA_ICON_TYPE";
+				if (!isNil "_mT") then {
+					private _was = (_x getGroupIcon _mT) param [0, ""];
+					private _plain = _was regexReplace ["^MCC_(.+)_combatP?$", "$1"];
+					if (_was != "" && {_plain != _was}) then {_x setGroupIcon [_mT, _plain]};
+					private _p = getGroupIconParams _x;
+					private _col = if (((units _x) findIf {alive _x}) < 0) then {[0, 0, 0, 0.75]} else {[side _x, false] call BIS_fnc_sideColor};
+					_x setGroupIconParams ([_x, [_col, "", _p param [2, 1], _p param [3, true]]] call MCCMK_fnc_iconWithWp);
+					_back pushBack format ["%1 %2: symbol %3 -> %4, colour %5 -> %6, name '%7' -> ''", side _x, groupId _x, _was, _plain, _p param [0, []], _col, _p param [1, ""]];
+				};
+			};
 			_x setVariable ["MCCMK_iconWant", nil];
 		} forEach allGroups;
+		if (missionNamespace getVariable ["MCC_debug", false]) then {["INFO", "console icons", "console closed - %1 group icon(s) put back to plain: %2", [count _back, _back]] call MCC_fnc_log};
 	};
 	{_x setVariable ["MCCMK_iconWant", nil]} forEach allGroups;	// (nothing left over from the other console)
 	private _holdEHs = [addMissionEventHandler ["EachFrame", {call MCCMK_iconHold}], addMissionEventHandler ["Draw3D", {call MCCMK_iconHold}]];
@@ -628,6 +647,16 @@ MCC_fnc_mapDrawWPConsole =
 	removeMissionEventHandler ["EachFrame", _holdEHs select 0];
 	removeMissionEventHandler ["Draw3D", _holdEHs select 1];
 	call MCCMK_iconMartaOff;
+	if (missionNamespace getVariable ["MCCMK_ccMapWasOpen", false]) then {
+		[] spawn {
+			waitUntil {sleep 0.2; ([2993, 5000, 5010] findIf {!isNull (findDisplay _x)}) < 0};
+			if (missionNamespace getVariable ["MCCMK_ccMapWasOpen", false]) then {
+				missionNamespace setVariable ["MCCMK_ccMapWasOpen", false];
+				openMap true;
+				if (missionNamespace getVariable ["MCC_debug", false]) then {["INFO", "ccMapView", "consoles closed: main map opened again (open %1)", [visibleMap]] call MCC_fnc_log};
+			};
+		};
+	};
 	(_mccdialog displayCtrl 9120) ctrlRemoveEventHandler ["draw",_handler];
 
 	removeMissionEventHandler ["GroupIconClick",_groupIconHandle];

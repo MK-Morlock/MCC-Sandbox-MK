@@ -25,6 +25,7 @@ private _scenario = [];
 private _propObject = "";
 private _missionText = "";
 private _missionTittle = "";
+private _banner = "";
 private _effect = "";
 
 _side = param [0, west, [west]];
@@ -74,23 +75,26 @@ switch (_scenario) do {
     case "stash": {
     	_propObject = "CamoNet_INDP_open_Curator_F";
     	_missionText = _missionText	+"____________________<br/>"
-									+ "HQ Found some enemy supply stash nearby.<br/>";
+									+ "HQ found an enemy supply stash nearby.<br/>";
+    	_banner = format ["%1: an enemy supply stash found", _missionTittle];
 	};
 
 	case "car": {
     	_propObject = ["Land_Wreck_HMMWV_F","Land_Wreck_Hunter_F","Land_Wreck_Offroad_F","Land_Wreck_Truck_dropside_F","Land_Wreck_Van_F"] call bis_fnc_selectRandom;
     	_missionText = _missionText	+"____________________<br/>"
-									+ "HQ Located wrecked vehicle that might hold some supplies.<br/>";
+									+ "HQ located a wrecked vehicle that might hold some supplies.<br/>";
+    	_banner = format ["%1: a wrecked vehicle located", _missionTittle];
 	};
 
 	case "heli": {
     	_propObject = ["Land_Wreck_Heli_Attack_01_F","Land_Wreck_Plane_Transport_01_F","Land_Wreck_Heli_Attack_02_F"] call bis_fnc_selectRandom;
     	_missionText = _missionText	+"____________________<br/>"
-									+ "HQ spotted downed aircraft nearby. Its most likely still hold some supplies.<br/>";
+									+ "HQ spotted a downed aircraft nearby. It most likely still holds some supplies.<br/>";
+    	_banner = format ["%1: a downed aircraft spotted", _missionTittle];
 	};
 };
 
-_missionText = _missionText + format ["The area is %1 guarded so it might prove as an opportunity for us.<br/>", if (_dif == 10) then {"lightly"} else {"well"}]
+_missionText = _missionText + format ["The area is %1 guarded, so it might prove to be an opportunity for us.<br/>", if (_dif == 10) then {"lightly"} else {"well"}]
 							+ "____________________<br/><br/>";
 
 _totalPlayers = {side _x == _side} count allplayers;
@@ -208,7 +212,7 @@ missionNamespace setVariable [format ['MCC_rtsMissionObjects_%1', _side],_missio
 publicVariable format ['MCC_rtsMissionOn_%1', _side];
 
 //Send hint
-[_missionText,true] remoteExec ["MCC_fnc_globalHint", _side, false];
+[_missionText, true, 30, _banner] remoteExec ["MCC_fnc_globalHint", _side, false];
 
 //Cleanup
 deleteVehicle _trg;

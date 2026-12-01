@@ -26,6 +26,7 @@ class MCC_axe_fire : MCC_TentDome
 {
 	scope = 2;
 	displayName = "(MCC)Fire Axe";
+	descriptionShort = "Carried as a prop. It has no use in MCC.";
 	picture = "\mcc_sandbox_mod\data\items\axe_fire.paa";
 	model = "\A3\Structures_F\Items\Tools\Axe_fire_F.p3d";
 };
@@ -34,6 +35,7 @@ class MCC_axe : MCC_TentDome
 {
 	scope = 2;
 	displayName = "(MCC)Axe";
+	descriptionShort = "Carried as a prop. It has no use in MCC.";
 	picture = "\mcc_sandbox_mod\data\items\axe.paa";
 	model = "\A3\Structures_F\Items\Tools\Axe_F.p3d";
 };
@@ -42,6 +44,7 @@ class MCC_shovel : MCC_TentDome
 {
 	scope = 2;
 	displayName = "(MCC)Shovel";
+	descriptionShort = "Carried as a prop. It has no use in MCC.";
 	picture = "\mcc_sandbox_mod\data\items\shovel.paa";
 	model = "\A3\Structures_F_EPA\Items\Tools\Shovel_F.p3d";
 };

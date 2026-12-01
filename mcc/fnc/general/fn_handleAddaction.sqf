@@ -75,7 +75,7 @@ if ((MCC_isACE) && MCC_isMode) then {
 };
 
 
-_text spawn
+if (isNil "MCCMK_labelLoop" || {scriptDone MCCMK_labelLoop}) then {MCCMK_labelLoop = _text spawn
 {
 	private _keyName = "";
 	private _interactiveObjects = [];
@@ -122,13 +122,13 @@ _text spawn
 		};
 		sleep 1;
 	};
-};
+}};
 
 //Add MCC respawn tent string
 if (MCC_isMode) then {
 	if ((player getVariable ["MCC_actionRespawnTent",-1]) != -1) then	{player removeAction (player getVariable ["MCC_actionRespawnTent",nil])};
 	_respawnItems = ["MCC_TentDome","MCC_TentA"];	//respawn items
-	_string = format ["secondaryWeapon _target in %1 && (vehicle _target == vehicle _this) && (leader _this == _this)",_respawnItems];
+	_string = format ["secondaryWeapon _target in %1 && (vehicle _target == vehicle _this) && (leader _this == _this) && (call MCCMK_fnc_mccActive)",_respawnItems];
 	_null = player addaction ["<t color=""#FFCC00"">Assemble respawn tent</t>", MCC_path + "mcc\general_scripts\respawnTents\DeployRespawnTents.sqf",[],-1,false,true,"",_string];
 	player setVariable ["MCC_actionRespawnTent",_null];
 };

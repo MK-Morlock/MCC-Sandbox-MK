@@ -247,6 +247,24 @@
     true
 ] call CBA_Settings_fnc_init;
 
+[
+    "MCCMK_clearAreaMode",
+    "LIST",
+    ["Clear Area: how it is won","How a generated Clear Area mission is completed.\nClear the area: 2 or fewer enemies left in the area\nfor 60 seconds.\nHold the area: your side outnumbers the enemy in the\narea. The bigger the lead, the faster it fills; level\nor outnumbered fills nothing. Clearing it also works.\nOriginal MCC: the side with more men in the area fills\nby its own head count. Clearing it also works."],
+    "MCCMK Mission Generator",
+    [[0, 1, 2], ["Clear the area", "Hold the area", "Original MCC"], 0],
+    true
+] call CBA_Settings_fnc_init;
+
+[
+    "MCCMK_campaignMissionDelay",
+    "SLIDER",
+    ["Campaign: time between missions","Minutes to wait after a campaign mission ends before\nthe next one is made (and its cinematic plays).\n0: the next mission starts straight away (original)."],
+    "MCCMK Mission Generator",
+    [0, 30, 0, 0],
+    true
+] call CBA_Settings_fnc_init;
+
 //(MK) Campaign patrols' infantry: the faction's own ready-made groups like the generated missions (a recon, sniper or
 // support team one time in five), or squads MCC builds itself from ordinary soldiers (the original)
 [

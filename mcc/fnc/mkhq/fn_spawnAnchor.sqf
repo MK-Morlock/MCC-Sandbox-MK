@@ -1,5 +1,5 @@
 params [["_b", objNull, [objNull]]];
-if (isNull _b || {!(_b isKindOf "Ship")} || {isNil "ANC_fnc_doAnchor"}) exitWith {};
+if (isNull _b || {!(_b isKindOf "Ship")} || {isNil "ANC_fnc_doAnchor"} || {!(call MCCMK_fnc_ancActive)}) exitWith {};
 [_b] spawn {
 	params ["_b"];
 	private _t = time + 60;

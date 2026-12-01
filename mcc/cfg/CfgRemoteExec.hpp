@@ -134,6 +134,7 @@ class MCCMK_fnc_wcCrate	{allowedTargets=2;};
 class MCCMK_fnc_wcMine	{allowedTargets=2;};
 class MCCMK_fnc_taruPickup	{allowedTargets=2;};
 class MCCMK_fnc_pickupGo	{allowedTargets=2;};
+class MCCMK_fnc_dropNow	{allowedTargets=2;};
 class MCCMK_fnc_pickupClient	{allowedTargets=0;};
 class MCCMK_fnc_fastRopeInsert	{allowedTargets=2;};
 class MCCMK_fnc_dropDots	{allowedTargets=1;};

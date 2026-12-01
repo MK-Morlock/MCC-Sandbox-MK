@@ -1,5 +1,5 @@
 // MCC SANDBOX MK - 3D VIEW. Opened from the MCC console's 3D View button on the unit or
-// group selected (MCCMK_fnc_view3D) - not by a click on the map; any side. MCC MK's
+// group selected (MCCMK_fnc_view3D) - any side - and (MK) by a Shift + right-click on the main map (below: THE MAP CLICKS). MCC MK's
 // own names (MCCMK_av_*, MCCMK_fnc_av*), settings (MCCMK_BombViewEnabled ... - all on unless set) and key bindings (CBA:
 // MCCMK > 3D View). On closing, the MCC console opens again.
 //
@@ -45,7 +45,8 @@
 // THE MAP: the game's map key as bound - the keyboard key, ANY mouse button, or anything else the game's own ShowMap action
 // is bound to - opens the game's own map over the view; it opens on the man watched with the pointer in the middle of the screen
 // (the pointer is parked in a corner for the view, and the map would scroll away to that corner from there).
-// Started once per client the first time the MCC console's 3D View button is used (MCCMK_fnc_view3D). Local only - the
+// (MK) Started once per client at the start of the mission (Map Intel - MCCMK_fnc_mapIntel, postInit), so the map clicks
+// work from the start; its keys are registered at game start (MCCMK_altViewKeys.sqf, XEH_preInit). Local only - the
 // same in single and multiplayer.
 
 if (!hasInterface) exitWith {};
@@ -217,35 +218,10 @@ MCCMK_fnc_avCbaKey = {
 		};
 	} forEach MCCMK_av_cbaActs;
 };
-if (MCCMK_av_cba) then {
-	private _cat = ["MCCMK", "3D View"];
-	{
-		_x params ["_id", "_nm", "_tip", "_key", "_mods", "_act"];
-		[_cat, _id, [_nm, _tip],
-			compile format ["if (!MCCMK_av_on) exitWith {false}; MCCMK_av_hold pushBackUnique '%1'; true", _act],
-			compile format ["MCCMK_av_hold = MCCMK_av_hold - ['%1']; MCCMK_av_on", _act],
-			[_key, _mods], false] call CBA_fnc_addKeybind;
-	} forEach [
-		["MCCMK_av_fwd", "Camera forward", "First person: move the camera forward (hold)", 200, [false, false, false], "fwd"],
-		["MCCMK_av_back", "Camera back", "First person: move the camera back (hold)", 208, [false, false, false], "back"],
-		["MCCMK_av_left", "Camera left", "First person: move the camera left (hold)", 203, [false, false, false], "left"],
-		["MCCMK_av_right", "Camera right", "First person: move the camera right (hold)", 205, [false, false, false], "right"],
-		["MCCMK_av_up", "Camera up", "First person: move the camera up (hold)", 200, [false, true, false], "up"],
-		["MCCMK_av_down", "Camera down", "First person: move the camera down (hold)", 208, [false, true, false], "down"],
-		["MCCMK_av_fine", "Fine movement (hold)", "Held with the camera movement keys: slow, fine movement (0.5 m a second) in every direction", 54, [false, false, false], "fine"]
-	];
-	[_cat, "MCCMK_av_next", ["Next crew / group member", "Switch to the next one: pilot > co-pilot > gunner (driver > commander > gunner), then the rest of the group, round to the start"], { if (!MCCMK_av_on) exitWith {false}; [1] call MCCMK_fnc_avCycle; true }, {MCCMK_av_on}, [205, [true, false, false]], false] call CBA_fnc_addKeybind;
-	[_cat, "MCCMK_av_prev", ["Previous crew / group member", "Switch back to the previous one"], { if (!MCCMK_av_on) exitWith {false}; [-1] call MCCMK_fnc_avCycle; true }, {MCCMK_av_on}, [203, [true, false, false]], false] call CBA_fnc_addKeybind;
-	[_cat, "MCCMK_av_reset", ["Camera reset", "Put the camera back to its default position - first person: on the crewman's eye, looking forward; third person: behind"], { if (!MCCMK_av_on) exitWith {false}; call MCCMK_fnc_avReset; true }, {MCCMK_av_on}, [57, [false, false, false]], false] call CBA_fnc_addKeybind;
-	[_cat, "MCCMK_av_sensUp", ["Mouse speed up", "The camera's mouse speed 10% up"], { if (!MCCMK_av_on) exitWith {false}; [true] call MCCMK_fnc_avSensStep; true }, {MCCMK_av_on}, [201, [false, false, false]], false] call CBA_fnc_addKeybind;
-	[_cat, "MCCMK_av_sensDown", ["Mouse speed down", "The camera's mouse speed 10% down"], { if (!MCCMK_av_on) exitWith {false}; [false] call MCCMK_fnc_avSensStep; true }, {MCCMK_av_on}, [209, [false, false, false]], false] call CBA_fnc_addKeybind;
-	[_cat, "MCCMK_av_toggle", ["First / third person", "Switch first / third person (the game's own switch-view key works too)"], { if (!MCCMK_av_on) exitWith {false}; MCCMK_av_togT = -1; call MCCMK_fnc_avToggle; true }, {MCCMK_av_on}, [0, [false, false, false]], false] call CBA_fnc_addKeybind;
-	[_cat, "MCCMK_av_bombKey", ["Bomb view on / off", "Switch bomb view on or off (left-click works too)"], { if (!MCCMK_av_on || {!(missionNamespace getVariable ["MCCMK_BombViewEnabled", true])}) exitWith {false}; MCCMK_av_bomb = !MCCMK_av_bomb; if (!MCCMK_av_bomb) then { [true] call MCCMK_fnc_avFolEnd; }; call MCCMK_fnc_avText; true }, {MCCMK_av_on}, [0, [false, false, false]], false] call CBA_fnc_addKeybind;
-	// (the two keybinds - their own names, as CBA keeps the keys a keybind was first given in the player's profile)
-	[_cat, "MCCMK_av_aiViewV", ["AI view / default view", "First or third person: switch between the default view and the AI view (the game's own camera on the man) - it stays on when first / third person is switched"], { if (!MCCMK_av_on) exitWith {false}; call MCCMK_fnc_avAiToggle; true }, {MCCMK_av_on}, [47, [false, false, false]], false] call CBA_fnc_addKeybind;
-	[_cat, "MCCMK_av_camCycleC", ["View cycle", "The camera views - in a vehicle: Default > Fixed Horizon > Heading Only > No Nose > World Locked > Fly By > Default; on foot: Default > World Locked > Fly By > Default"], { if (!MCCMK_av_on) exitWith {false}; [1] call MCCMK_fnc_avFixToggle; true }, {MCCMK_av_on}, [46, [false, false, false]], false] call CBA_fnc_addKeybind;
-	[_cat, "MCCMK_av_camCycleBackC", ["View cycle back", "The camera views, backwards (Shift + C)"], { if (!MCCMK_av_on) exitWith {false}; [-1] call MCCMK_fnc_avFixToggle; true }, {MCCMK_av_on}, [46, [true, false, false]], false] call CBA_fnc_addKeybind;
-	[_cat, "MCCMK_av_exitKey", ["Exit 3D View", "Back to your own character (right-click works too)"], { if (!MCCMK_av_on) exitWith {false}; [] spawn MCCMK_fnc_avClose; true }, {false}, [0, [false, false, false]], false] call CBA_fnc_addKeybind;
+//(MK) (the keys: registered at game start - MCCMK_altViewKeys.sqf, from XEH_preInit - so they can be set from the main menu
+//  (Options > Controls > Configure Addons > MCCMK) before any mission; here only if that did not happen)
+if (MCCMK_av_cba && {isNil "MCCMK_av_keysDone"}) then {
+	call compile preprocessFileLineNumbers ((missionNamespace getVariable ["MCC_path", "\mcc_sandbox_mod\"]) + "mcc\fnc\mkhq\altView\MCCMK_altViewKeys.sqf");
 };
 if (isNil "MCCMK_av_sens") then { MCCMK_av_sens = 0.6; };
 if (isNil "MCCMK_av_eyeUp") then { MCCMK_av_eyeUp = 0.05; };
@@ -354,15 +330,25 @@ MCCMK_fnc_avLine2 = {
 	};
 };
 // V: the script camera / the AI view, first or third person
-// NIGHT VISION (the game's own night vision key, as bound - N by default): on / off for the view's camera, kept while
-// switching from man to man and between first and third person. The AI view is the game's own camera on the man and
-// cannot be given night vision: switched on there, the view goes to the default view with it.
+//(MK) NIGHT VISION: the view opens as the PLAYER sees - normal, his night vision goggles on, or thermal - and on closing he
+// sees as he did (his own goggles are never touched). The game's own night vision key, as bound (N by default), then
+// switches the view's camera only: night vision (or thermal) off - or night vision on. Kept while switching from man to
+// man and between first and third person. The AI view is the game's own camera on the man and cannot be given night
+// vision: switched on there, the view goes to the default view with it.
+//(MK) (the view's camera as set: night vision / thermal / normal)
+MCCMK_fnc_avVis = {
+	camUseNVG (missionNamespace getVariable ["MCCMK_av_nvg", false]);
+	(missionNamespace getVariable ["MCCMK_av_ti", false]) setCamUseTI 0;
+};
 MCCMK_fnc_avNvg = {
 	if (!MCCMK_av_on) exitWith {};
-	MCCMK_av_nvg = !(missionNamespace getVariable ["MCCMK_av_nvg", false]);
+	private _was = (missionNamespace getVariable ["MCCMK_av_nvg", false]) || {missionNamespace getVariable ["MCCMK_av_ti", false]};
+	private _wasTi = missionNamespace getVariable ["MCCMK_av_ti", false];
+	MCCMK_av_nvg = !_was;
+	MCCMK_av_ti = false;
 	if (MCCMK_av_nvg && {MCCMK_av_fpNative} && {!MCCMK_av_fol}) then { call MCCMK_fnc_avAiToggle; };
-	camUseNVG MCCMK_av_nvg;
-	MCCMK_av_msg = if (MCCMK_av_nvg) then {"Night vision on"} else {"Night vision off"};
+	call MCCMK_fnc_avVis;
+	MCCMK_av_msg = if (MCCMK_av_nvg) then {"Night vision on"} else {if (_wasTi) then {"Thermal off"} else {"Night vision off"}};
 	MCCMK_av_msgT = time + 2;
 	call MCCMK_fnc_avText;
 };
@@ -866,7 +852,7 @@ MCCMK_fnc_avApply = {
 			MCCMK_av_focusKey = [];   // (the game's own focus may be on the man from the AI view, or was put there for the map: set it again)
 		};
 		call MCCMK_fnc_avAudio;
-		camUseNVG (missionNamespace getVariable ["MCCMK_av_nvg", false]);
+		call MCCMK_fnc_avVis;
 	};
 	call MCCMK_fnc_avLine2;
 };
@@ -1221,7 +1207,9 @@ MCCMK_fnc_avClose = {
 	call MCCMK_fnc_avMemSaveAll;   // (the camera chosen is kept - for this man, his vehicle and as the last used)
 	MCCMK_av_on = false;
 	MCCMK_av_nvg = false;
+	MCCMK_av_ti = false;
 	camUseNVG false;
+	false setCamUseTI 0;
 	MCCMK_av_bomb = false;
 	MCCMK_av_fol = false;
 	MCCMK_av_drop = false;
@@ -1269,6 +1257,11 @@ MCCMK_fnc_avClose = {
 	player enableSimulation true;
 	if (alive player) then { player switchCamera MCCMK_av_back; };
 	showHUD MCCMK_av_hud;
+	//(MK) (his own night vision goggles as they were when the view opened)
+	private _pvm = missionNamespace getVariable ["MCCMK_av_pvm", -1];
+	if (alive player && {_pvm in [0, 1]} && {(currentVisionMode player) in [0, 1]} && {(currentVisionMode player) != _pvm}) then {
+		player action [if (_pvm == 1) then {"nvGoggles"} else {"nvGogglesOff"}, player];
+	};
 	call MCCMK_fnc_avFade;
 };
 
@@ -1497,6 +1490,9 @@ MCCMK_fnc_avSwitchTo = {
 MCCMK_fnc_avOpen = {
 	params ["_u"];
 	if (MCCMK_av_on || {isNull _u} || {!alive _u} || {!alive player}) exitWith {};
+	//(MK) (a mission's own camera view already open: not this one as well - two views open at once both hold the camera,
+	//  and the player's scroll menu stays missing after they close)
+	if (missionNamespace getVariable ["TRGM2_av_on", false]) exitWith {};
 	// opened whenever it is asked for - driving, moving, engine on or off. Only the checks it needs to work at all: not
 	// already open, a living unit to watch, and the player alive.
 	MCCMK_av_on = true;
@@ -1523,6 +1519,13 @@ MCCMK_fnc_avOpen = {
 	MCCMK_av_fpNative = [_u, "MCCMK_av_mNative", false] call MCCMK_fnc_avMemGet;
 	if !(MCCMK_av_fpNative isEqualType true) then { MCCMK_av_fpNative = false; };
 	MCCMK_av_hud = shownHUD;
+	//(MK) (as the player sees now: normal, night vision goggles or thermal - the view opens the same; the default view when
+	//  it is night vision or thermal, the AI view cannot have it)
+	MCCMK_av_pvm = currentVisionMode player;
+	if !(MCCMK_av_pvm isEqualType 0) then { MCCMK_av_pvm = 0; };
+	MCCMK_av_nvg = MCCMK_av_pvm == 1;
+	MCCMK_av_ti = MCCMK_av_pvm == 2;
+	if (MCCMK_av_nvg || {MCCMK_av_ti}) then { MCCMK_av_fpNative = false; };
 	showHUD false;
 	player enableSimulation false;
 	[_u] call MCCMK_fnc_avSeat;
@@ -1566,9 +1569,9 @@ MCCMK_fnc_avOpen = {
 			if (MCCMK_av_bomb && {!(missionNamespace getVariable ["MCCMK_BombViewEnabled", true])}) then { MCCMK_av_bomb = false; [true] call MCCMK_fnc_avFolEnd; call MCCMK_fnc_avText; };
 			// (the game's own first person: the camera put back on the man if something took it - only when it is on neither
 			//  him nor his vehicle)
-			if (MCCMK_av_fpNative && {!MCCMK_av_fol} && {!visibleMap} && {!(cameraOn in [_u, vehicle _u])}) then { _u switchCamera MCCMK_av_mode; };   // (first or third person)
+			if (MCCMK_av_on && {MCCMK_av_fpNative} && {!MCCMK_av_fol} && {!visibleMap} && {!(cameraOn in [_u, vehicle _u])}) then { _u switchCamera MCCMK_av_mode; };   //(MK) (not once the view is closing)   // (first or third person)
 			// (the AI view kept on the view chosen - the game's own switch-view key can change it; not while the map is up)
-			if (MCCMK_av_fpNative && {!MCCMK_av_fol} && {!visibleMap} && {cameraView in ["INTERNAL", "EXTERNAL"]} && {cameraView != MCCMK_av_mode} && {time > (missionNamespace getVariable ["MCCMK_av_togT", -1])}) then { _u switchCamera MCCMK_av_mode; };
+			if (MCCMK_av_on && {MCCMK_av_fpNative} && {!MCCMK_av_fol} && {!visibleMap} && {cameraView in ["INTERNAL", "EXTERNAL"]} && {cameraView != MCCMK_av_mode} && {time > (missionNamespace getVariable ["MCCMK_av_togT", -1])}) then { _u switchCamera MCCMK_av_mode; };
 			// (the map closed - the script camera put aside for it back on)
 			if (MCCMK_av_mapCam && {!visibleMap} && {time > (missionNamespace getVariable ["MCCMK_av_mapCamT", 0])}) then { MCCMK_av_mapCam = false; call MCCMK_fnc_avApply; };
 			// (the sound where the camera is - Fly By shots, the camera moved off the eye, first / third person; and the radio of whoever is watched)
@@ -1598,13 +1601,62 @@ MCCMK_fnc_avOpen = {
 //  ones). All three off: no opening by either click, and
 //  an open view closes. Each click opens it only once: a Shift + right-click on a group icon is also one on the map -
 //  whichever reports first opens it, the other is ignored for half a second.)
+//(MK) (ONLY from the game's own main map: not from the MCC console's map, the Commander Console's, or any other window
+//  with a map of its own (a dialog) - a click there opened the view behind the window, which then had no mouse until the
+//  view was closed. From the MCC console the 3D View is its own 3D View button.)
+MCCMK_fnc_avMainMapOnly = { visibleMap && {!dialog} && {isNull (findDisplay 2994)} && {isNull (findDisplay 2993)} };
 MCCMK_fnc_avTryOpen = {
 	params ["_u"];
+	if !(call MCCMK_fnc_avMainMapOnly) exitWith {};
 	if (!((call MCCMK_fnc_avMode) > 0) || {time < (missionNamespace getVariable ["MCCMK_av_clickT", -1])}) exitWith {};
 	if (isNull _u || {!alive _u} || {_u == player}) exitWith {};
+	if (missionNamespace getVariable ["TRGM2_av_on", false]) exitWith {};
 	MCCMK_av_clickT = time + 0.5;
 	if (MCCMK_av_on) exitWith { [_u] call MCCMK_fnc_avSwitchTo; };   // (the view open - switched to him)
 	MCCMK_av_reqView = cameraView;   // (the player's own first / third person, at the click)
 	[_u] spawn MCCMK_fnc_avOpen;
 };
 // (MCC MK: opened from the MCC console's 3D View button - MCCMK_fnc_view3D - not by a click on the map)
+
+//(MK) THE MAP CLICKS (moved here from Map Intel - fn_mapIntel.sqf - so they are ready from the start of the mission): a Shift +
+// right-click on a group's icon (Map Intel's - only while the map is open), or on the main map next to a unit's own map
+// icon (within about 15 pixels - the man, or the pilot / driver of his vehicle, else its commander). MCC's own rules: any
+// side the CBA "Alternative View" options allow; an enemy or civilian if the player's side knows anything of it.
+// NOT when the mission has its own camera view running (TRGM2_av_init set): the mission's view then has these clicks, with
+// its own rules - both reacting to one click opened two views at once. The MCC console's 3D View button still works.
+MCCMK_fnc_avMissionHasView = { !isNil "TRGM2_av_init" };
+addMissionEventHandler ["GroupIconClick", {
+	params ["_is3D", "_grp", "", "_mb", "", "", "_shift"];
+	if (_is3D || {!visibleMap} || {_mb != 1} || {!_shift} || {isNull _grp} || {_grp == group player}) exitWith {};
+	if (call MCCMK_fnc_avMissionHasView) exitWith {};
+	if !(call MCCMK_fnc_avMainMapOnly) exitWith {};
+	if (!((call MCCMK_fnc_avMode) > 0) || {!([side _grp] call MCCMK_fnc_avSideOK)}) exitWith {};
+	[[_grp] call MCCMK_fnc_avTarget] call MCCMK_fnc_avTryOpen;
+}];
+MCCMK_fnc_avHookMap = {
+	if (call MCCMK_fnc_avMissionHasView) exitWith {};
+	private _map = (findDisplay 12) displayCtrl 51;
+	if (isNull _map || {_map getVariable ["MCCMK_avMapEH", false]}) exitWith {};
+	_map setVariable ["MCCMK_avMapEH", true];
+	_map ctrlAddEventHandler ["MouseButtonClick", {
+		params ["_ctl", "_b", "_mx", "_my", "_shift"];
+		if (_b != 1 || {!_shift}) exitWith {};
+		if (call MCCMK_fnc_avMissionHasView) exitWith {};
+		if !((call MCCMK_fnc_avMode) > 0) exitWith {};
+		private _tol = 15 * pixelW;
+		private _best = objNull;
+		private _bd = 1e9;
+		private _ps = side group player;
+		{
+			private _sp = _ctl ctrlMapWorldToScreen (getPosATL (vehicle _x));
+			private _dd = sqrt ((((_sp select 0) - _mx) ^ 2) + (((_sp select 1) - _my) ^ 2));
+			if (_dd < _bd) then {_bd = _dd; _best = _x};
+		} forEach (allUnits select {alive _x && {_x != player} && {[side group _x] call MCCMK_fnc_avSideOK} && {([_ps, side group _x] call BIS_fnc_sideIsFriendly) || {(_ps knowsAbout (vehicle _x)) > 0}}});
+		if (isNull _best || {_bd > _tol}) exitWith {};
+		private _v = vehicle _best;
+		private _u = if (_v == _best) then {_best} else {private _dr = driver _v; if (!isNull _dr && {alive _dr}) then {_dr} else {effectiveCommander _v}};
+		[_u] call MCCMK_fnc_avTryOpen;
+	}];
+};
+addMissionEventHandler ["Map", { params ["_open"]; if (_open) then { call MCCMK_fnc_avHookMap; }; }];
+call MCCMK_fnc_avHookMap;

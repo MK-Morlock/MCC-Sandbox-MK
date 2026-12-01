@@ -12,7 +12,7 @@ private _pod = _h getVariable ["MCC_attachedPod", objNull];
 if (!isNull _pod) then {
 	{
 		private _an = toLower (configName _x);
-		if ((_an find "door") >= 0 || {(_an find "ramp") >= 0}) then {_pod animateSource [configName _x, [0, 1] select _open]};
+		if ((_an find "door") >= 0 || {(_an find "ramp") >= 0}) then {if ((getText (_x >> "source")) == "door") then {_pod animateDoor [configName _x, [0, 1] select _open]} else {_pod animateSource [configName _x, [0, 1] select _open]}};
 	} forEach ("true" configClasses (configOf _pod >> "AnimationSources"));
 };
 _h setVariable ["MCCMK_doorsOpen", _open, true];

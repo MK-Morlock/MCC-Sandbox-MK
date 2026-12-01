@@ -110,7 +110,7 @@ if (_halo) then {
 			_unit setVariable ["MCC_dropDeathEH", _unit addEventHandler ["Killed", {
 				params ["_u", "_k"];
 				private _t0 = _u getVariable ["MCC_dropExitT", -1];
-				if (_t0 < 0 || {time - _t0 > 180}) exitWith {};
+				if (_t0 < 0 || {time - _t0 > 180}) exitWith {}; [_u] spawn {params ["_b"]; sleep 0.1; if ((vehicle _b) isKindOf "ParachuteBase") then {moveOut _b}};
 				["WARN", "paradrop", "%1 died during the drop, %2 s after leaving the aircraft | height %3 m | %4 | speed %5 m/s | killer %6", [name _u, round (time - _t0), round ((getPosATL _u) select 2), if (vehicle _u != _u) then {format ["in %1", typeOf (vehicle _u)]} else {"not in a parachute"}, round (vectorMagnitude (velocity _u)), if (isNull _k || {_k == _u}) then {"none (impact or fall)"} else {name _k}]] call MCC_fnc_log;
 			}]];
 		};
@@ -261,9 +261,11 @@ if (_halo) then {
 			_unit addBackpack "B_Parachute";
 		};
 	};
+	private _mkAc = objectParent _unit;
 	//wait until outside
 	waitUntil {vehicle _unit == _unit};
 	_unit allowDamage false;
+	if (isPlayer _unit) then {[_unit, _mkAc] spawn {params ["_u", "_a"]; private _t = time + 3; waitUntil {sleep 0.05; !alive _u || {time > _t} || {vehicle _u != _u && {isNull _a || {(_u distance _a) > 20}}}}; _u allowDamage true}};
 	private _lowDrop = ((getPosATL _unit) select 2) < 62;
 	if ((missionNamespace getVariable ["MCC_debug", false]) && {isNil {_unit getVariable "MCC_goEH"}}) then {
 		_unit setVariable ["MCC_goEH", _unit addEventHandler ["GetOutMan", {
@@ -276,7 +278,7 @@ if (_halo) then {
 		_unit setVariable ["MCC_dropDeathEH", _unit addEventHandler ["Killed", {
 			params ["_u", "_k"];
 			private _t0 = _u getVariable ["MCC_dropExitT", -1];
-			if (_t0 < 0 || {time - _t0 > 180}) exitWith {};
+			if (_t0 < 0 || {time - _t0 > 180}) exitWith {}; [_u] spawn {params ["_b"]; sleep 0.1; if ((vehicle _b) isKindOf "ParachuteBase") then {moveOut _b}};
 			["WARN", "paradrop", "%1 died during the drop, %2 s after leaving the aircraft | height %3 m | %4 | speed %5 m/s | killer %6", [name _u, round (time - _t0), round ((getPosATL _u) select 2), if (vehicle _u != _u) then {format ["in %1", typeOf (vehicle _u)]} else {"not in a parachute"}, round (vectorMagnitude (velocity _u)), if (isNull _k || {_k == _u}) then {"none (impact or fall)"} else {name _k}]] call MCC_fnc_log;
 		}]];
 	};
@@ -294,7 +296,7 @@ if (_halo) then {
 
 	_dir = direction (leader _unit);
 
-	_unit allowDamage (!_shay);
+	_unit allowDamage (!_shay && {!isPlayer _unit});
 	_backpack = if (_plBag != "B_Parachute") then {_plBag} else {""};
 
 	if (_backpack != "" && {missionNamespace getVariable ["MCC_paraChestPack", true]}) then {
@@ -419,7 +421,7 @@ if (_halo) then {
 			};
 		};
 	};
-	_unit allowDamage true;
+	if !(isPlayer _unit) then {_unit allowDamage true};
 
 	if (!alive _unit) exitWith {};
 

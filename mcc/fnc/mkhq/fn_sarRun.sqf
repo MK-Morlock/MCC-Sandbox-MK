@@ -35,8 +35,8 @@ private _cls = if (_useHeli) then {
 	private _h = [_faction, "transportheli"] call MCCMK_fnc_factionAssets;
 	if (count _h > 0) then {
 		// the fewest seats that fit everyone, else the largest (a light helicopter filled up and men fell off the rope)
-		private _fit = (_h apply {[[_x] call _seatsOf, _x]}) select {(_x select 0) >= _need};
-		if (_fit isNotEqualTo []) then {_fit sort true; (_fit select 0) select 1} else {
+		private _fit = (_h apply {[[1, 0] select ((toLower getText (configFile >> "CfgVehicles" >> _x >> "faction")) == toLower _faction), [_x] call _seatsOf, _x]}) select {(_x select 1) >= _need};
+		if (_fit isNotEqualTo []) then {_fit sort true; (_fit select 0) select 2} else {
 			private _all = _h apply {[[_x] call _seatsOf, _x]};
 			_all sort false;
 			(_all select 0) select 1

@@ -10,7 +10,8 @@
 	are not switched by the checkbox.
 	"Map Intel: Arma's map content": Show all (default) / Difficulty's own / Hide units (the original script's).
 	On the consoles (checkbox ticked), a group's own console icon flashes pale yellow as its men fire, as Map Intel's own do.
-	Also: Shift + right-click on the main map, on a group icon or next to a unit's own map icon, opens the 3D View on it.
+	(MK) Also: starts the 3D View at the start of the mission (MCCMK_altView.sqf) - its Shift + right-click on the main map, on a
+	group icon or next to a unit's own map icon, is its own.
 */
 if (!hasInterface) exitWith {};
 [] spawn {
@@ -26,20 +27,22 @@ if (!hasInterface) exitWith {};
 	MCCMK_miRevealed = [];
 	MCCMK_miShow = false;		// Map Intel's group icons on the groups (the open map wants them)
 	MCCMK_miLostMarkers = [];
+	MCCMK_miAside = false;
+	MCCMK_miOn = {[true, missionNamespace getVariable ["MCCMK_mccUsed", false], false] select (((missionNamespace getVariable ["MCCMK_mapIntelMode", 1]) max 0) min 2)};
 
 	// which open map wants gunfire / icons (by its checkbox)
 	MCCMK_miCCOpen = {!isNull (findDisplay 2993)};
 	MCCMK_miMCCOpen = {!isNull (uiNamespace getVariable ["MCC_groupGen_Dialog", displayNull])};
 	MCCMK_miWantFire = {
-		(missionNamespace getVariable ["MCCMK_mapIntel", true]) && {
-			(visibleMap && {profileNamespace getVariable ["MCCMK_mi_main", false]})
+		(call MCCMK_miOn) && {
+			(visibleMap && {!MCCMK_miAside} && {profileNamespace getVariable ["MCCMK_mi_main", false]})
 			|| {(call MCCMK_miCCOpen) && {profileNamespace getVariable ["MCCMK_mi_cc", false]}}
 			|| {(call MCCMK_miMCCOpen) && {profileNamespace getVariable ["MCCMK_mi_mcc", false]}}
 		}
 	};
 	MCCMK_miWantIcons = {
-		(missionNamespace getVariable ["MCCMK_mapIntel", true]) && {!(call MCCMK_miMCCOpen)} && {
-			(visibleMap && {profileNamespace getVariable ["MCCMK_mi_main", false]})
+		(call MCCMK_miOn) && {!(call MCCMK_miMCCOpen)} && {
+			(visibleMap && {!MCCMK_miAside} && {profileNamespace getVariable ["MCCMK_mi_main", false]})
 			|| {(call MCCMK_miCCOpen) && {profileNamespace getVariable ["MCCMK_mi_cc", false]}}
 		}
 	};
@@ -208,11 +211,15 @@ if (!hasInterface) exitWith {};
 
 	// Map Intel's own icon on a group: on and off as the open map wants (the original's addGroupIcon / clearGroupIcons, but
 	// only Map Intel's own icon - the consoles' icons on other groups are theirs)
+	MCCMK_miColor = {
+		params ["_group"];
+		if ((units _group findIf {alive _x}) < 0) then {[0, 0, 0, 0.75]} else {[side _group, false] call BIS_fnc_sideColor}
+	};
 	MCCMK_miIconOn = {
 		params ["_group"];
 		if ((_group getVariable ["MCCMK_miIcon", -1]) >= 0) exitWith {};
 		private _id = _group addGroupIcon [[_group] call MCCMK_miType, [0, 0]];
-		_group setGroupIconParams ([_group, [([side _group, false] call BIS_fnc_sideColor), "", 1, true]] call MCCMK_fnc_iconWithWp);
+		_group setGroupIconParams ([_group, [[_group] call MCCMK_miColor, "", 1, true]] call MCCMK_fnc_iconWithWp);
 		_group setVariable ["MCCMK_miIcon", _id];
 	};
 	MCCMK_miIconOff = {
@@ -231,7 +238,7 @@ if (!hasInterface) exitWith {};
 				_group setGroupIcon [_id, [_group] call MCCMK_miType];
 				comment "Check if any units are alive";
 				private _i = units _group findIf {alive _x};
-				if (_i < 0) then {_group setGroupIconParams ([_group, [[0, 0, 0, 0.75], "", 1, true]] call MCCMK_fnc_iconWithWp)};
+				if (_i < 0) then {private _p = getGroupIconParams _group; _group setGroupIconParams ([_group, [[0, 0, 0, 0.75], _p select 1, _p select 2, true]] call MCCMK_fnc_iconWithWp)};
 			};
 			sleep 1;
 		};
@@ -259,7 +266,7 @@ if (!hasInterface) exitWith {};
 		};
 		_mkr setMarkerColorLocal _colorName;
 		_mkr setMarkerSizeLocal [0.5, 0.5];
-		if (call MCCMK_miMCCOpen) then {_mkr setMarkerAlphaLocal 0};
+		if ((call MCCMK_miMCCOpen) || {MCCMK_miAside && {!(call MCCMK_miCCOpen)}}) then {_mkr setMarkerAlphaLocal 0};
 		MCCMK_miLostMarkers pushBack _mkr;
 		private _time = 0;
 		private _maxTime = MCCMK_miLastKnownTime;
@@ -277,9 +284,11 @@ if (!hasInterface) exitWith {};
 		private _group = group _unit;
 		if ((_group getVariable ["MCCMK_miIcon", -1]) >= 0) then {
 			_group spawn {
-				_this setGroupIconParams ([_this, [[1, 1, 0.9, 0.75], "", 1, true]] call MCCMK_fnc_iconWithWp);
+				private _p = getGroupIconParams _this;
+				_this setGroupIconParams ([_this, [[1, 1, 0.9, 0.75], _p select 1, _p select 2, true]] call MCCMK_fnc_iconWithWp);
 				uiSleep 0.05;
-				_this setGroupIconParams ([_this, [([side _this, false] call BIS_fnc_sideColor), "", 1, true]] call MCCMK_fnc_iconWithWp);
+				_p = getGroupIconParams _this;
+				_this setGroupIconParams ([_this, [[_this] call MCCMK_miColor, _p select 1, _p select 2, true]] call MCCMK_fnc_iconWithWp);
 			};
 		} else {
 			// (MK) a console's own icon on the group (the MCC console or the Commander Console open, its checkbox ticked - this
@@ -370,7 +379,7 @@ if (!hasInterface) exitWith {};
 	addMissionEventHandler ["GroupIconOverLeave", {
 		params ["_is3D", "_group"];
 		if (_is3D || {(_group getVariable ["MCCMK_miIcon", -1]) < 0}) exitWith {call MCCMK_miHideTooltip};
-		_group setGroupIconParams ([_group, [([side _group, false] call BIS_fnc_sideColor), "", 1, true]] call MCCMK_fnc_iconWithWp);
+		_group setGroupIconParams ([_group, [[_group] call MCCMK_miColor, "", 1, true]] call MCCMK_fnc_iconWithWp);
 		call MCCMK_miHideTooltip;
 	}];
 
@@ -394,52 +403,21 @@ if (!hasInterface) exitWith {};
 		_c
 	};
 
-	// the 3D View: Shift + right-click on a group icon or on the main map next to a unit
+	//(MK) the 3D View: started now, at the start of the mission - its Shift + right-click on a group icon or on the main map
+	// next to a unit is its own (MCCMK_altView.sqf: THE MAP CLICKS), ready from the start
 	MCCMK_miAvLoad = {
 		if (isNil "MCCMK_fnc_avTryOpen") then {
-			[] execVM ((missionNamespace getVariable ["MCC_path", "\mcc_sandbox_mod\"]) + "mcc\fnc\mkhq\altView\MCCMK_altView.sqf");
 			private _t = time + 10;
 			waitUntil {!isNil "MCCMK_fnc_avTryOpen" || {time > _t}};
 		};
 		!isNil "MCCMK_fnc_avTryOpen"
 	};
-	addMissionEventHandler ["GroupIconClick", {
-		params ["_is3D", "_grp", "", "_mb", "", "", "_shift"];
-		if (_is3D || {!visibleMap} || {_mb != 1} || {!_shift} || {isNull _grp} || {_grp == group player}) exitWith {};
-		[_grp] spawn {
-			params ["_grp"];
-			if !(call MCCMK_miAvLoad) exitWith {};
-			if (!((call MCCMK_fnc_avMode) > 0) || {!([side _grp] call MCCMK_fnc_avSideOK)}) exitWith {};
-			[[_grp] call MCCMK_fnc_avTarget] call MCCMK_fnc_avTryOpen;
-		};
-	}];
+	[] execVM ((missionNamespace getVariable ["MCC_path", "\mcc_sandbox_mod\"]) + "mcc\fnc\mkhq\altView\MCCMK_altView.sqf");
 	MCCMK_miHookMain = {
 		private _d = findDisplay 12;
 		private _map = _d displayCtrl 51;
 		if (isNull _map || {_map getVariable ["MCCMK_miEH", false]}) exitWith {};
 		_map setVariable ["MCCMK_miEH", true];
-		_map ctrlAddEventHandler ["MouseButtonClick", {
-			params ["_ctl", "_b", "_mx", "_my", "_shift"];
-			if (_b != 1 || {!_shift}) exitWith {};
-			[_ctl, _mx, _my] spawn {
-				params ["_ctl", "_mx", "_my"];
-				if !(call MCCMK_miAvLoad) exitWith {};
-				if !((call MCCMK_fnc_avMode) > 0) exitWith {};
-				private _tol = 15 * pixelW;
-				private _best = objNull;
-				private _bd = 1e9;
-				private _ps = side group player;
-				{
-					private _sp = _ctl ctrlMapWorldToScreen (getPosATL (vehicle _x));
-					private _dd = sqrt ((((_sp select 0) - _mx) ^ 2) + (((_sp select 1) - _my) ^ 2));
-					if (_dd < _bd) then {_bd = _dd; _best = _x};
-				} forEach (allUnits select {alive _x && {_x != player} && {[side group _x] call MCCMK_fnc_avSideOK} && {([_ps, side group _x] call BIS_fnc_sideIsFriendly) || {(_ps knowsAbout (vehicle _x)) > 0}}});
-				if (isNull _best || {_bd > _tol}) exitWith {};
-				private _v = vehicle _best;
-				private _u = if (_v == _best) then {_best} else {private _dr = driver _v; if (!isNull _dr && {alive _dr}) then {_dr} else {effectiveCommander _v}};
-				[_u] call MCCMK_fnc_avTryOpen;
-			};
-		}];
 		uiNamespace setVariable ["MCCMK_miBoxMain", [_d, _map, "MCCMK_mi_main"] call MCCMK_miBox];
 	};
 	call MCCMK_miHookMain;
@@ -447,7 +425,7 @@ if (!hasInterface) exitWith {};
 	addMissionEventHandler ["Map", {
 		params ["_isOpened"];
 		if (_isOpened) then {call MCCMK_miHookMain};
-		if (!_isOpened) then {setGroupIconsVisible [false, false]; setGroupIconsSelectable false; call MCCMK_miHideTooltip};
+		if (!_isOpened) then {if ((call MCCMK_miOn) && {!MCCMK_miAside}) then {setGroupIconsVisible [false, false]; setGroupIconsSelectable false}; call MCCMK_miHideTooltip};
 	}];
 
 	// what the open map wants, every quarter second: Map Intel's icons on or off, Arma's icons shown, the "?" markers, the
@@ -455,7 +433,8 @@ if (!hasInterface) exitWith {};
 	[] spawn {
 		private _diff = 1;	// (the mode applied: the difficulty's own at the start)
 		while {true} do {
-			private _on = missionNamespace getVariable ["MCCMK_mapIntel", true];
+			private _on = call MCCMK_miOn;
+			if (!MCCMK_miAside && {!isNil "RKAGRevealedGroups"}) then {MCCMK_miAside = true};
 			private _want = call MCCMK_miWantIcons;
 			if !(_want isEqualTo MCCMK_miShow) then {
 				MCCMK_miShow = _want;
@@ -463,14 +442,14 @@ if (!hasInterface) exitWith {};
 				if (!_want) then {call MCCMK_miHideTooltip};
 			};
 			// the main map open: Arma's group icons shown (the original's [true, true]); the Commander Console shows them itself
-			if (visibleMap && {_on}) then {
+			if (visibleMap && {_on} && {!MCCMK_miAside}) then {
 				if !((groupIconsVisible select 0)) then {setGroupIconsVisible [true, true]; setGroupIconsSelectable true};
 			};
 			// the "?" markers: hidden while the MCC console is open
-			private _a = [1, 0] select (call MCCMK_miMCCOpen);
+			private _a = [1, 0] select ((call MCCMK_miMCCOpen) || {MCCMK_miAside && {!(call MCCMK_miCCOpen)}});
 			{_x setMarkerAlphaLocal _a} forEach MCCMK_miLostMarkers;
 			// the checkboxes (only while on)
-			{_x params ["_mkK", "_mkP"]; private _c = uiNamespace getVariable [_mkK, controlNull]; if (!isNull _c) then {_c ctrlShow (_on && {_mkP < 0 || {!(ctrlShown ((ctrlParent _c) displayCtrl _mkP))}})}} forEach [["MCCMK_miBoxMain", -1], ["MCCMK_miBoxCC", 9157], ["MCCMK_miBoxMCC", 510]];
+			{_x params ["_mkK", "_mkP"]; private _c = uiNamespace getVariable [_mkK, controlNull]; if (!isNull _c) then {_c ctrlShow (_on && {!(MCCMK_miAside && {_mkK == "MCCMK_miBoxMain"})} && {_mkP < 0 || {!(ctrlShown ((ctrlParent _c) displayCtrl _mkP))}})}} forEach [["MCCMK_miBoxMain", -1], ["MCCMK_miBoxCC", 9157], ["MCCMK_miBoxMCC", 510]];
 			private _cd = findDisplay 2993;
 			if (!isNull _cd && {!(_cd getVariable ["MCCMK_miHooked", false])}) then {
 				private _cm = _cd displayCtrl 9120;
@@ -497,7 +476,7 @@ if (!hasInterface) exitWith {};
 			private _mode = missionNamespace getVariable ["MCCMK_mapIntelContent", 0];
 			if (_mode isEqualType true) then {_mode = [1, 0] select _mode};	// (the earlier on/off setting)
 			if (!_on) then {_mode = 1};
-			if !(_mode isEqualTo _diff) then {
+			if (!MCCMK_miAside && {!(_mode isEqualTo _diff)}) then {
 				switch (_mode) do {
 					case 1: {disableMapIndicators [(difficultyOption "mapContentFriendly") == 0, (difficultyOption "mapContentEnemy") == 0, (difficultyOption "mapContentMines") == 0, (difficultyOption "tacticalPing") == 0]};
 					case 2: {disableMapIndicators [true, true, false, false]};
@@ -511,13 +490,14 @@ if (!hasInterface) exitWith {};
 
 	// the original's loop, as it is (Map Intel off: nothing revealed)
 	while {true} do {
-		if (alive player && {missionNamespace getVariable ["MCCMK_mapIntel", true]}) then {
+		if (alive player && {call MCCMK_miOn}) then {
 			{
 				private _group = _x;
 				private _inVehicle = !(vehicle (units _group select 0) isEqualTo (units _group select 0));
 				if (isNil "_inVehicle") then {_inVehicle = false};
 				private _i = units _group findIf {_x in allPlayers};
 				if (_i > -1 || (side _group isEqualTo side player && (count units _group <= 1) && !_inVehicle) || side _group isEqualTo civilian) then {continue};
+				if ((hcLeader _group) isEqualTo player) then {[_group] call MCCMK_miHideGroup; {[_x] call MCCMK_miTryInitUnit} forEach units _group; continue};
 				if ([_group] call MCCMK_miConsoleGroup) then {[_group] call MCCMK_miHideGroup; {[_x] call MCCMK_miTryInitUnit} forEach units _group; continue};	// (a console's own icon - left to it)
 				private _spottedAnyGroupMember = false;
 				{

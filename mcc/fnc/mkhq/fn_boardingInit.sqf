@@ -1,3 +1,4 @@
+if !(call MCCMK_fnc_mccActive) exitWith {_this spawn {waitUntil {sleep 2; call MCCMK_fnc_mccActive}; _this call MCCMK_fnc_boardingInit}};
 if (!hasInterface) exitWith {};
 //(MK) DRIVE-IN LOADING ("Floatary: drive-in loading", on by default): the driver of a small boat drives it INTO the bay of a
 // carrier sitting on the water.
@@ -126,7 +127,6 @@ if (!hasInterface) exitWith {};
 			} forEach (call MCCMK_fnc_boardingActions);
 			_ids
 		};
-		[player] call MCCMK_boardingAdd;
-		player addEventHandler ["Respawn", {params ["_u"]; [_u] call MCCMK_boardingAdd}];
+		["boarding", {params ["_u"]; [_u] call MCCMK_boardingAdd}] call MCCMK_fnc_unitActsRegister;
 	};
 };

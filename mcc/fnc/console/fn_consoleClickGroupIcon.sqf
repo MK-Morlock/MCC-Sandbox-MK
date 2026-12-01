@@ -253,6 +253,14 @@ if (_button == 1) then {
 		_ctrl ctrlCommit 0;
 		//ctrlsetFocus _ctrl;
 	};
+
+	_ctrl = _mccdialog displayctrl 9235;
+	if (!isPlayer (leader _group) && {((_group getVariable ["MCCMK_dropNowAir", []]) findIf {alive _x && {_x getVariable ["MCCMK_dropArmed", false]} && {!(_x getVariable ["MCCMK_dropNow", false])}}) >= 0}) then {
+		MCCMK_ccDropGrp = _group;
+		_ctrl ctrlShow true;
+		_ctrl ctrlSetPosition [_posX + (0.055 * safezoneW), _posY + (_UIFactor + (0.055 * safezoneH)), 0.045 * safezoneW, 0.0219914 * safezoneH];
+		_ctrl ctrlCommit 0;
+	} else {_ctrl ctrlShow false};
 };
 
 

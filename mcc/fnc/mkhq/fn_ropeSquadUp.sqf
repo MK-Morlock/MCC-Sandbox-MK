@@ -11,7 +11,7 @@ while {alive _h && {time < _t} && {(speed _h) < 30}} do {
 	private _left = _us select {alive _x && {!((vehicle _x) isEqualTo _h)}};
 	if (_left isEqualTo []) exitWith {};
 	{
-		if (!isPlayer _x && {vehicle _x == _x} && {!(_x getVariable ["ARMK_Is_Rappelling", false])}) then {
+		if (!isPlayer _x && {vehicle _x == _x} && {!(_x getVariable ["ARMK_Is_Rappelling", false])} && {!(_x getVariable ["MCCMK_seating", false])}) then {
 			if ((_x distance2D _h) < 30) then {[_x, _h] call MCCMK_fnc_ropeUp} else {
 				if (time > (_x getVariable ["MCCMK_ropeMoveT", 0])) then {_x setVariable ["MCCMK_ropeMoveT", time + 5]; _x doMove (getPos _h)};
 			};

@@ -29,13 +29,13 @@ MCCMK_ropePosOn = {
 	private _b = getPosASL (_segs select _i1);
 	_a vectorAdd ((_b vectorDiff _a) vectorMultiply (_x - _i0))
 };
-// a friendly helicopter hovering over a unit for a rope pickup: 10-40 m up, nearly stopped (under 10 km/h), within 30 m
+// a friendly helicopter hovering over a unit for a rope pickup: 3-55 m up, nearly stopped (under 10 km/h), within 30 m
 // across, flown, with a free passenger seat - [unit] -> helicopter or objNull
 MCCMK_ropeHeliNear = {
 	params ["_u"];
 	private _sd = side group _u;
 	private _h = (nearestObjects [_u, ["Helicopter"], 60]) select {
-		alive _x && {(_x distance2D _u) < 30} && {private _z = (getPos _x) select 2; _z > 10 && {_z < 40}} && {(speed _x) < 10}
+		alive _x && {(_x distance2D _u) < 30} && {private _z = (getPos _x) select 2; _z > 3 && {_z < 55}} && {(speed _x) < 10}
 		&& {!isNull (driver _x)} && {alive (driver _x)} && {[_sd, side group (driver _x)] call BIS_fnc_sideIsFriendly} && {([_x] call MCCMK_seatsFree) > 0}
 		&& {isNil {_x getVariable "MCCMK_sarRope"}}	// (not a rescue helicopter with its ropes down)
 	};

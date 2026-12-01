@@ -272,7 +272,7 @@
 [
     "MCCMK_sellSeized",
     "SLIDER",
-    ["Value of seized enemy vehicles (%)","Share of a new vehicle's price paid for a seized enemy\nvehicle."],
+    ["Value of seized vehicles (%)","Share of a new vehicle's price paid for a seized enemy\nvehicle, or a civilian vehicle a player has driven."],
     ["MCCMK Commander Console", "Selling vehicles"],
     [0, 100, 40, 0],
     true
@@ -380,7 +380,7 @@
 [
     "MCCMK_sarNoShip",
     "LIST",
-    ["Search and rescue without a ship", "No ship of the side within 6 km - Off: no rescue.\nOut of sight: a helicopter from out of sight (about\n4.5 km), a tug from open water (about 2-3 km); home to\nthe side's nearest HQ or F.O.B."],
+    ["Search and rescue without a ship", "No ship of the side within 6 km - Off: no rescue.\nOut of sight: a helicopter from out of sight (about\n4.5 km); home to the side's nearest HQ or F.O.B."],
     ["MCCMK Commander Console", "Search and rescue"],
     [[0, 1], ["Off", "Out of sight"], 1],
     true
@@ -450,11 +450,11 @@
 ] call CBA_Settings_fnc_init;
 
 [
-    "MCCMK_anchorsEnabled",
-    "CHECKBOX",
-    ["Anchors (built in)","Anchoring, mooring, shore and tow lines, tethering and\nwind drift for boats. Takes effect at the next mission\nstart. No effect when the standalone Anchors mod is\nloaded."],
+    "MCCMK_anchorsMode",
+    "LIST",
+    ["Anchors (built in)","Anchoring, mooring, shore and tow lines, tethering and\nwind drift for boats.\nAll missions: in every mission.\nOnly in MCC missions: once MCC is in use - MCC modules\nin the mission, someone logged in to the MCC console,\nor a side commander in a campaign.\nOff: never.\nChanges take effect at the next mission start. No effect\nwhen the standalone Anchors MK mod is loaded."],
     "MCCMK Anchors",	//(MK) no subcategory: listed first, above all the Anchors sections
-    true,
+    [[0, 1, 2], ["All missions", "Only in MCC missions", "Off"], 1],
     true
 ] call CBA_Settings_fnc_init;
 

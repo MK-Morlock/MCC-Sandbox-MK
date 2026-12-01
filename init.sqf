@@ -20,7 +20,12 @@ if (MCC_isMode) then {
 };
 
 //-------------------- RPT diagnostics banner (search the RPT for "MCC [") --------------------
-["BUILD", "init.sqf", "MCC init started - build: MCC Sandbox MK 1.0.3 | game %1 | mission %2 on %3 | server=%4 dedicated=%5 interface=%6 | ACE=%7 CBA=%8 debug=%9", [productVersion select 2, missionName, worldName, isServer, isDedicated, hasInterface, MCC_isACE, MCC_isCBA, MCC_debug]] call MCC_fnc_log;
+["BUILD", "init.sqf", "MCC init started - build: MCC Sandbox MK 1.0.5 | game %1 | mission %2 on %3 | server=%4 dedicated=%5 interface=%6 | ACE=%7 CBA=%8 debug=%9", [productVersion select 2, missionName, worldName, isServer, isDedicated, hasInterface, MCC_isACE, MCC_isCBA, MCC_debug]] call MCC_fnc_log;
+if (!is3DEN) then {
+	private _all = ("true" configClasses (configFile >> "CfgPatches")) apply {configName _x};
+	_all call BIS_fnc_activateAddons;
+	["INFO", "init.sqf", "addons: %1 loaded, %2 switched on, MCC Zeus modules switched on: %3", [count _all, count activatedAddons, "mcc_sandbox_curatorexp" in (activatedAddons apply {toLower _x})]] call MCC_fnc_log;
+};
 if (missionNamespace getVariable ["MCC_debug", false]) then {MCC_targetWatchEH = addMissionEventHandler ["EntityCreated", {
 	params ["_e"];
 	if !(_e isKindOf "AllVehicles") exitWith {};
@@ -52,7 +57,7 @@ if (isNil "MCC_logEndedEH") then {
 //if (isnil "MCC_allowedPlayers") then {MCC_allowedPlayers = ["all"]};
 
 //-------------------- Save Gear --------------------------------------------------
-if (isnil "MCC_saveGear") then {MCC_saveGear = true};
+if (isnil "MCC_saveGear") then {MCC_saveGear = (missionNamespace getVariable ["MCC_saveGearIndex", false]) in [true, 1]};
 
 //--------------------Gain XP (in role selection)--------------------------------
 //CP_gainXP = true;						//Gain XP from killing, leading, healing, driving, flying or completing objectives?
@@ -481,7 +486,7 @@ HW_arti_number_shells_per_hourIndex		= 0;
 MCC_resistanceHostileIndex				= 0;
 
 MCC_artilleryComputerIndex				= 1;
-MCC_saveGearIndex						= 0;
+if (isNil "MCC_saveGearIndex") then {MCC_saveGearIndex = 0};
 MCC_MessagesIndex						= 1;
 
 
@@ -719,11 +724,14 @@ if ( isServer ) then {
 	publicVariable _name;
 
 	//CURATOR
-	_dummy = MCC_dummyLogicGroup createunit ["ModuleCurator_F", [0, 90, 90],[],0.5,"NONE"];	//Logic Server
+	private _old = units MCC_dummyLogicGroup;
+	"ModuleCurator_F" createUnit [[0, 90, 90], MCC_dummyLogicGroup, "this setVariable ['Owner', 'MCC_curatorNoOwner']; this setVariable ['Addons', 1];", 0.5, "PRIVATE"];	//Logic Server
+	_dummy = ((units MCC_dummyLogicGroup) - _old) param [0, objNull];
 	_name = "MCC_curator";
 	_dummy setvariable ["text","MCC_curator"];
 	_dummy setvariable ["mccIgnore",true];
-	_dummy setvariable ["Addons",3,true];
+	_dummy setvariable ["Owner","MCC_curatorNoOwner",true];
+	_dummy setvariable ["Addons",1,true];
 	_dummy setvariable ["birdType","",true];
 	call compile (_name + " = _dummy");
 	publicVariable _name;
@@ -914,6 +922,7 @@ if (isPlayer player && !isServer && !(MCC_isLocalHC) && (missionNameSpace getVar
 		private _html = "";
 		private _loop = 0;
 		waituntil {!(IsNull (findDisplay 46))};
+		if !(call MCCMK_fnc_mccActive) exitWith {};
 		waituntil {! isnil "MCC_fnc_countDownLine"};
 		mcc_sync_status = false;
 		[] spawn MCC_fnc_sync;
@@ -976,8 +985,6 @@ if (hasInterface) then {
 		_keyDown = (findDisplay 46) displayAddEventHandler  ["KeyUp", "_null = ['keyup',_this] call MCC_fnc_keyDown"];
 
 		//Vehicles EH
-		_eh = player addEventHandler ["GetInMan",{_this spawn MCC_fnc_allowedDrivers}];
-		player setVariable ["MCC_rsEnableDriversPilotsEH",_eh];
 
 		// Teleport to team on Alt + T
 		if (isnil "MCC_teleportToTeam") then {MCC_teleportToTeam = true};
@@ -985,64 +992,13 @@ if (hasInterface) then {
 
 		if (local player) then {
 			//Fatigue / stamina: apply the current choice to the first spawn (respawns are handled in save_gear.sqf)
-			player enableStamina !(missionNamespace getVariable ["MCC_disableFatigue",false]);
+			if (call MCCMK_fnc_mccActive) then {
+				player enableStamina !(missionNamespace getVariable ["MCC_disableFatigue",false]);
+			} else {
+				[] spawn {waitUntil {sleep 2; call MCCMK_fnc_mccActive}; player enableStamina !(missionNamespace getVariable ["MCC_disableFatigue",false])};
+			};
 
-			//Save gear EH
-			_eh = player addEventHandler ["killed",{[player] execVM MCC_path + "mcc\general_scripts\save_gear.sqf";}];
-			player setVariable ["MCC_EH_Killed",_eh];
-
-			//Handle Heal
-			_eh = player addEventHandler ["HandleHeal",{_this spawn {
-											params ["_unit","_healer"];
-											if ((_unit != _healer) && (missionNamespace getVariable ["CP_activated",false])) then {
-												[getPlayerUID _healer,200,"For Healing"] remoteExec ["MCC_fnc_addRating", _healer, false];
-											};
-
-											if (missionNamespace getVariable ["MCC_medicSystemEnabled",false]) then {
-												_unit setVariable ["MCC_medicBleeding",0,true];
-												if (!isplayer _healer) then {
-													_unit setVariable ["MCC_medicUnconscious",false,true];
-												};
-											};
-										};
-
-										if (missionNamespace getVariable ["MCC_medicSystemEnabled",false]) then {0} else {false};
-									}];
-			player setVariable ["MCC_EH_HandleHeal",_eh];
-
-			//Vaults and weapon shops are only traded through the MCC dialog: block the normal inventory on them,
-			//otherwise sold items could be taken back for free (valor point farming)
-			_eh = player addEventHandler ["InventoryOpened",{
-				params ["", ["_container", objNull], ["_container2", objNull]];
-				private _blocked = ({!isNull _x && {_x getVariable ["MCC_vaultNoInventory",false]}} count [_container, _container2]) > 0;
-				if (_blocked) then {systemChat "This is a vault/shop - trade through the MCC menu."};
-				_blocked
-			}];
-			player setVariable ["MCC_EH_InventoryOpened",_eh];
-
-			//Handle repsawn
-		  	_eh = player addEventHandler ["Respawn", {
-			              params ["_unit", "_corpse"];
-
-			              //If repsawn in on
-			              if (missionNameSpace getVariable ["MCC_TRAINING",true]) then {
-			                [] spawn MCC_fnc_startLocations;
-			              } else {
-			                //If repsawn in off
-			                  cutText ["You Died...","BLACK OUT",2];
-			                  player setCaptive true;
-			                  if (isnil "MCC_deadGroup") then {MCC_deadGroup = createGroup civilian; publicVariable "MCC_deadGroup"};
-			                  [player] join MCC_deadGroup;
-			                  player attachto [MCC_respawnAnchor,[2,2,2]];
-			                  [] execVM MCC_path + "spectator\specta.sqf";
-			              };
-			            }];
-
-			player setVariable ["MCC_EH_Respawn",_eh];
-
-			//Handle rating for role selection
-			_eh = player addEventHandler ["HandleRating",{_this spawn MCC_fnc_handleRating}];
-			player setVariable ["MCC_EH_HandleRating",_eh];
+			[player] call MCCMK_fnc_playerHandlers;
 
 			//Curator
 			if(isMultiplayer) then {
@@ -1062,44 +1018,6 @@ if (hasInterface) then {
 		//Add start locations script
 		//[] spawn MCC_fnc_startLocations;  --> moved to an option in MCC
 
-		//Add beanbag ammo for shouguns
-		0 spawn {
-			waituntil {time > 10};
-
-			if (count (missionNamespace getvariable ["MCC_nonLeathalAmmo",[]]) > 0 || count (missionNamespace getvariable ["MCC_breacingAmmo",[]]) > 0) then {
-				player addEventHandler ["firedMan", {
-													//Breach door
-													if (_this select 5 in (missionNamespace getvariable ["MCC_breacingAmmo",[]])) then {
-														private "_door";
-														private "_animation";
-														private "_phase";
-														private "_closed";
-														private _tempArray = [];
-														private _object = objNull;
-														_object = cursorTarget;
-														_tempArray = [_object]  call MCC_fnc_isDoor;
-														_door = _tempArray select 0;
-														_animation = _tempArray select 1;
-														_phase = _tempArray select 2;
-														_closed = _tempArray select 3;
-
-														if (_closed) then {
-															_object animate [_animation, _phase];
-															//_object animateSource [_animation, _phase];
-														};
-													};
-
-													//Natrulize AI
-													if ((_this select 5) in (missionNamespace getvariable ["MCC_nonLeathalAmmo",[]])) then {
-														_unit 	= cursorTarget;
-														if (_unit isKindof "CAManBase" && ((_this select 0) distance _unit < 30)) then {
-															deleteVehicle (_this select 6);
-															[_unit, 5] remoteExec ["MCC_fnc_stunBehav",_unit];
-														};
-													};
-												}];
-			};
-		};
 	};
 };
 
@@ -1108,6 +1026,7 @@ if (isServer || MCC_isLocalHC) then {
 	[] spawn {
 		//Let the mission load first
 		waitUntil {sleep 1; time > 15};
+		waitUntil {sleep 2; call MCCMK_fnc_mccActive};
 
 		_gaia_respawn = [];
 		while {true} do {
@@ -1191,5 +1110,4 @@ if (isServer) then {
 MCC_initDone = true;
 ["STAGE", "init.sqf", "MCC init finished"] call MCC_fnc_log;
 if (isServer) then {["monitor"] call MCC_fnc_perfLog};	//performance diagnostics (CBA: MCC General > Performance log)
-endLoadingScreen;
 if (isServer) then {[] spawn {sleep 10; private _tw = time + 120; waitUntil {sleep 1; !(missionNamespace getVariable ["MCC_isCampaignRuning", false]) || {missionNamespace getVariable ["MCCMK_campaignSetupDone", false]} || {time > _tw}}; private _f = []; {_f pushBackUnique (faction (leader _x))} forEach allGroups; if (!isNil "MCC_MWEnemyFaction") then {_f pushBackUnique MCC_MWEnemyFaction}; {if (_x isEqualType "" && {_x != ""}) then {[_x] call MCCMK_fnc_preloadFaction}} forEach _f}};

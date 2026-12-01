@@ -1,3 +1,4 @@
+if !(call MCCMK_fnc_mccActive) exitWith {_this spawn {waitUntil {sleep 2; call MCCMK_fnc_mccActive}; _this call MCCMK_fnc_airIcons}};
 /*
 	MCCMK_fnc_airIcons - (every player, postInit) MCC's transport and drop aircraft on the main map as FRIENDLY: their crews
 	are captives (so the enemy doesn't shoot at them), which Arma counts as civilian - purple, or not drawn at all where the

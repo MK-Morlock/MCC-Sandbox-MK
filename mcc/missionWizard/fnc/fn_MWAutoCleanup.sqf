@@ -85,6 +85,7 @@ while {true} do {
 				};
 			};
 			if (_since >= 0 && {_wrecksT > 0} && {(time - _since) >= _wrecksT} && {!([_e, _ppl] call _watched)}) then {
+				if (!alive _e) then {[getPosATL _e, "Cleanup: Wrecks (mission)", typeOf _e, alive _e] remoteExec ["MCCMK_fnc_wreckMark", 0];};
 				{if (!alive _x) then {deleteVehicle _x}} forEach (crew _e);
 				deleteVehicle _e;
 				_removed set [1, (_removed select 1) + 1];

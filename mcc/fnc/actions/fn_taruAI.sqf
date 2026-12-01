@@ -198,11 +198,20 @@ switch (_mode) do {
 			_h setVariable ["MCC_attachedPodMass", 0, true];
 			[_h, _pod] spawn {
 				params ["_hh", "_p"];
+				private _covered = ((toLower (typeOf _p)) find "covered") >= 0;
+				if (_covered && {!(_p getVariable ["MCCMK_podDoorsManual", false])}) then {{private _an = toLower (configName _x); if ((_an find "door") >= 0 || {(_an find "ramp") >= 0}) then {if ((getText (_x >> "source")) == "door") then {_p animateDoor [configName _x, 1]} else {_p animateSource [configName _x, 1]}}} forEach ("true" configClasses (configOf _p >> "AnimationSources"))};
 				sleep 2;
 				_hh enableCollisionWith _p;
 				private _t = time + 15;
 				waitUntil {sleep 0.5; !alive _p || {(getPos _p select 2) < 1 && {vectorMagnitude (velocity _p) < 1}} || {time > _t}};
 				{["podMoveOut", [_x, "taruAI"]] remoteExec ["MCC_fnc_secAction", _x, false]} forEach (crew _p);
+				if (_covered && {alive _p}) then {
+					private _tc = time + 20;
+					waitUntil {sleep 0.5; !alive _p || {count (crew _p) == 0} || {time > _tc}};
+					sleep 5;
+					if (alive _p && {!(_p getVariable ["MCCMK_podDoorsManual", false])}) then {{private _an = toLower (configName _x); if ((_an find "door") >= 0 || {(_an find "ramp") >= 0}) then {if ((getText (_x >> "source")) == "door") then {_p animateDoor [configName _x, 0]} else {_p animateSource [configName _x, 0]}}} forEach ("true" configClasses (configOf _p >> "AnimationSources"))};
+					_p setVariable ["MCCMK_podDoorsManual", nil, true];
+				};
 			};
 		};
 		_h setVariable ["MCC_taruHold", nil];

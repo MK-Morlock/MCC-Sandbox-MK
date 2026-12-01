@@ -47,7 +47,8 @@ class MCCDLG_NAME {
   MCC_mapBackground,
   MCC_mapConsole,
   MCC_mapContour,
-  MCC_ConsoleInfoText
+  MCC_ConsoleInfoText,
+  MCC_ConsoleWPBckgr
   };
 
 
@@ -59,6 +60,9 @@ class MCCDLG_NAME {
   controls[] =
   {
   mcc_consoleFn,
+  mcc_consoleCentre,
+  mcc_consoleZoomHold,
+  mcc_consoleZoomLight,
   mcc_consoleF1,
   mcc_consoleF2,
   mcc_consoleF3,
@@ -69,7 +73,6 @@ class MCCDLG_NAME {
   MCC_ConsoleMapRulerDir,
   MCC_ConsoleMapRulerDis,
   MCC_ConsoleMapRulerButton,
-  MCC_ConsoleWPBckgr,
   MCC_ConsoleWPCombo,
   MCC_ConsoleWPformationCombo,
   MCC_ConsoleWPspeedCombo,
@@ -77,6 +80,16 @@ class MCCDLG_NAME {
   MCC_ConsoleWPAdd,
   MCC_ConsoleWPReplace,
   MCC_ConsoleWPClear,
+  MCC_ConsoleWPCancel,
+  MCC_ConsoleWPflyCombo,
+  MCC_ConsoleWPchuteCombo,
+  MCC_ConsoleWPHaloFormText,
+  MCC_ConsoleWPHaloForm,
+  MCC_ConsoleWPHaloLeadText,
+  MCC_ConsoleWPHaloLead,
+  MCC_ConsoleWPChainText,
+  MCC_ConsoleWPChain,
+  MCC_ConsoleInfoDropNow,
   MCC_ConsoleInfoLiveFeed,
   MCC_ConsoleInfoLiveFeedNormal,
   MCC_ConsoleInfoLiveFeedNV,
@@ -185,6 +198,36 @@ class mcc_consoleFn: MCC_RscButtonConsoleKey
 	h = 0.0329871 * safezoneH;
 	tooltip = "Map Layers";
 	onButtonClick = "['toggle', 'cc'] call MCC_fnc_consoleMapLayers";
+};
+class mcc_consoleCentre: MCC_RscButtonConsoleKey
+{
+	idc = -1;
+	x = 0.558281 * safezoneW + safezoneX;
+	y = 0.829871 * safezoneH + safezoneY;
+	w = 0.0229167 * safezoneW;
+	h = 0.0329871 * safezoneH;
+	tooltip = "Centre map";
+	onButtonClick = "['centre'] call MCCMK_fnc_ccMapView";
+};
+class mcc_consoleZoomHold: MCC_RscButtonConsoleKey
+{
+	idc = -1;
+	x = 0.586927 * safezoneW + safezoneX;
+	y = 0.829871 * safezoneH + safezoneY;
+	w = 0.0229167 * safezoneW;
+	h = 0.0329871 * safezoneH;
+	tooltip = "Toggle zoom hold";
+	onButtonClick = "['toggle'] call MCCMK_fnc_ccMapView";
+};
+class mcc_consoleZoomLight: MCC_RscPicture
+{
+	idc = 9236;
+	text = "\mcc_sandbox_mod\data\mk_cc_led_ca.paa";
+	x = 0.63177 * safezoneW + safezoneX;
+	y = 0.83808 * safezoneH + safezoneY;
+	w = 0.0102 * safezoneW;
+	h = 0.0187 * safezoneH;
+	onLoad = "(_this select 0) ctrlShow !(profileNamespace getVariable ['MCCMK_ccZoomHold', true])";
 };
  //===========================================Map==============================================
 	class MCC_mapBackground : MCC_RscPicture {
@@ -606,24 +649,24 @@ class mcc_consoleFn: MCC_RscButtonConsoleKey
 				idc = -1;
 				onButtonClick = __EVAL("[0] execVM '"+MCCPATH+"mcc\general_scripts\console\evacwp.sqf'");
 
-				text = "Call EVAC";
+				text = "Send EVAC";
 				x = 0.174800 * safezoneW;
 				y = 0.052222 * safezoneH;
 				w = 0.060000 * safezoneW;
 				h = 0.022000 * safezoneH;
-				tooltip = "Call selected EVAC - Mouse click on the mini-map to call it";
+				tooltip = "Send the selected EVAC - click its destination on the mini-map";
 			};
 			class MCC_ConsoleCallEvac3WPButton: MCCBTN_S
 			{
 				idc = -1;
 				onButtonClick = __EVAL("nul=[1] execVM '"+MCCPATH+"mcc\general_scripts\console\evacwp.sqf'");
 
-				text = "Call EVAC 3 WP";
+				text = "Send EVAC 3 WP";
 				x = 0.174800 * safezoneW;
 				y = 0.118222 * safezoneH;	//(MK) level with Flight Height
 				w = 0.060000 * safezoneW;
 				h = 0.022000 * safezoneH;
-				tooltip = "Call selected EVAC - Mouse click on the mini-map to call it";
+				tooltip = "Send the selected EVAC - click 3 waypoints on the mini-map";
 			};
 
 			class MCC_ConsoleEvacFolderIn: MCC_RscButtonMenu
@@ -867,6 +910,15 @@ class mcc_consoleFn: MCC_RscButtonConsoleKey
 		w = 0.105 * safezoneW;
 		h = 0.0280062 * safezoneH;
 	};
+	class MCC_ConsoleWPchuteCombo: MCC_RscCombo
+	{
+		idc = 9232;
+		onLoad = "(_this select 0) ctrlShow false";
+		x = 0.1 * safezoneW + safezoneX;
+		y = 0.1 * safezoneH + safezoneY;
+		w = 0.105 * safezoneW;
+		h = 0.0280062 * safezoneH;
+	};
 	class MCC_ConsoleWPHaloFormText: MCC_RscText
 	{
 		idc = 9207;
@@ -882,7 +934,7 @@ class mcc_consoleFn: MCC_RscButtonConsoleKey
 		idc = 9208;
 		tooltip = "HALO formation: ticked - jump in formation; unticked -\neveryone falls on his own";
 		onLoad = "(_this select 0) ctrlShow false";
-		onCheckedChanged = "profileNamespace setVariable ['MCC_ccHaloForm', (_this select 1) == 1]; ((ctrlParent (_this select 0)) displayCtrl 9210) ctrlEnable ((_this select 1) == 0);";
+		onCheckedChanged = "profileNamespace setVariable ['MCC_ccHaloForm', (_this select 1) == 1]";
 		x = 0; y = 0; w = 0; h = 0;
 	};
 	class MCC_ConsoleWPHaloLeadText: MCC_RscText
@@ -890,7 +942,7 @@ class mcc_consoleFn: MCC_RscButtonConsoleKey
 		idc = 9209;
 		style = 1;
 		text = "Lead first";
-		tooltip = "Ticked: the squad leader always jumps first. Unticked: a\nplayer leading the squad takes a random place in the stick\n(not with Formation)";
+		tooltip = "Ticked: the squad leader always jumps first. Unticked: a\nplayer leading the squad takes a random place in the stick";
 		onLoad = "(_this select 0) ctrlShow false";
 		sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
 		x = 0; y = 0; w = 0; h = 0;
@@ -898,12 +950,30 @@ class mcc_consoleFn: MCC_RscButtonConsoleKey
 	class MCC_ConsoleWPHaloLead: MCC_RscCheckBox
 	{
 		idc = 9210;
-		tooltip = "Ticked: the squad leader always jumps first. Unticked: a\nplayer leading the squad takes a random place in the stick\n(not with Formation)";
+		tooltip = "Ticked: the squad leader always jumps first. Unticked: a\nplayer leading the squad takes a random place in the stick";
 		onLoad = "(_this select 0) ctrlShow false";
 		onCheckedChanged = "profileNamespace setVariable ['MCC_ccHaloLead', (_this select 1) == 1]";
 		x = 0; y = 0; w = 0; h = 0;
 	};
-	class MCC_ConsoleWPAdd: MCCBTN_R {
+	class MCC_ConsoleWPChainText: MCC_RscText
+	{
+		idc = 9233;
+		style = 1;
+		text = "Chain";
+		tooltip = "Place more Move waypoints with left-clicks. Right-click to\nfinish, or double-click to add a final waypoint. AI squads\nonly - your own squad keeps one waypoint.";
+		onLoad = "(_this select 0) ctrlShow false";
+		sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
+		x = 0; y = 0; w = 0; h = 0;
+	};
+	class MCC_ConsoleWPChain: MCC_RscCheckBox
+	{
+		idc = 9234;
+		tooltip = "Place more Move waypoints with left-clicks. Right-click to\nfinish, or double-click to add a final waypoint. AI squads\nonly - your own squad keeps one waypoint.";
+		onLoad = "(_this select 0) ctrlShow false";
+		onCheckedChanged = "profileNamespace setVariable ['MCCMK_ccWpChainOn', (_this select 1) == 1]";
+		x = 0; y = 0; w = 0; h = 0;
+	};
+	class MCC_ConsoleWPAdd: MCCBTN_S {
 		idc = MCC_CONSOLEWPADD;
 		text = "ADD";
 		x = 0.1 * safezoneW + safezoneX;
@@ -913,7 +983,7 @@ class mcc_consoleFn: MCC_RscButtonConsoleKey
 		tooltip = "Add a waypoint to all selected groups";
 		onButtonClick = __EVAL("[0] execVM '"+MCCPATH+"mcc\general_scripts\console\manageWP.sqf'");
 	};
-	class MCC_ConsoleWPReplace: MCCBTN_R {
+	class MCC_ConsoleWPReplace: MCCBTN_S {
 		idc = MCC_CONSOLEWPREPLACE;
 		text = "Replace";
 		x = 0.1 * safezoneW + safezoneX;
@@ -923,7 +993,7 @@ class mcc_consoleFn: MCC_RscButtonConsoleKey
 		tooltip = "Remove all waypoints from any selected groups and add a new\nwaypoint";
 		onButtonClick = __EVAL("[1] execVM '"+MCCPATH+"mcc\general_scripts\console\manageWP.sqf'");
 	};
-	class MCC_ConsoleWPClear: MCCBTN_R {
+	class MCC_ConsoleWPClear: MCCBTN_S {
 		idc = MCC_CONSOLEWPCLEAR;
 		text = "Clear";
 		x = 0.1 * safezoneW + safezoneX;
@@ -933,7 +1003,7 @@ class mcc_consoleFn: MCC_RscButtonConsoleKey
 		tooltip = "Remove all waypoints from any selected groups";
 		onButtonClick = __EVAL("[2] execVM '"+MCCPATH+"mcc\general_scripts\console\manageWP.sqf'");
 	};
-	class MCC_ConsoleWPCancel: MCCBTN_R {
+	class MCC_ConsoleWPCancel: MCCBTN_S {
 		idc = MCC_CONSOLEWPCANCEL;
 		text = "Cancel";
 		x = 0.1 * safezoneW + safezoneX;
@@ -971,6 +1041,14 @@ class mcc_consoleFn: MCC_RscButtonConsoleKey
 		w = 0.1 * safezoneW;
 		h = 0.1 * safezoneH;
 		onButtonClick =  __EVAL("[2] execVM '"+MCCPATH+"mcc\general_scripts\console\consoleTakeControl.sqf'");
+	};
+
+	class MCC_ConsoleInfoDropNow: MCCBTN_S {
+		idc = 9235;
+		text = "Drop now";
+		onLoad = "(_this select 0) ctrlShow false";
+		onButtonClick = "[missionNamespace getVariable ['MCCMK_ccDropGrp', grpNull], player] remoteExec ['MCCMK_fnc_dropNow', 2]; (_this select 0) ctrlShow false";
+		x = 0; y = 0; w = 0; h = 0;
 	};
 
 	class MCC_ConsoleMakeHQButton: MCCBTN_S {

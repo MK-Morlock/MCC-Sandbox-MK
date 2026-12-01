@@ -20,6 +20,7 @@ if (_row >= 0) then {
 		if (!isNull _g) then {_u = leader _g; _selObj = _g};
 	};
 };
+if (!isNull _u && {!(_u isKindOf "CAManBase")}) then {["INFO", "view3D", "3D View on an empty vehicle: %1 at %2, alive %3", [typeOf _u, mapGridPosition _u, alive _u]] call MCC_fnc_log};
 // the console as it was: the groups selected on the map, Units or Groups, and that row (back on the camera feed if it is on)
 private _selGroups = +(missionNamespace getVariable ["MCC_GroupGenGroupSelected", []]);
 private _selMode = missionNamespace getVariable ["MCC_UMUnit", 0];
@@ -34,7 +35,7 @@ if (isNil "MCCMK_fnc_avOpen") exitWith {["3D View could not be started."] call M
 if (missionNamespace getVariable ["MCCMK_av_on", false]) exitWith {};
 // a group: its leader, or whoever flies / drives the vehicle he is in
 if ((vehicle _u) != _u && {(missionNamespace getVariable ["MCC_UMUnit", 0]) != 0}) then {_u = [group _u] call MCCMK_fnc_avTarget};
-["INFO", "MCCMK_fnc_view3D", "3D View on %1 (%2)", [name _u, typeOf (vehicle _u)]] call MCC_fnc_log;
+["INFO", "MCCMK_fnc_view3D", "3D View on %1 (%2)", [if (_u isKindOf "CAManBase") then {name _u} else {["an empty vehicle", "a wreck"] select (!alive _u)}, typeOf (vehicle _u)]] call MCC_fnc_log;
 // the console's map - its centre and zoom - kept, to be put back when the console opens again (a new map starts on the player)
 // (from the map SHOWN: the normal one, 9000, or the contour one, 9010 - the map layers button)
 private _map = _d displayCtrl ([9000, 9010] select (uiNamespace getVariable ["MCC_consoleMapContour", false]));

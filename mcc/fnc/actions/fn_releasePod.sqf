@@ -58,6 +58,8 @@ private _relH = (ASLToATL (getPosWorld _vehicle)) select 2;
 
 	private _relH = _this param [3, 400];
 	private _tgt = _pod getVariable ["MCC_podTarget", []];
+	private _covered = ((toLower (typeOf _pod)) find "covered") >= 0;
+	private _fnc_doors = {params ["_pp", "_ph"]; {private _an = toLower (configName _x); if ((_an find "door") >= 0 || {(_an find "ramp") >= 0}) then {if ((getText (_x >> "source")) == "door") then {_pp animateDoor [configName _x, _ph]} else {_pp animateSource [configName _x, _ph]}}} forEach ("true" configClasses (configOf _pp >> "AnimationSources"))};
 	if (_relH > 100) then {
 		waituntil {(!alive _pod || ((getpos _pod) select 2) < 150)};
 		if (!alive _pod) exitWith {};
@@ -74,6 +76,7 @@ private _relH = (ASLToATL (getPosWorld _vehicle)) select 2;
 		_para setPosASL (_pp vectorAdd [0, 0, _top + 0.3]);
 		_para setVelocity (velocity _pod);
 		_pod attachTo [_para, [0, 0, -(_top + (missionNamespace getVariable ["MCC_podChuteGap", -0.4]))]];
+		if (_covered) then {waitUntil {!alive _pod || {(getPos _pod select 2) < 30}}; if (alive _pod && {!(_pod getVariable ["MCCMK_podDoorsManual", false])}) then {[_pod, 1] call _fnc_doors}};
 		waitUntil {!alive _pod || {(getPos _pod select 2) < 3}};
 		_vel = velocity _pod;
 		detach _pod;
@@ -88,6 +91,7 @@ private _relH = (ASLToATL (getPosWorld _vehicle)) select 2;
 		};
 	} else {
 		["INFO", "paradrop", "drop pod let go with no parachute (released at 100 m or lower)", []] call MCC_fnc_log;
+		if (_covered) then {waitUntil {!alive _pod || {(getPos _pod select 2) < 30}}; if (alive _pod && {!(_pod getVariable ["MCCMK_podDoorsManual", false])}) then {[_pod, 1] call _fnc_doors}};
 	};
 	private _tl = time + 15;
 	waitUntil {sleep 0.5; !alive _pod || {(getPos _pod select 2) < 1 && {vectorMagnitude (velocity _pod) < 1}} || {time > _tl}};
@@ -97,4 +101,11 @@ private _relH = (ASLToATL (getPosWorld _vehicle)) select 2;
 		["podMoveOut", [_x, "releasePod"]] remoteExec ["MCC_fnc_secAction", _x, false];
 	} forEach (crew _pod);
 	["INFO", "paradrop", "drop pod landed at %1 - %2 passengers out%3", [mapGridPosition _pod, _nOut, if (count _tgt > 1) then {format [" - %1 m from the middle of the line", round (_pod distance2D _tgt)]} else {""}]] call MCC_fnc_log;
+	if (_covered && {alive _pod}) then {
+		private _tc = time + 20;
+		waitUntil {sleep 0.5; !alive _pod || {count (crew _pod) == 0} || {time > _tc}};
+		sleep 5;
+		if (alive _pod && {!(_pod getVariable ["MCCMK_podDoorsManual", false])}) then {[_pod, 0] call _fnc_doors};
+		_pod setVariable ["MCCMK_podDoorsManual", nil, true];
+	};
 };

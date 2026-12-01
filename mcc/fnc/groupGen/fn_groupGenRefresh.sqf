@@ -179,10 +179,24 @@ MCCMK_iconMartaHas = {
 	!isNil "_t" && {((_g getGroupIcon _t) param [0, ""]) != ""}
 };
 MCCMK_iconMartaOff = {
+	private _back = [];
 	{
-		if (_x getVariable ["MCCMK_iconMarta", false]) then {_x setVariable ["MARTA_customicon", nil]; _x setVariable ["MCCMK_iconMarta", nil]};
+		if (_x getVariable ["MCCMK_iconMarta", false]) then {
+			_x setVariable ["MARTA_customicon", nil]; _x setVariable ["MCCMK_iconMarta", nil];
+			private _mT = _x getVariable "BIS_MARTA_ICON_TYPE";
+			if (!isNil "_mT") then {
+				private _was = (_x getGroupIcon _mT) param [0, ""];
+				private _plain = _was regexReplace ["^MCC_(.+)_combatP?$", "$1"];
+				if (_was != "" && {_plain != _was}) then {_x setGroupIcon [_mT, _plain]};
+				private _p = getGroupIconParams _x;
+				private _col = if (((units _x) findIf {alive _x}) < 0) then {[0, 0, 0, 0.75]} else {[side _x, false] call BIS_fnc_sideColor};
+				_x setGroupIconParams ([_x, [_col, "", _p param [2, 1], _p param [3, true]]] call MCCMK_fnc_iconWithWp);
+				_back pushBack format ["%1 %2: symbol %3 -> %4, colour %5 -> %6, name '%7' -> ''", side _x, groupId _x, _was, _plain, _p param [0, []], _col, _p param [1, ""]];
+			};
+		};
 		_x setVariable ["MCCMK_iconWant", nil];
 	} forEach allGroups;
+	if (missionNamespace getVariable ["MCC_debug", false]) then {["INFO", "console icons", "console closed - %1 group icon(s) put back to plain: %2", [count _back, _back]] call MCC_fnc_log};
 };
 {_x setVariable ["MCCMK_iconWant", nil]} forEach allGroups;	// (nothing left over from the other console)
 private _holdEHs = [addMissionEventHandler ["EachFrame", {call MCCMK_iconHold}], addMissionEventHandler ["Draw3D", {call MCCMK_iconHold}]];

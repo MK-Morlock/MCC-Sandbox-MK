@@ -64,5 +64,6 @@ private _scl = _c lbData _sel;
 (_d displayCtrl 44) ctrlShow (_t == 0);
 private _ic = _d displayCtrl 43;
 lbClear _ic;
-{_ic lbAdd _x} forEach (if (_t == 0) then {["Free Landing (engine on)", "Free Landing (engine off)", "Hover", "Helocasting(Water)", "Smoke Signal", "Fast-Rope", "Precise Landing", "Water landing (engine on)", "Water landing (engine off)"]} else {["Move (engine on)", "Move (engine off)"]});
+{_ic lbAdd _x} forEach (if (_t == 0) then {["Free Landing (engine on)", "Free Landing (engine off)", "Infil", "Exfil", "Hover", "Helocasting(Water)", "Smoke Signal", "Fast-Rope", "Precise Landing", "Water landing (engine on)", "Water landing (engine off)"]} else {["Move (engine on)", "Move (engine off)"]});
+[_ic] call MCCMK_fnc_evacInfilTips;
 _ic lbSetCurSel 0;

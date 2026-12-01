@@ -1,1 +1,1 @@
-isClass (configFile >> "CfgPatches" >> "Anchors_main") || {missionNamespace getVariable ["MCCMK_anchorsEnabled", true]}
+isClass (configFile >> "CfgPatches" >> "Anchors_main") || {[true, missionNamespace getVariable ["MCCMK_ancRun", false], false] select (((missionNamespace getVariable ["MCCMK_anchorsMode", 1]) max 0) min 2)}

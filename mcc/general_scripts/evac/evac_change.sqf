@@ -19,7 +19,7 @@ switch (_type) do		//Which evac do we want
 		case 0:			//Choppers
 			{
 				_evacArray = U_GEN_HELICOPTER;
-				_insetionArray = ["Free Landing (engine on)","Free Landing (engine off)","Hover","Helocasting(Water)","Smoke Signal","Fast-Rope","Precise Landing","Paradrop","Water landing (engine on)","Water landing (engine off)","RTB"];
+				_insetionArray = ["Free Landing (engine on)","Free Landing (engine off)","Infil","Exfil","Hover","Helocasting(Water)","Smoke Signal","Fast-Rope","Precise Landing","Paradrop","Water landing (engine on)","Water landing (engine off)","RTB"];
 				ctrlShow [MCC_EVAC_FLIGHTHIGHT,true];
 			};
 		case 1:			//Vehicles
@@ -57,4 +57,5 @@ lbClear _comboBox;
 	_displayname = _x;
 	_index = _comboBox lbAdd _displayname;
 } foreach _insetionArray;
+[_comboBox] call MCCMK_fnc_evacInfilTips;
 _comboBox lbSetCurSel 0;

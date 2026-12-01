@@ -59,7 +59,7 @@ if ((_button == 0) && (count (missionNamespace getVariable ["MCC_ConsoleGroupSel
 	MCC_ConsoleWPpos = _ctrl ctrlMapScreenToWorld [_posX,_posY];
 	MCC_consoleWPHidden = [ctrlShown (_mccdialog displayCtrl MCC_CONSOLEINFOTEXT), ctrlShown (_mccdialog displayCtrl MCC_CONSOLEINFOLIVEFEED), ctrlShown (_mccdialog displayCtrl MCC_CONSOLEINFOUAVCONTROL)];
 	ctrlShow [MCC_CONSOLEINFOTEXT,false];
-	ctrlShow [MCC_CONSOLEINFOLIVEFEED,false];
+	ctrlShow [MCC_CONSOLEINFOLIVEFEED,false]; ctrlShow [9235,false];
 	ctrlShow [MCC_CONSOLEINFOUAVCONTROL,false];
 
 	//Reveal WP  Bckgr
@@ -72,6 +72,7 @@ if ((_button == 0) && (count (missionNamespace getVariable ["MCC_ConsoleGroupSel
 	(_mccdialog displayctrl MCC_CONSOLEWPBCKGR) ctrlSetPosition [_posX, _posY,0.15 * safezoneW,([0.18, 0.211] select _mkAir) * safezoneH];
 	(_mccdialog displayctrl MCC_CONSOLEWPBCKGR) ctrlCommit 0.1;
 	waituntil {ctrlCommitted (_mccdialog displayctrl MCC_CONSOLEWPBCKGR)};
+	ctrlSetFocus (_mccdialog displayCtrl MCC_CONSOLEWPBCKGR);
 	_html = "<t font='puristaMedium' color='#818960' size='1' shadow='1' align='left' underline='true'>Waypoints:</t><br/>";
 	//_html = _html + "<t color='#fefefe' size='0.9' shadow='1' align='left' underline='false'>Type: </t><br/>";
 	(_mccdialog displayctrl MCC_CONSOLEWPBCKGR) ctrlSetStructuredText parseText _html;
@@ -88,7 +89,7 @@ if ((_button == 0) && (count (missionNamespace getVariable ["MCC_ConsoleGroupSel
 	_comboBox = _mccdialog displayCtrl MCC_CONSOLEWPCOMBO;
 	lbClear _comboBox;
 	private _wpGroups = missionNamespace getVariable ["MCC_ConsoleGroupSelected", []];
-	private _wpRules = ["all","all","foot","all","all","all","veh","all","cargo","pass","pass","all","all","all","support","foot","all","heli","heli","arty","air","taru","taru","taru","taru","all","all","boat","all","all","all","foot", "carrier", "carrier", "boat", "carrierboat", "carrierboat", "boat"];
+	private _wpRules = ["all","all","foot","all","all","all","veh","all","cargo","pass","pass","all","all","all","support","foot","all","heli","heli","arty","air","taru","taru","taru","taru","all","all","boat","all","all","all","foot", "carrier", "carrier", "boat", "carrierboat", "carrierboat", "boat", "foot"];
 	private _fnc_wpCan = {
 		params ["_rule"];
 		if (_rule == "all") exitWith {true};
@@ -114,16 +115,21 @@ if ((_button == 0) && (count (missionNamespace getVariable ["MCC_ConsoleGroupSel
 		}) < 0
 	};
 	private _wpNames = ["Move", "Destroy", "Get In", "Search & Destroy", "Join Group", "Join Group As Leader", "Get Out", "Cycle Waypoints", "Load", "Unload", "Troops Unload", "Hold", "Sentry"
-			   ,"Guard","Support","Get In Nearest","Dismiss","Helicopter - Land","Helicopter - Get in","Artillery - Fire Mission","Loiter","Taru - Pick up pod","Taru - Winch drop pod","Taru - Parachute pod","Taru - Release pod","HALO","Paradrop","Board ship","Pod drop","Winch drop","Fast-rope","Rope extraction", "Water landing (engine on)", "Water landing (engine off)", "Boat pickup", "Boat drop (landed)", "Boat drop (low hover)", "Boat - Load into helicopter"];
+			   ,"Guard","Support","Get In Nearest","Dismiss","Helicopter - Land","Helicopter - Get in","Artillery - Fire Mission","Loiter","Taru - Pick up pod","Taru - Winch drop pod","Taru - Parachute pod","Taru - Release pod","HALO","Paradrop","Board ship","Pod drop","Winch drop","Fast-rope","Rope extraction", "Water landing (engine on)", "Water landing (engine off)", "Boat pickup", "Boat drop (landed)", "Boat drop (low hover)", "Boat - Load into helicopter", "Get In (with driver)"];
 	// Shown in the MCC console's order - the troop drops together: ..., Pod drop, Winch drop, HALO, Paradrop, Board ship
 	// (each keeps its own number, which is what the waypoint code goes by).
+	private _mkEvG = _wpGroups select {private _l = leader _x; private _v = vehicle _l; _v != _l && {_v in (missionNamespace getVariable [format ["MCC_evacVehicles_%1", side _x], []])} && {(group (driver _v)) != _x}};
+	if (_mkEvG isNotEqualTo []) then {
+		[format ["%1 is aboard an evac - use the Evac menu", groupId (_mkEvG select 0)]] call MCCMK_fnc_hint;
+		["INFO", "console", "waypoint list for %1: aboard an evac vehicle - only Join Group, Join Group As Leader, Get Out and Dismiss are listed", [_mkEvG]] call MCC_fnc_log;
+	};
 	{
 		private _i = _x;
-		if ([_wpRules select _i] call _fnc_wpCan) then {
+		if ((_mkEvG isEqualTo [] || {_i in [4, 5, 6, 16]}) && {[_wpRules select _i] call _fnc_wpCan}) then {
 			_index = _comboBox lbAdd (_wpNames select _i);
 			_comboBox lbSetValue [_index, _i];
 		};
-	} forEach ([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24] + [28, 29, 25, 26, 30, 31, 27] + [32, 33, 34, 35, 36, 37]);
+	} forEach ([0,1,2,38,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24] + [28, 29, 25, 26, 30, 31, 27] + [32, 33, 34, 35, 36, 37]);
 	[_comboBox, "MCC_ccWpType"] call MCC_fnc_consoleListMemory;
 
 	//Reveal WP  Formation Combo
@@ -169,7 +175,7 @@ if ((_button == 0) && (count (missionNamespace getVariable ["MCC_ConsoleGroupSel
 	(_mccdialog displayctrl MCC_CONSOLEWPCANCEL) ctrlSetPosition [_posX,_posY,0,0];
 	ctrlShow [MCC_CONSOLEWPCANCEL,true];
 	(_mccdialog displayctrl MCC_CONSOLEWPCANCEL) ctrlCommit 0;
-	(_mccdialog displayctrl MCC_CONSOLEWPCANCEL) ctrlSetPosition [_posX + (0.005 * safezoneW), _posY + (_mkBy * safezoneH),0.033 * safezoneW,0.024 * safezoneH];
+	(_mccdialog displayctrl MCC_CONSOLEWPCANCEL) ctrlSetPosition [_posX + (0.005 * safezoneW), _posY + ((_mkBy + 0.001) * safezoneH),0.033 * safezoneW,0.0219914 * safezoneH];
 	(_mccdialog displayctrl MCC_CONSOLEWPCANCEL) ctrlCommit 0;
 	waituntil {ctrlCommitted (_mccdialog displayctrl MCC_CONSOLEWPCANCEL)};
 
@@ -177,7 +183,7 @@ if ((_button == 0) && (count (missionNamespace getVariable ["MCC_ConsoleGroupSel
 	(_mccdialog displayctrl MCC_CONSOLEWPADD) ctrlSetPosition [_posX,_posY,0,0];
 	ctrlShow [MCC_CONSOLEWPADD,true];
 	(_mccdialog displayctrl MCC_CONSOLEWPADD) ctrlCommit 0;
-	(_mccdialog displayctrl MCC_CONSOLEWPADD) ctrlSetPosition [_posX + (0.041 * safezoneW), _posY + (_mkBy * safezoneH),0.033 * safezoneW,0.024 * safezoneH];
+	(_mccdialog displayctrl MCC_CONSOLEWPADD) ctrlSetPosition [_posX + (0.041 * safezoneW), _posY + ((_mkBy + 0.001) * safezoneH),0.033 * safezoneW,0.0219914 * safezoneH];
 	(_mccdialog displayctrl MCC_CONSOLEWPADD) ctrlCommit 0;
 	waituntil {ctrlCommitted (_mccdialog displayctrl MCC_CONSOLEWPADD)};
 
@@ -185,7 +191,7 @@ if ((_button == 0) && (count (missionNamespace getVariable ["MCC_ConsoleGroupSel
 	(_mccdialog displayctrl MCC_CONSOLEWPREPLACE) ctrlSetPosition [_posX,_posY,0,0];
 	ctrlShow [MCC_CONSOLEWPREPLACE,true];
 	(_mccdialog displayctrl MCC_CONSOLEWPREPLACE) ctrlCommit 0;
-	(_mccdialog displayctrl MCC_CONSOLEWPREPLACE) ctrlSetPosition [_posX + (0.077 * safezoneW), _posY + (_mkBy * safezoneH),0.033 * safezoneW,0.024 * safezoneH];
+	(_mccdialog displayctrl MCC_CONSOLEWPREPLACE) ctrlSetPosition [_posX + (0.077 * safezoneW), _posY + ((_mkBy + 0.001) * safezoneH),0.033 * safezoneW,0.0219914 * safezoneH];
 	(_mccdialog displayctrl MCC_CONSOLEWPREPLACE) ctrlCommit 0;
 	waituntil {ctrlCommitted (_mccdialog displayctrl MCC_CONSOLEWPREPLACE)};
 
@@ -193,9 +199,11 @@ if ((_button == 0) && (count (missionNamespace getVariable ["MCC_ConsoleGroupSel
 	(_mccdialog displayctrl MCC_CONSOLEWPCLEAR) ctrlSetPosition [_posX,_posY,0,0];
 	ctrlShow [MCC_CONSOLEWPCLEAR,true];
 	(_mccdialog displayctrl MCC_CONSOLEWPCLEAR) ctrlCommit 0;
-	(_mccdialog displayctrl MCC_CONSOLEWPCLEAR) ctrlSetPosition [_posX + (0.113 * safezoneW), _posY + (_mkBy * safezoneH),0.032 * safezoneW,0.024 * safezoneH];
+	(_mccdialog displayctrl MCC_CONSOLEWPCLEAR) ctrlSetPosition [_posX + (0.113 * safezoneW), _posY + ((_mkBy + 0.001) * safezoneH),0.032 * safezoneW,0.0219914 * safezoneH];
 	(_mccdialog displayctrl MCC_CONSOLEWPCLEAR) ctrlCommit 0;
 	waituntil {ctrlCommitted (_mccdialog displayctrl MCC_CONSOLEWPCLEAR)};
+	[_mccdialog] call MCC_fnc_consoleWpFormationFill;
+	ctrlSetFocus (_mccdialog displayCtrl MCC_CONSOLEWPBCKGR);
 };
 
 if (_3dCommander) then {

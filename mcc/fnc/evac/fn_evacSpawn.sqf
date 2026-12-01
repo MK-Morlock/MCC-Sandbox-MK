@@ -24,6 +24,15 @@ if (_side isEqualType 0) then {_side = _side call BIS_fnc_sideType};
 if (_side isEqualTo sideUnknown) then {_side = (getNumber (configFile >> "CfgVehicles" >> _heliType >> "side")) call BIS_fnc_sideType};
 
 _evac = _heliType createVehicle [_pos select 0, _pos select 1, 500]; 				//spawn heli
+if (missionNamespace getVariable ["MCC_debug", false]) then {
+	[_evac] spawn {
+		params ["_v"];
+		private _c = configFile >> "CfgVehicles" >> typeOf _v;
+		["INFO", "evac colour", "%1 (%2) spawned: textures on it %3 | config: textureList %4, hiddenSelectionsTextures %5, texture sets %6", [typeOf _v, getText (_c >> "displayName"), getObjectTextures _v, getArray (_c >> "textureList"), getArray (_c >> "hiddenSelectionsTextures"), ("true" configClasses (_c >> "TextureSources")) apply {configName _x}]] call MCC_fnc_log;
+		sleep 5;
+		if (!isNull _v) then {["INFO", "evac colour", "%1 5 s later: textures on it %2", [typeOf _v, getObjectTextures _v]] call MCC_fnc_log};
+	};
+};
 if (surfaceIsWater _pos) then {
 	_evac setposasl _pos;
 } else {

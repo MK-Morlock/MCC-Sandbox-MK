@@ -231,7 +231,7 @@ class MCCDLG_NAME
 			style = 48;
 			text = "\mcc_sandbox_mod\data\btn_round_n_ca.paa";
 			colorText[] = {1,1,1,1};
-			x = 0.658792 * safezoneW + safezoneX;
+			x = 0.674292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -244,7 +244,7 @@ class MCCDLG_NAME
 			shadow = 0;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
 			colorText[] = {0.88,0.89,0.90,1};
-			x = 0.658792 * safezoneW + safezoneX;
+			x = 0.674292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -261,7 +261,7 @@ class MCCDLG_NAME
 			animTextureOver = "\mcc_sandbox_mod\data\mk_hover_ca.paa";
 			animTexturePressed = "\mcc_sandbox_mod\data\mk_press_ca.paa";
 			onButtonClick = "['toggle', 'all'] call MCC_fnc_consoleFilter";
-			x = 0.658792 * safezoneW + safezoneX;
+			x = 0.674292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -272,7 +272,7 @@ class MCCDLG_NAME
 			style = 48;
 			text = "\mcc_sandbox_mod\data\btn_round_n_ca.paa";
 			colorText[] = {1,1,1,1};
-			x = 0.441792 * safezoneW + safezoneX;
+			x = 0.426292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -285,7 +285,7 @@ class MCCDLG_NAME
 			shadow = 0;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
 			colorText[] = {0.88,0.89,0.90,1};
-			x = 0.441792 * safezoneW + safezoneX;
+			x = 0.426292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -302,7 +302,7 @@ class MCCDLG_NAME
 			animTextureOver = "\mcc_sandbox_mod\data\mk_hover_ca.paa";
 			animTexturePressed = "\mcc_sandbox_mod\data\mk_press_ca.paa";
 			onButtonClick = "['toggle', 'players'] call MCC_fnc_consoleFilter";
-			x = 0.441792 * safezoneW + safezoneX;
+			x = 0.426292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -313,7 +313,7 @@ class MCCDLG_NAME
 			style = 48;
 			text = "\mcc_sandbox_mod\data\btn_round_n_ca.paa";
 			colorText[] = {1,1,1,1};
-			x = 0.472792 * safezoneW + safezoneX;
+			x = 0.457292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -326,7 +326,7 @@ class MCCDLG_NAME
 			shadow = 0;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
 			colorText[] = {0.44,0.63,0.85,1};
-			x = 0.472792 * safezoneW + safezoneX;
+			x = 0.457292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -343,7 +343,7 @@ class MCCDLG_NAME
 			animTextureOver = "\mcc_sandbox_mod\data\mk_hover_ca.paa";
 			animTexturePressed = "\mcc_sandbox_mod\data\mk_press_ca.paa";
 			onButtonClick = "['toggle', 'west'] call MCC_fnc_consoleFilter";
-			x = 0.472792 * safezoneW + safezoneX;
+			x = 0.457292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -354,7 +354,7 @@ class MCCDLG_NAME
 			style = 48;
 			text = "\mcc_sandbox_mod\data\btn_round_n_ca.paa";
 			colorText[] = {1,1,1,1};
-			x = 0.503792 * safezoneW + safezoneX;
+			x = 0.488292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -367,7 +367,7 @@ class MCCDLG_NAME
 			shadow = 0;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
 			colorText[] = {0.82,0.42,0.37,1};
-			x = 0.503792 * safezoneW + safezoneX;
+			x = 0.488292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -384,7 +384,7 @@ class MCCDLG_NAME
 			animTextureOver = "\mcc_sandbox_mod\data\mk_hover_ca.paa";
 			animTexturePressed = "\mcc_sandbox_mod\data\mk_press_ca.paa";
 			onButtonClick = "['toggle', 'east'] call MCC_fnc_consoleFilter";
-			x = 0.503792 * safezoneW + safezoneX;
+			x = 0.488292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -395,7 +395,7 @@ class MCCDLG_NAME
 			style = 48;
 			text = "\mcc_sandbox_mod\data\btn_round_n_ca.paa";
 			colorText[] = {1,1,1,1};
-			x = 0.534792 * safezoneW + safezoneX;
+			x = 0.519292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -408,7 +408,7 @@ class MCCDLG_NAME
 			shadow = 0;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
 			colorText[] = {0.56,0.75,0.42,1};
-			x = 0.534792 * safezoneW + safezoneX;
+			x = 0.519292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -425,7 +425,7 @@ class MCCDLG_NAME
 			animTextureOver = "\mcc_sandbox_mod\data\mk_hover_ca.paa";
 			animTexturePressed = "\mcc_sandbox_mod\data\mk_press_ca.paa";
 			onButtonClick = "['toggle', 'ind'] call MCC_fnc_consoleFilter";
-			x = 0.534792 * safezoneW + safezoneX;
+			x = 0.519292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -436,7 +436,7 @@ class MCCDLG_NAME
 			style = 48;
 			text = "\mcc_sandbox_mod\data\btn_round_n_ca.paa";
 			colorText[] = {1,1,1,1};
-			x = 0.565792 * safezoneW + safezoneX;
+			x = 0.550292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -449,7 +449,7 @@ class MCCDLG_NAME
 			shadow = 0;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
 			colorText[] = {0.66,0.55,0.82,1};
-			x = 0.565792 * safezoneW + safezoneX;
+			x = 0.550292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -466,7 +466,7 @@ class MCCDLG_NAME
 			animTextureOver = "\mcc_sandbox_mod\data\mk_hover_ca.paa";
 			animTexturePressed = "\mcc_sandbox_mod\data\mk_press_ca.paa";
 			onButtonClick = "['toggle', 'civ'] call MCC_fnc_consoleFilter";
-			x = 0.565792 * safezoneW + safezoneX;
+			x = 0.550292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -478,7 +478,7 @@ class MCCDLG_NAME
 			style = 48;
 			text = "\mcc_sandbox_mod\data\btn_round_n_ca.paa";
 			colorText[] = {1,1,1,1};
-			x = 0.596792 * safezoneW + safezoneX;
+			x = 0.581292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -491,7 +491,7 @@ class MCCDLG_NAME
 			shadow = 0;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
 			colorText[] = {0.47,0.53,0.88,1};
-			x = 0.596792 * safezoneW + safezoneX;
+			x = 0.581292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -508,7 +508,7 @@ class MCCDLG_NAME
 			animTextureOver = "\mcc_sandbox_mod\data\mk_hover_ca.paa";
 			animTexturePressed = "\mcc_sandbox_mod\data\mk_press_ca.paa";
 			onButtonClick = "['toggle', 'orders'] call MCC_fnc_consoleFilter";
-			x = 0.596792 * safezoneW + safezoneX;
+			x = 0.581292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -520,7 +520,7 @@ class MCCDLG_NAME
 			style = 48;
 			text = "\mcc_sandbox_mod\data\btn_round_n_ca.paa";
 			colorText[] = {1,1,1,1};
-			x = 0.627792 * safezoneW + safezoneX;
+			x = 0.612292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -533,7 +533,7 @@ class MCCDLG_NAME
 			shadow = 0;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
 			colorText[] = {0.76,0.30,0.36,1};
-			x = 0.627792 * safezoneW + safezoneX;
+			x = 0.612292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;
@@ -550,7 +550,48 @@ class MCCDLG_NAME
 			animTextureOver = "\mcc_sandbox_mod\data\mk_hover_ca.paa";
 			animTexturePressed = "\mcc_sandbox_mod\data\mk_press_ca.paa";
 			onButtonClick = "['toggle', 'ieds'] call MCC_fnc_consoleFilter";
-			x = 0.627792 * safezoneW + safezoneX;
+			x = 0.612292 * safezoneW + safezoneX;
+			y = 0.0601715 * safezoneH + safezoneY;
+			w = 0.028000 * safezoneW;
+			h = 0.0219914 * safezoneH;
+		};
+		class MCCMK_EmptyFilterBg: MCC_RscText
+		{
+			idc = 9341;
+			style = 48;
+			text = "\mcc_sandbox_mod\data\btn_round_n_ca.paa";
+			colorText[] = {1,1,1,1};
+			x = 0.643292 * safezoneW + safezoneX;
+			y = 0.0601715 * safezoneH + safezoneY;
+			w = 0.028000 * safezoneW;
+			h = 0.0219914 * safezoneH;
+		};
+		class MCCMK_EmptyFilterLabel: MCC_RscText
+		{
+			idc = 9342;
+			style = 2;
+			text = "Empty";
+			shadow = 0;
+			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
+			colorText[] = {0.85,0.75,0.35,1};
+			x = 0.643292 * safezoneW + safezoneX;
+			y = 0.0601715 * safezoneH + safezoneY;
+			w = 0.028000 * safezoneW;
+			h = 0.0219914 * safezoneH;
+		};
+		class MCCMK_EmptyFilterButton: MCCBTN_R
+		{
+			idc = 9343;
+			text = "";
+			tooltip = "Empty vehicles, crates and wrecks on / off";
+			animTextureNormal = "#(argb,8,8,3)color(0,0,0,0)";
+			animTextureDisabled = "#(argb,8,8,3)color(0,0,0,0)";
+			animTextureFocused = "#(argb,8,8,3)color(0,0,0,0)";
+			animTextureDefault = "#(argb,8,8,3)color(0,0,0,0)";
+			animTextureOver = "\mcc_sandbox_mod\data\mk_hover_ca.paa";
+			animTexturePressed = "\mcc_sandbox_mod\data\mk_press_ca.paa";
+			onButtonClick = "['toggle', 'empty'] call MCC_fnc_consoleFilter";
+			x = 0.643292 * safezoneW + safezoneX;
 			y = 0.0601715 * safezoneH + safezoneY;
 			w = 0.028000 * safezoneW;
 			h = 0.0219914 * safezoneH;

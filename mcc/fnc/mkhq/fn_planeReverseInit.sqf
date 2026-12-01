@@ -1,3 +1,4 @@
+if !(call MCCMK_fnc_mccActive) exitWith {_this spawn {waitUntil {sleep 2; call MCCMK_fnc_mccActive}; _this call MCCMK_fnc_planeReverseInit}};
 if (!hasInterface) exitWith {};
 // Runs only while the player is in a plane: started when he gets into one (CBA's player vehicle event), it stops when he
 // gets out - nothing checks in the background otherwise.

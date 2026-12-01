@@ -1,3 +1,4 @@
+if !(call MCCMK_fnc_mccActive) exitWith {_this spawn {waitUntil {sleep 2; call MCCMK_fnc_mccActive}; _this call MCCMK_fnc_floatary}};
 /*
 	MCCMK_fnc_floatary - (every computer, postInit) floating aircraft, scuttling and carrying boats - after "Simple
 	Floatary" (crub), rewritten for MCC MK (no pop-up window, MCC functions for the network, no wiping of other actions).

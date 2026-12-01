@@ -1,3 +1,4 @@
+if !(call MCCMK_fnc_mccActive) exitWith {_this spawn {waitUntil {sleep 2; call MCCMK_fnc_mccActive}; _this call MCCMK_fnc_jetNudge}};
 /*
 	MCCMK_fnc_jetNudge - (server, postInit) AI jets about to collide head-on (Arma's AI points both straight at each other
 	through the merge): while two or more hostile AI jets are airborne, their courses are checked four times a second; a

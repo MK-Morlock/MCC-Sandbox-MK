@@ -1,4 +1,5 @@
 if (!isServer) exitWith {};
+waitUntil {sleep 2; call MCCMK_fnc_mccActive};
 private _active = [];
 private _classCache = createHashMap;
 private _tick = 0;

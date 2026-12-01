@@ -72,6 +72,17 @@ if (MCC_UMUnit==0) then
 			};
 		} forEach units _group;
 	} foreach MCC_GroupGenGroupSelected;
+	if (missionNamespace getVariable ["MCCMK_showEmpty", false]) then {
+		private _mkSel = (missionNamespace getVariable ["MCCMK_emptySel", []]) select {!isNull _x};
+		private _mkRows = if (_mkSel isNotEqualTo []) then {_mkSel} else {
+			if ((MCC_GroupGenGroupSelected select {!isNull _x}) isEqualTo []) then {((missionNamespace getVariable ["MCCMK_emptyList", []]) select {!isNull _x}) select [0, 80]} else {[]}
+		};
+		{
+			_index = lbAdd [MCC_UM_LIST, ["name", _x] call MCCMK_fnc_emptyFilter];
+			lbSetColor [MCC_UM_LIST, _index, [0.85, 0.75, 0.35, 1]];
+			MCC_UMunitsNames = MCC_UMunitsNames + [_x];
+		} forEach _mkRows;
+	};
 }
 else
 {

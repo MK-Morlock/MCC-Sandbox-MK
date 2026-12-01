@@ -18,7 +18,7 @@ _away		= _this select 5;
 (param [6, [], [[]]]) params [["_pdPara", "", [""]], ["_pdHalo", "", [""]], ["_pdH", 300, [0]], ["_pdOpenP", [0, 120], [[]]], ["_pdOpenH", [0, 120], [[]]], ["_pdForm", true, [true]], ["_pdLead", true, [true]]];
 // Drop pods (MK): the method (0 = parachuted, 1 = winch drop) and the pod ("bench" - 8 seats, open; "covered" - the
 // transport pod, 16 seats, enclosed) come with the drop; older callers fall back to the shared settings.
-(param [7, [], [[]]]) params [["_podMethodP", -1, [0]], ["_podTypeP", "", [""]]];
+(param [7, [], [[]]]) params [["_podMethodP", -1, [0]], ["_podTypeP", "", [""]], ["_podHP", 150, [0]], ["_winchHP", 30, [0]]];
 //(MK) Pickup (MCCMK_fnc_taruPickup): Tarus already loaded at an LZ - [[Taru, pod, the men aboard], ...] - used instead of
 // new ones (no boarding, no cut-scene), and a route flown first (round the mission areas, to the line-up point)
 private _preset = param [8, [], [[]]];
@@ -74,7 +74,7 @@ private _haloPlayer = false;
 private _podAssault = (_isHalo == 1) && {(if (_podMethodP >= 0) then {_podMethodP} else {missionNamespace getVariable ["MCC_podMethod", 0]}) == 1};
 _flightHight = switch (_isHalo) do
 				{
-					case 1:{[400, 30] select _podAssault};
+					case 1:{[_podHP max 50, _winchHP max 20] select _podAssault};
 					case 2:{[4000, 4950] select _haloPlayer};
 					default{_pdH max 50};
 				};
@@ -146,7 +146,7 @@ if (_isHalo == 2 && {(missionNamespace getVariable ["MCC_haloAircraft", ""]) != 
 
 //Add the last chock even if it isn't full
 if (count _unitsArray > 0) then {_chockArray pushBack _unitsArray};
-if (_isHalo == 2 && {!_pdLead} && {!(_pdForm && {missionNamespace getVariable ["MCC_haloFormation", true]})}) then {
+if (_isHalo == 2 && {!_pdLead}) then {
 	_chockArray = _chockArray apply {
 		private _s = +_x;
 		private _li = _s findIf {isPlayer _x && {leader group _x == _x}};
@@ -358,6 +358,9 @@ if (count _dd == 2) then {missionNamespace setVariable [format ["MCCMK_ddN_%1", 
 	_plane setVariable ["MCC_dropTargets", [count _unitsArray] call _fnc_targets, true];
 	_plane setVariable ["MCC_stickMid", _stickMids param [_forEachIndex, 0]];
 	_plane setVariable ["MCC_dropLine", [_lineA, _lineDir, _isHalo], true];
+	_plane setVariable ["MCCMK_dropKind", ["drop", "lower"] select (_isHalo == 1 && {_podAssault}), true];
+	_plane setVariable ["MCCMK_dropArmed", true, true];
+	{private _g = group _x; _g setVariable ["MCCMK_dropNowAir", (((_g getVariable ["MCCMK_dropNowAir", []]) select {alive _x && {_x getVariable ["MCCMK_dropArmed", false]}}) - [_plane]) + [_plane], true]} forEach _unitsArray;
 	_plane setVariable ["MCC_haloStick", +_unitsArray, true];
 	//HALO formation followers (every AI but the first, up to 12 in all): they are flown to the ring, so they skip the
 	{_x setVariable ["MCC_haloFollower", false, true]; _x setVariable ["MCC_haloFormMember", false, true]; _x setVariable ["MCC_haloChuteAlt", nil, true]} forEach _unitsArray;
@@ -414,6 +417,11 @@ if (count _dd == 2) then {missionNamespace setVariable [format ["MCCMK_ddN_%1", 
 				if (isNull _g || {({alive _x} count units _g) == 0}) exitWith {};
 				sleep 1;
 				private _l = leader _g;
+				if ((_g getVariable ["MCCMK_dropNowPos", []]) isNotEqualTo []) then {
+					_wp = getPosATL _l; _wp set [2, 0];
+					_g setVariable ["MCCMK_dropNowPos", nil];
+					if ((currentWaypoint _g) < (count waypoints _g)) then {[_g, currentWaypoint _g] setWaypointPosition [_wp, 0]};
+				};
 				if ((currentWaypoint _g) >= (count waypoints _g) && {(_l distance2D _wp) > 10}) then {
 					private _nw = _g addWaypoint [_wp, 0];
 					_nw setWaypointType "MOVE";
@@ -528,7 +536,7 @@ if (count _dd == 2) then {missionNamespace setVariable [format ["MCCMK_ddN_%1", 
 		_wp setWaypointCombatMode "BLUE";
 		_wp setWaypointBehaviour "CARELESS";
 		_wp setWaypointCompletionRadius (switch (_isHalo) do {case 2: {if ((_x distance2D _lineA) < 1) then {400} else {if ((((_x select 0) - (_lineA select 0)) * (sin _lineDir) + ((_x select 1) - (_lineA select 1)) * (cos _lineDir)) < 0) then {200} else {300}}}; case 1: {[300, 60] select (_forEachIndex == 0)}; default {[60, 100, 200] select ((2 - _forEachIndex) max 0)}});
-	} forEach (((if (_pre isNotEqualTo []) then {_preRoute} else {[]}) apply {[_x select 0, _x select 1, 0]}) + (if (_isHalo == 2) then {
+	} forEach (((if (_pre isNotEqualTo []) then {if (_isHalo == 0) then {private _f0 = _relA getPos [-1500, _lineDir]; _preRoute select {(([_x select 0, _x select 1, 0] vectorDiff [_f0 select 0, _f0 select 1, 0]) vectorDotProduct [sin _lineDir, cos _lineDir, 0]) < -100}} else {_preRoute}} else {[]}) apply {[_x select 0, _x select 1, 0]}) + (if (_isHalo == 2) then {
 		//HALO: only two waypoints on the drop line, 2.5 km before the release point and 3 km past it, so the aircraft
 		//Plain MOVE waypoints, Arma's own flying.
 		private _pts = [];
@@ -547,6 +555,42 @@ if (count _dd == 2) then {missionNamespace setVariable [format ["MCCMK_ddN_%1", 
 		_pts apply {[_x select 0, _x select 1, 0]}
 	}) + [_away]);
 	_plane flyInHeight _flightHight;
+	if (_isHalo == 1 && {!_podAssault}) then {
+		[_plane, _lineA getPos [_podOff, _lineDir], _lineDir] spawn {
+			params ["_pl", "_mk", "_ld"];
+			private _fw = [sin _ld, cos _ld, 0];
+			private _rt = [cos _ld, -(sin _ld), 0];
+			private _g = group _pl;
+			private _orig = createHashMap;
+			{
+				private _p = waypointPosition _x;
+				private _o = [(_p select 0) - (_mk select 0), (_p select 1) - (_mk select 1), 0];
+				if ((abs (_o vectorDotProduct _rt)) < 1 && {(_o vectorDotProduct _fw) > -500}) then {_orig set [_x select 1, [_p select 0, _p select 1, 0]]};
+			} forEach (waypoints _g);
+			private _done = [];
+			while {alive _pl && {!(_pl getVariable ["MCC_podReleased", false])}} do {
+				private _pp = getPosASL _pl;
+				private _o = [(_pp select 0) - (_mk select 0), (_pp select 1) - (_mk select 1), 0];
+				private _along = _o vectorDotProduct _fw;
+				if (_along > 50) exitWith {};
+				private _ci = currentWaypoint _g;
+				private _p0 = _orig getOrDefault [_ci, []];
+				if (_p0 isNotEqualTo [] && {!(_ci in _done)}) then {
+					if (_along > -500) then {
+						[_g, _ci] setWaypointPosition [_p0, 0];
+						_done pushBack _ci;
+					} else {
+						private _v = velocity _pl;
+						if (_along > -6000 && {((vectorNormalized [_v select 0, _v select 1, 0]) vectorDotProduct _fw) > 0.7}) then {
+							private _shift = (-2 * (_o vectorDotProduct _rt)) max -600 min 600;
+							[_g, _ci] setWaypointPosition [_p0 vectorAdd (_rt vectorMultiply _shift), 0];
+						};
+					};
+				};
+				sleep 3;
+			};
+		};
+	};
 	[_plane, _lineA, _lineDir] spawn {
 		params ["_pl", "_la", "_ld"]; if !(missionNamespace getVariable ["MCC_debug", false]) exitWith {};
 		private _fw = [sin _ld, cos _ld, 0]; private _rt = [cos _ld, -(sin _ld), 0];
@@ -569,7 +613,7 @@ if (count _dd == 2) then {missionNamespace setVariable [format ["MCCMK_ddN_%1", 
 		params ["_plane","_pos","_flightHight","_pilot","_away","_isHalo","_lineA","_lineB","_lineDir","_relA","_windV","_stick",["_pdOpenP", [0, 100]]];
 
 		//Make them stand on the deck
-		while {((_plane distance2d _relA) > 800) && (alive _plane)} do {sleep 1};
+		while {((_plane distance2d _relA) > 800) && (alive _plane) && {!(_plane getVariable ["MCCMK_dropNow", false])}} do {sleep 1};
 
 		//Ready for the jump
 		_plane setVariable ["MCCjumpReady",true,true];
@@ -581,7 +625,16 @@ if (count _dd == 2) then {missionNamespace setVariable [format ["MCCMK_ddN_%1", 
 		if (_isHalo == 1 && {_plane getVariable ["MCC_podAssault", false]}) exitWith {
 			_plane setVariable ["MCC_podReleased", true];
 			private _t0 = time;
-			waitUntil {sleep 0.5; !alive _plane || {(_plane distance2D _podTgt) < 1000} || {time - _t0 > 240}};
+			waitUntil {sleep 0.5; !alive _plane || {(_plane distance2D _podTgt) < 1000} || {time - _t0 > 240} || {_plane getVariable ["MCCMK_dropNow", false]}};
+			_plane setVariable ["MCCMK_dropArmed", false, true];
+			if (_plane getVariable ["MCCMK_dropNow", false]) then {
+				private _v = velocity _plane;
+				private _sp = vectorMagnitude [_v select 0, _v select 1, 0];
+				_podTgt = _plane getPos [((_sp * 4) max 30) min 400, if (_sp > 2) then {(_v select 0) atan2 (_v select 1)} else {getDir _plane}];
+				_podTgt set [2, 0];
+				{private _g = group _x; if !(isPlayer (leader _g)) then {_g setVariable ["MCCMK_dropNowPos", +_podTgt]; if ((count waypoints _g) > 0) then {[_g, currentWaypoint _g] setWaypointPosition [_podTgt, 0]}}} forEach _stick;
+				["INFO", "paradrop", "drop now | %1 lowers its pod at %2", [typeOf _plane, mapGridPosition _podTgt]] call MCC_fnc_log;
+			};
 			private _pod = _plane getVariable ["MCC_attachedPod", objNull];
 			["INFO", "paradrop", "PODS assault | %1 | %2 m out - the Taru's own winch drop takes over (MCC_fnc_taruAI)", [typeOf _plane, round (_plane distance2D _podTgt)]] call MCC_fnc_log;
 			// (MK) exactly as an AI Taru does it (MCC_fnc_taruAI "winch"): its approach and hover, the pod lowered on its
@@ -639,12 +692,20 @@ if (count _dd == 2) then {missionNamespace setVariable [format ["MCCMK_ddN_%1", 
 					_jumpGap = ((missionNamespace getVariable ["MCC_paraJumpSpacing", 22.5]) / (_sp max 1)) max 0.1 min 0.6;
 					_haloCarry = _haloCarry + (_plane getVariable ["MCC_stickMid", 0]) * _jumpGap * _sp;
 				};
-				!alive _plane || {time - _start > 240} || {_ahead <= _haloCarry}
+				!alive _plane || {time - _start > 240} || {_ahead <= _haloCarry} || {_plane getVariable ["MCCMK_dropNow", false]}
 			};
 			!alive _plane || {time - _start > 120} || {_isHalo != 1 && {(_plane distance2D _mark) < 80}} ||
 			{_isHalo == 1 && {((((getPosASL _plane) vectorDiff (AGLToASL _mark)) vectorDotProduct [sin _lineDir, cos _lineDir, 0]) >= 0) && {(_plane distance2D _mark) < 150}}} ||
 			{_isHalo != 1 && {((((getPosASL _plane) vectorDiff (AGLToASL _mark)) vectorDotProduct [sin _lineDir, cos _lineDir, 0]) > 0)} && {(_plane distance2D _mark) < 400}} ||
-			{_plane getVariable ["MCC_haloReleaseWP", false]}
+			{_plane getVariable ["MCC_haloReleaseWP", false]} ||
+			{_plane getVariable ["MCCMK_dropNow", false]}
+		};
+		_plane setVariable ["MCCMK_dropArmed", false, true];
+		if (_plane getVariable ["MCCMK_dropNow", false]) then {
+			if (_isHalo == 1) then {_podTgt = []};
+			private _dp = getPosATL _plane;
+			{private _g = group _x; if !(isPlayer (leader _g)) then {_g setVariable ["MCCMK_dropNowPos", [_dp select 0, _dp select 1, 0]]; if ((count waypoints _g) > 0) then {[_g, currentWaypoint _g] setWaypointPosition [[_dp select 0, _dp select 1, 0], 0]}}} forEach _stick;
+			["INFO", "paradrop", "drop now | %1 at %2, %3 m up | %4", [typeOf _plane, mapGridPosition _plane, round (_dp select 2), ["PARA", "PODS", "HALO"] param [_isHalo, "?"]]] call MCC_fnc_log;
 		};
 
 		if (_isHalo ==1) then {

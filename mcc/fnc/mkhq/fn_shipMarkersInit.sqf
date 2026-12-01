@@ -1,3 +1,4 @@
+if !(call MCCMK_fnc_mccActive) exitWith {_this spawn {waitUntil {sleep 2; call MCCMK_fnc_mccActive}; _this call MCCMK_fnc_shipMarkersInit}};
 if (!hasInterface) exitWith {};
 [] spawn {
 	waitUntil {sleep 1; !isNull ((findDisplay 12) displayCtrl 51)};

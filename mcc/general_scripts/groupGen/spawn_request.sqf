@@ -23,7 +23,9 @@ MCC_groupBroadcast = [];
 //(MK) Empty "Yes" read from the console window's own control: "lbCurSel <number>" / ctrlShow follow whichever window
 // Arma treats as active, which with MK's console isn't always this one.
 private _emptyCtrl = _mccdialog displayCtrl MCC_GGUNIT_EMPTY;
-MCC_isEmpty = (!isNull _emptyCtrl) && {(lbCurSel _emptyCtrl) == 1} && {(count MCC_groupGenCurrenGroupArray) == 0};
+private _emptyShown = missionNamespace getVariable ["MCCMK_emptyShown", ctrlShown _emptyCtrl];
+MCCMK_emptyShown = nil;
+MCC_isEmpty = (!isNull _emptyCtrl) && {_emptyShown} && {(lbCurSel _emptyCtrl) == 1} && {(count MCC_groupGenCurrenGroupArray) == 0};
 ["INFO", "spawn_request", "Empty: %1 (box %2, unit list %3 entries)", [MCC_isEmpty, if (isNull _emptyCtrl) then {"not found"} else {lbCurSel _emptyCtrl}, count MCC_groupGenCurrenGroupArray]] call MCC_fnc_log;
 
 //If we got here while loading a mission break it

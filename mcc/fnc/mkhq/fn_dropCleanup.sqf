@@ -1,3 +1,5 @@
+if !(call MCCMK_fnc_mccActive) exitWith {_this spawn {waitUntil {sleep 2; call MCCMK_fnc_mccActive}; _this call MCCMK_fnc_dropCleanup}};
+if ((call MCCMK_fnc_trgmMode) == 1) exitWith {};
 /*
 	MCCMK_fnc_dropCleanup - server postInit: removes piles of dropped weapons and items (left by players, by dead units
 	outside generated missions, by a broken-down crate ...) after MCCMK_dropCleanup minutes, once no player is within 50 m
@@ -41,6 +43,8 @@ addMissionEventHandler ["EntityKilled", {
 					private _wait = _bMins * 60 * ([1, 2] select (_b getVariable ["MCCMK_wasPlayer", false]));
 					if ((time - _seen) >= _wait
 						&& {(_b getVariable ["MCC_MWid", ""]) == ""}
+						&& {!(_b getVariable ["TRGM2_targetBody", false])}
+						&& {(call MCCMK_fnc_trgmMode) != 2 || {isInRemainsCollector _b}}
 						&& {isNull (attachedTo _b)}
 						&& {!_inV || {alive _veh && {((crew _veh) findIf {alive _x && {isPlayer _x}}) < 0}}}
 						&& {!([_b, _ppl] call _watched)}) then {

@@ -1,3 +1,4 @@
+if !(call MCCMK_fnc_mccActive) exitWith {_this spawn {waitUntil {sleep 2; call MCCMK_fnc_mccActive}; _this call MCCMK_fnc_supplyCheckInit}};
 /*
 	MCCMK_fnc_supplyCheckInit - "Check supplies" on anything with a fuel, ammo or repair capacity (Taru pods, Huron and
 	MCC containers, supply trucks...): how much is left. Arma shows it nowhere in play. A scroll action within 6 m on foot;
@@ -28,13 +29,10 @@ if (call MCCMK_fnc_aceMenus) then {
 };
 if !(call MCCMK_fnc_scrollMenus) exitWith {};	//(MK) "ACE menu only": no scroll action too
 
-private _add = {
-	player addAction ["Check supplies", {[cursorObject] call MCCMK_fnc_supplyShow}, nil, 1.4, false, true, "",
-		"(vehicle _this == _this) && {!isNull cursorObject} && {(_this distance cursorObject) < 6} && {[cursorObject] call MCCMK_fnc_supplyHas}"];
-};
-[_add] spawn {
-	params ["_add"];
-	waitUntil {sleep 1; !isNull player};
-	call _add;
-	player addEventHandler ["Respawn", _add];
-};
+["supplyCheck", {
+	params ["_u"];
+	[
+		_u addAction ["Check supplies", {[cursorObject] call MCCMK_fnc_supplyShow}, nil, 1.4, false, true, "",
+			"(vehicle _this == _this) && {!isNull cursorObject} && {(_this distance cursorObject) < 6} && {[cursorObject] call MCCMK_fnc_supplyHas}"]
+	]
+}] call MCCMK_fnc_unitActsRegister;

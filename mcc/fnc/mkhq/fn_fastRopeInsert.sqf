@@ -20,16 +20,17 @@ if (_loads isEqualTo []) then {
 	if (_men isEqualTo []) exitWith {};
 	private _side = side (_grps select 0);
 	private _sideN = [east, west, independent, civilian] find _side;
-	private _best = ""; private _bs = 1e9; private _fb = ""; private _fs = -1;
+	private _fac = toLower (faction (leader (_grps select 0)));
+	private _cand = [];
 	{
 		private _c = configName _x;
 		private _s = [_c, "allCargo"] call MCC_fnc_crewCount;
-		if (_s > 0 && {getNumber (_x >> "isUav") == 0}) then {
-			if (_s >= count _men && {_s < _bs}) then {_bs = _s; _best = _c};
-			if (_s > _fs) then {_fs = _s; _fb = _c};
-		};
+		if (_s > 0 && {getNumber (_x >> "isUav") == 0}) then {_cand pushBack [[1, 0] select ((toLower getText (_x >> "faction")) == _fac), _s, _c]};
 	} forEach (format ["getNumber (_x >> 'scope') == 2 && {getNumber (_x >> 'side') == %1} && {(configName _x) isKindOf 'Helicopter'}", _sideN] configClasses (configFile >> "CfgVehicles"));
-	private _cls = [_fb, _best] select (_best != "");
+	private _fit = _cand select {(_x select 1) >= count _men};
+	private _cls = if (_fit isNotEqualTo []) then {_fit sort true; (_fit select 0) select 2} else {
+		if (_cand isEqualTo []) then {""} else {private _a = _cand apply {[_x select 0, -(_x select 1), _x select 2]}; _a sort true; (_a select 0) select 2}
+	};
 	if (_cls == "") exitWith {["WARN", "MCCMK_fnc_fastRopeInsert", "no transport helicopter for the side", []] call MCC_fnc_log};
 	private _seats = ([_cls, "allCargo"] call MCC_fnc_crewCount) max 1;
 	private _n = ((ceil ((count _men) / _seats)) max 1) min 3;
@@ -81,6 +82,9 @@ if (count _dd == 2) then {["set", _dd select 0, _spots] remoteExec ["MCCMK_fnc_d
 	[_h, _spot, _load, _away, _route] spawn {
 		params ["_h", "_spot", "_load", "_away", "_route"];
 		private _g = group (driver _h);
+		_h setVariable ["MCCMK_dropKind", "rope", true];
+		_h setVariable ["MCCMK_dropArmed", true, true];
+		{private _lg = group _x; _lg setVariable ["MCCMK_dropNowAir", (((_lg getVariable ["MCCMK_dropNowAir", []]) select {alive _x && {_x getVariable ["MCCMK_dropArmed", false]}}) - [_h]) + [_h], true]} forEach _load;
 		_h land "NONE";
 		for "_w" from (count waypoints _g) - 1 to 0 step -1 do {deleteWaypoint [_g, _w]};
 		_h flyInHeight 50;
@@ -99,8 +103,20 @@ if (count _dd == 2) then {["set", _dd select 0, _spots] remoteExec ["MCCMK_fnc_d
 		//(MK) Fast Rope Pos makes its OWN final approach (a waypoint 90 m past the spot -
 		// MCCMK_fnc_heliRopePos): handed over 350 m out, still flying in along the line
 		private _t = time + 600;
-		waitUntil {sleep 1; !alive _h || {!alive (driver _h)} || {time > _t} || {_h getVariable ["wp_complete", false]} || {(_h distance2D _spot) < 350}};
+		waitUntil {sleep 1; !alive _h || {!alive (driver _h)} || {time > _t} || {_h getVariable ["wp_complete", false]} || {(_h distance2D _spot) < 350} || {_h getVariable ["MCCMK_dropNow", false]}};
+		_h setVariable ["MCCMK_dropArmed", false, true];
 		if (!alive _h || {!alive (driver _h)}) exitWith {};
+		if (_h getVariable ["MCCMK_dropNow", false]) then {
+			private _v = velocity _h;
+			private _sp = vectorMagnitude [_v select 0, _v select 1, 0];
+			private _dir = if (_sp > 2) then {(_v select 0) atan2 (_v select 1)} else {getDir _h};
+			_spot = _h getPos [((_sp * 4) max 30) min 400, _dir];
+			_spot set [2, 0];
+			_away = _spot getPos [4500, _dir];
+			_h setVariable ["MCCMK_glideId", -1];
+			for "_w" from (count waypoints _g) - 1 to 0 step -1 do {deleteWaypoint [_g, _w]};
+			["INFO", "MCCMK_fnc_fastRopeInsert", "drop now | %1 hovers at %2 to rope the men down", [typeOf _h, mapGridPosition _spot]] call MCC_fnc_log;
+		};
 		[_h, _spot, _load, _away] call MCCMK_fnc_fastRopeRun;
 	};
 } forEach _loads;

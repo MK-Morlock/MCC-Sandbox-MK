@@ -249,7 +249,7 @@
 	// (MK) seated ONCE: never put through the boarding again when he is already in the helicopter or being seated by another
 	// run of it (some men were seated twice, half a second apart - the second reset their pose IN the seat: they stood)
 	private _doSeat = _seatNow && {alive _player} && {alive _heli} && {!((vehicle _player) isEqualTo _heli)} && {!(_player getVariable ["MCCMK_seating", false])};
-	if (_doSeat) then {_player setVariable ["MCCMK_seating", true]};
+	if (_doSeat) then {_player setVariable ["MCCMK_seating", true, true]};
 	if (_doSeat && {alive _player} && {alive _heli}) then {
 		_player attachTo [_heli, _rappelPoint vectorAdd [0, 0, -2]];
 	};
@@ -262,7 +262,7 @@
 		detach _player;
 		_player moveInCargo _heli;
 		if (vehicle _player == _player) then {_player moveInAny _heli};
-		[_player] spawn {sleep 3; (_this select 0) setVariable ["MCCMK_seating", nil]};
+		[_player] spawn {sleep 3; (_this select 0) setVariable ["MCCMK_seating", nil, true]};
 		// (MK) the helicopter stays commanded by its own pilot. The last man up gets the last free seat, and if that
 		// isn't a passenger seat he is put in "any free seat" - a crew seat can make him the helicopter's commander, and
 		// an AI pilot then waits for his orders and stops. One call, and a line saying where he sat and who commanded

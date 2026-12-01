@@ -1,31 +1,31 @@
 #define MACRO_MCCACTIONS \
         class requestDropOff {\
 		displayName = "Request<br/>Dropoff";\
-		condition = "((_player in (assignedCargo  (vehicle _player))) && (_player == leader _player) && !isnull driver (vehicle _player)  && locked (vehicle _player) <2)";\
+		condition = "(call MCCMK_fnc_mccActive) && {((_player in (assignedCargo  (vehicle _player))) && (_player == leader _player) && !isnull driver (vehicle _player)  && locked (vehicle _player) <2)}";\
 		statement = "[_target] spawn MCC_fnc_requestDropOff;";\
 		icon = "\a3\ui_f\data\IGUI\Cfg\Actions\getindriver_ca.paa";\
 	    };\
 	    class logistics {\
 			displayName = "Logistics";\
-			condition = " (([vehicle _player] call MCCMK_fnc_isSupplyTruck || ((vehicle _player) isKindOf 'helicopter' && ((getpos (vehicle _player)) select 2) > 15)) && (_player == driver (vehicle _player)) && (speed (vehicle _player) < 10) && (missionNamespace getVariable ['MCC_allowlogistics',true]))";\
+			condition = "(call MCCMK_fnc_mccActive) && { (([vehicle _player] call MCCMK_fnc_isSupplyTruck || ((vehicle _player) isKindOf 'helicopter' && ((getpos (vehicle _player)) select 2) > 15)) && (_player == driver (vehicle _player)) && (speed (vehicle _player) < 10) && (missionNamespace getVariable ['MCC_allowlogistics',true]))}";\
 			statement = "[_player] spawn MCC_fnc_loadTruckUI;";\
 			icon = "\a3\ui_f\data\IGUI\Cfg\Actions\reammo_ca.paa";\
 	    };\
 	    class artilleryComputer {\
 			displayName = "Artillery<br/>Computer";\
-			condition = "(getNumber (configfile >> 'CfgVehicles' >> typeof (vehicle _player) >> 'artilleryScanner') == 1)";\
+			condition = "(call MCCMK_fnc_mccActive) && {(getNumber (configfile >> 'CfgVehicles' >> typeof (vehicle _player) >> 'artilleryScanner') == 1)}";\
 			statement = "[(vehicle _player)] spawn MCC_fnc_openArtillery;";\
 			icon = "\a3\ui_f\data\IGUI\Cfg\Actions\reammo_ca.paa";\
 	    };\
 	    class MCC_changeLoadout {\
 					displayName = "Rearm";\
-					condition = "((_player == driver (vehicle _player)) && (speed (vehicle _player) <= 0) && ({_x getVariable ['MCC_fnc_pylonsChangeSource',false]} count (position _player nearObjects 100) > 0))";\
+					condition = "(call MCCMK_fnc_mccActive) && {((_player == driver (vehicle _player)) && (speed (vehicle _player) <= 0) && ({_x getVariable ['MCC_fnc_pylonsChangeSource',false]} count (position _player nearObjects 100) > 0))}";\
 					statement = "[false,vehicle _player] spawn MCC_fnc_pylonsChange;";\
 					icon = "\mcc_sandbox_mod\data\IconAmmo.paa";\
 		 };\
 		 class MCC_componentsStart {\
 			displayName = "Components";\
-			condition = "((vehicle _player != _player) && {_player in [driver (vehicle _player), effectiveCommander (vehicle _player), leader (vehicle _player)]} && {abs (speed (vehicle _player)) <= 10} && {count ([vehicle _player] call MCC_fnc_addComponentsACECondition) > 0})";\
+			condition = "(call MCCMK_fnc_mccActive) && {((vehicle _player != _player) && {_player in [driver (vehicle _player), effectiveCommander (vehicle _player), leader (vehicle _player)]} && {abs (speed (vehicle _player)) <= 10} && {count ([vehicle _player] call MCC_fnc_addComponentsACECondition) > 0})}";\
 			statement = "";\
 			insertChildren = "(_this call MCC_fnc_addComponentsACE)";\
 			icon =  "\mcc_sandbox_mod\data\IconRepair.paa";\
@@ -54,13 +54,13 @@ class Helicopter: Air {
 			MACRO_MCCACTIONS
 			class TAUReelPod {
 				displayName = "Reel<br/>In";
-				condition = "([_player] call MCC_fnc_canAttachPod)";
+				condition = "(call MCCMK_fnc_mccActive) && {([_player] call MCC_fnc_canAttachPod)}";
 				statement = "(vehicle _player) spawn MCC_fnc_attachPod;";
 				icon = "\A3\Ui_f\data\IGUI\Cfg\VehicleToggles\slingloadropeiconon_ca.paa";
 		    };
 		    class TAUReleasePod {
 				displayName = "Drop<br/>Pod";
-				condition = "(((vehicle _player) isKindOf 'O_Heli_Transport_04_F') && (_player == Driver (vehicle _player)) && !isnull((vehicle _player) getVariable ['MCC_attachedPod',objnull]))";
+				condition = "(call MCCMK_fnc_mccActive) && {(((vehicle _player) isKindOf 'O_Heli_Transport_04_F') && (_player == Driver (vehicle _player)) && !isnull((vehicle _player) getVariable ['MCC_attachedPod',objnull]))}";
 				statement = "(vehicle _player) spawn MCC_fnc_releasePod;";
 				icon = "\a3\ui_f\data\gui\cfg\CommunicationMenu\supplydrop_ca.paa";
 		    };
@@ -71,14 +71,14 @@ class Plane: Air {
 			MACRO_MCCACTIONS
 			class ILSStart {
 				displayName = "ILS";
-				condition = "(((vehicle _player) isKindOf 'Plane') && (_player == Driver (vehicle _player)))";
+				condition = "(call MCCMK_fnc_mccActive) && {(((vehicle _player) isKindOf 'Plane') && (_player == Driver (vehicle _player)))}";
 				statement = "";
 				insertChildren = "(_this call MCC_fnc_addILSChildrenACE)";
 				icon = "\a3\ui_f\data\IGUI\Cfg\Actions\landingautopilot_on_ca.paa";
 			 };
 			class ILSCancel {
 						displayName = "Abort<br/>ILS";
-						condition = "!(_player getVariable ['MCC_ILSAbort',true])";
+						condition = "(call MCCMK_fnc_mccActive) && {!(_player getVariable ['MCC_ILSAbort',true])}";
 						statement = "_player setVariable ['MCC_ILSAbort',true];";
 						icon = "\a3\ui_f\data\IGUI\Cfg\Actions\landingautopilot_off_ca.paa";
 			 };
@@ -99,7 +99,7 @@ class ReammoBox_F: thingX {
 	    class ACE_MCC_mainBox {
                 displayName = "Open<br/>Vault";
                 distance = 5;
-                condition = "(count (_target getVariable ['MCC_virtual_cargo',[]]) > 0)";
+                condition = "(call MCCMK_fnc_mccActive) && {(count (_target getVariable ['MCC_virtual_cargo',[]]) > 0)}";
                 statement =  "[_target] spawn MCC_fnc_mainBoxOpen";
                 icon = "\a3\ui_f\data\IGUI\Cfg\Actions\reammo_ca.paa";
                 showDisabled = 0;
@@ -109,7 +109,7 @@ class ReammoBox_F: thingX {
         class ACE_MCC_changeKit {
                 displayName = "Change<br/>Role";
                 distance = 5;
-                condition = "((count (_target getVariable ['MCC_kitSelect',[]]) > 0) && (missionNamespace getVariable ['MCC_allowChangingKits',false]))";
+                condition = "(call MCCMK_fnc_mccActive) && {((count (_target getVariable ['MCC_kitSelect',[]]) > 0) && (missionNamespace getVariable ['MCC_allowChangingKits',false]))}";
                 statement =  "_player setVariable ['MCC_kitSelect',(_target getVariable ['MCC_kitSelect',['all']])]; createDialog ('CP_GEARPANEL' call MCC_fnc_dialogName)";
                 icon = "\a3\ui_f\data\IGUI\Cfg\Actions\reload_ca.paa";
                 showDisabled = 0;
@@ -119,7 +119,7 @@ class ReammoBox_F: thingX {
         class ACE_MCC_supplyBoxFOB {
                 displayName = "Resupply";
                 distance = 5;
-               condition = "((count (_target getVariable ['MCC_kitSelect',[]]) > 0) && (!(missionNamespace getVariable ['MCC_surviveMod',false])))";
+               condition = "(call MCCMK_fnc_mccActive) && {((count (_target getVariable ['MCC_kitSelect',[]]) > 0) && (!(missionNamespace getVariable ['MCC_surviveMod',false])))}";
                 statement =  "[_target,true] call MCC_fnc_resupply;";
                 icon = "\a3\ui_f\data\IGUI\Cfg\Actions\reload_ca.paa";
                 showDisabled = 0;
@@ -128,7 +128,7 @@ class ReammoBox_F: thingX {
         class ACE_MCC_supplyBoxDrag {
                 displayName = "Drag";
                 distance = 7;
-               	condition = "typeOf _target in (missionNamespace getVariable ['MCC_logisticsCrates_TypesWest',[]])";
+               	condition = "(call MCCMK_fnc_mccActive) && {typeOf _target in (missionNamespace getVariable ['MCC_logisticsCrates_TypesWest',[]])}";
                 statement =  "[_target,true] call MCC_fnc_dragObject;";
                 icon = "\mcc_sandbox_mod\data\iconDrag.paa";
                 showDisabled = 0;
@@ -137,7 +137,7 @@ class ReammoBox_F: thingX {
         class ACE_MCC_supplyBoxDeposit {
                 displayName = "Deposit";
                 distance = 7;
-               	condition = "([_player, _player,50] call MCC_fnc_nearRespawn) && ((typeOf _target in (missionNamespace getVariable ['MCC_logisticsCrates_TypesWest',[]])) || (typeOf _target in (missionNamespace getVariable ['MCC_logisticsCrates_TypesEast',[]])))";
+               	condition = "(call MCCMK_fnc_mccActive) && {([_player, _player,50] call MCC_fnc_nearRespawn) && ((typeOf _target in (missionNamespace getVariable ['MCC_logisticsCrates_TypesWest',[]])) || (typeOf _target in (missionNamespace getVariable ['MCC_logisticsCrates_TypesEast',[]])))}";
                 statement =  "[_target, side _player] call MCC_fnc_logisticsBoxDeposit;";
                 icon = "\mcc_sandbox_mod\mcc\logistics\data\unloadIcon.paa";
                 showDisabled = 0;
@@ -146,7 +146,7 @@ class ReammoBox_F: thingX {
         class ACE_MCC_supplyBox {
                 displayName = "Resupply";
                 distance = 5;
-                condition = "(typeof _target in ['MCC_ammoBox','MCC_crateAmmo','MCC_crateAmmoBigWest','MCC_crateAmmoBigEast','MCC_crateAmmoBigEast_black','Box_NATO_AmmoVeh_F','B_Slingload_01_Ammo_F','Land_Pod_Heli_Transport_04_ammo_F','Land_Pod_Heli_Transport_04_ammo_black_F'])";
+                condition = "(call MCCMK_fnc_mccActive) && {(typeof _target in ['MCC_ammoBox','MCC_crateAmmo','MCC_crateAmmoBigWest','MCC_crateAmmoBigEast','MCC_crateAmmoBigEast_black','Box_NATO_AmmoVeh_F','B_Slingload_01_Ammo_F','Land_Pod_Heli_Transport_04_ammo_F','Land_Pod_Heli_Transport_04_ammo_black_F'])}";
                 statement =  "[_target] call MCC_fnc_resupply;";
                 icon = "\a3\ui_f\data\IGUI\Cfg\Actions\reload_ca.paa";
                 showDisabled = 0;
@@ -156,7 +156,7 @@ class ReammoBox_F: thingX {
         class ACE_MCC_supplyBoxBreakDown {
                 displayName = "Breakdown<br/>Box";
                 distance = 5;
-                condition = "(typeof _target in ['MCC_crateAmmo','MCC_crateSupply','MCC_crateFuel'])";
+                condition = "(call MCCMK_fnc_mccActive) && {(typeof _target in ['MCC_crateAmmo','MCC_crateSupply','MCC_crateFuel'])}";
                 statement =  "[_target] call MCC_fnc_breakdown;";
                 icon = "\a3\Ui_f\data\GUI\Cfg\CommunicationMenu\transport_ca.paa";
                 showDisabled = 0;
@@ -165,26 +165,26 @@ class ReammoBox_F: thingX {
 
         class ACE_MCC_withdrawBox {
 				displayName = "Withdraw<br/>Resources";
-				condition = "(((_target getVariable ['mcc_mainBoxSide',sidelogic]) != sidelogic) && (missionNamespace getVariable ['MCC_allowlogistics',false]))";
+				condition = "(call MCCMK_fnc_mccActive) && {(((_target getVariable ['mcc_mainBoxSide',sidelogic]) != sidelogic) && (missionNamespace getVariable ['MCC_allowlogistics',false]))}";
 				icon = "\mcc_sandbox_mod\data\IconRepair.paa";
 
 				class ACE_MCC_withdrawAmmo {
 					displayName = "Ammo";
-					condition = "true";
+					condition = "(call MCCMK_fnc_mccActive) && {true}";
 					statement = "[(_target getVariable ['mcc_mainBoxSide',sidelogic]), 'ammo'] spawn MCC_fnc_logisticsWithdrawBox;";
 					icon = "\mcc_sandbox_mod\data\IconAmmo.paa";
 				};
 
 				class ACE_MCC_withdrawSupplies {
 					displayName = "Supplies";
-					condition = "true";
+					condition = "(call MCCMK_fnc_mccActive) && {true}";
 					statement = "[(_target getVariable ['mcc_mainBoxSide',sidelogic]), 'materials'] spawn MCC_fnc_logisticsWithdrawBox;";
 					icon = "\mcc_sandbox_mod\data\IconRepair.paa";
 				};
 
 				class ACE_MCC_withdrawfuel {
 					displayName = "Fuel";
-					condition = "true";
+					condition = "(call MCCMK_fnc_mccActive) && {true}";
 					statement = "[(_target getVariable ['mcc_mainBoxSide',sidelogic]), 'fuel'] spawn MCC_fnc_logisticsWithdrawBox;";
 					icon = "\mcc_sandbox_mod\data\IconFuel.paa";
 				};
@@ -203,7 +203,7 @@ class CAManBase: Man {
             class ACE_MCC_haltAI {
                 displayName = "Halt";
                 distance = 15;
-                condition = "([_target] call MCC_fnc_canHaltAI)";
+                condition = "(call MCCMK_fnc_mccActive) && {([_target] call MCC_fnc_canHaltAI)}";
                 statement =  "[_target] spawn MCC_fnc_doHaltAI";
                 exceptions[] = {};
                 icon = "\a3\ui_f\data\IGUI\Cfg\Actions\take_ca.paa";
@@ -214,7 +214,7 @@ class CAManBase: Man {
     };
 	class ACE_SelfActions {
 		class ACE_MCC_CommanderTab {
-			condition = "((MCC_server getVariable [format ['CP_commander%1',playerside],'']) == getPlayerUID _player) && (missionNamespace getVariable ['MCC_allowConsole',true]) || 'MCC_itemConsole' in (assignedItems player)";
+			condition = "(call MCCMK_fnc_mccActive) && {((MCC_server getVariable [format ['CP_commander%1',playerside],'']) == getPlayerUID _player) && (missionNamespace getVariable ['MCC_allowConsole',true]) || 'MCC_itemConsole' in (assignedItems player)}";
 			displayName = "Commander<br/>Tab";
 			icon = "\A3\Ui_f\data\GUI\Cfg\Ranks\colonel_gs.paa";
 			statement = "_null = [nil,nil,nil,nil,1] execVM '\mcc_sandbox_mod\mcc\dialogs\mcc_PopupMenu.sqf';";
@@ -222,7 +222,7 @@ class CAManBase: Man {
 		};
 
 		class ACE_MCC_DropAmmobox {
-			condition = "('MCC_ammoBoxMag' in items _player)";
+			condition = "(call MCCMK_fnc_mccActive) && {('MCC_ammoBoxMag' in items _player)}";
 			displayName = "Drop<br/>Ammobox";
 			icon = "\a3\ui_f\data\IGUI\Cfg\Actions\reload_ca.paa";
 			statement = "['MCC_ammoBoxMag','MCC_ammoBox'] spawn MCC_fnc_ACEdropAmmobox;";
@@ -230,14 +230,14 @@ class CAManBase: Man {
 		};
 
 		class ACE_MCC_doorinteraction {
-			condition = "(([cursorTarget] call MCC_fnc_isDoor) select 0) != ''";
+			condition = "(call MCCMK_fnc_mccActive) && {(([cursorTarget] call MCC_fnc_isDoor) select 0) != ''}";
 			displayName = "Door<br/>Interaction";
 			icon = "\a3\ui_f\data\IGUI\Cfg\Actions\open_door_ca.paa";
 			showDisabled = 0;
 
 			class ACE_MCC_door_breach {
 				displayName = "Breaching<br/>Charge";
-				condition = "'ClaymoreDirectionalMine_Remote_Mag' in magazines _player";
+				condition = "(call MCCMK_fnc_mccActive) && {'ClaymoreDirectionalMine_Remote_Mag' in magazines _player}";
 				icon = "\A3\Weapons_F\Data\UI\gear_mine_AP_miniclaymore_CA.paa";
 				statement = "[cursorTarget] spawn MCC_fnc_doorBreach;";
 			};
@@ -250,28 +250,28 @@ class CAManBase: Man {
 
 			class ACE_MCC_door_unlock {
 				displayName = "Pick<br/>Lock";
-				condition = "(({_x in items _player} count ['ACE_DefusalKit','ACE_key_lockpick','MCC_multiTool'])!=0) && (([cursorTarget] call MCC_fnc_isDoorLocked)==1)";
+				condition = "(call MCCMK_fnc_mccActive) && {(({_x in items _player} count ['ACE_DefusalKit','ACE_key_lockpick','MCC_multiTool'])!=0) && (([cursorTarget] call MCC_fnc_isDoorLocked)==1)}";
 				icon = "\mcc_sandbox_mod\data\lockpick.paa";	// copy of ACE 3.21.2 ace_vehiclelock\ui\lockpick.paa (GPLv2), bundled so it never depends on the ACE file path
 				statement = "[cursorTarget] spawn MCC_fnc_doorUnlock;";
 			};
 
 			class ACE_MCC_door_lock {
 				displayName = "Lock<br/>Door";
-				condition = "(({_x in items _player} count ['ACE_DefusalKit','ACE_key_lockpick','MCC_multiTool'])!=0) && (([cursorTarget] call MCC_fnc_isDoorLocked)==2)";
+				condition = "(call MCCMK_fnc_mccActive) && {(({_x in items _player} count ['ACE_DefusalKit','ACE_key_lockpick','MCC_multiTool'])!=0) && (([cursorTarget] call MCC_fnc_isDoorLocked)==2)}";
 				icon = "\A3\ui_f\data\map\groupicons\waypoint.paa";
 				statement = "[cursorTarget] spawn MCC_fnc_doorLock;";
 			};
 
 			class ACE_MCC_door_mirror {
 				displayName = "Mirror<br/>Under";
-				condition = "(({_x in items _player} count ['MineDetector','MCC_videoProbe'])!=0)";
+				condition = "(call MCCMK_fnc_mccActive) && {(({_x in items _player} count ['MineDetector','MCC_videoProbe'])!=0)}";
 				icon = "\a3\ui_f\data\IGUI\Cfg\Actions\ladderdown_ca.paa";
 				statement = "[cursorTarget] spawn MCC_fnc_doorCamera;";
 			};
 
 			class ACE_MCC_door_bang {
                     displayName =  "Bang<br/>N<br/>Clear";
-                    condition = "!(currentThrowable _player isEqualTo [])";
+                    condition = "(call MCCMK_fnc_mccActive) && {!(currentThrowable _player isEqualTo [])}";
                     icon = "\mcc_sandbox_mod\mcc\interaction\data\grenade.paa";
                     statement = "";
                     insertChildren = "[_player] call MCC_fnc_ACE_addGrenadesChildren";
@@ -281,7 +281,7 @@ class CAManBase: Man {
 
 		class ACE_MCC_survivalInteraction {
 			displayName = "Search";
-			condition = "((missionNamespace getVariable ['MCC_aceSearchMenu',0]) != 1) && {[] call MCC_fnc_isSurvivalObject}";
+			condition = "(call MCCMK_fnc_mccActive) && {((missionNamespace getVariable ['MCC_aceSearchMenu',0]) != 1) && {[] call MCC_fnc_isSurvivalObject}}";
 			icon = "\A3\ui_f\data\map\markers\military\unknown_CA.paa";
 			showDisabled = 0;
 			statement = "[] spawn MCC_fnc_searchSurvivalObject;";
@@ -289,7 +289,7 @@ class CAManBase: Man {
 
 		class ACE_MCC_miniGameDefuse {
             displayName = "Bomb Defuse";
-            condition ="((cursorTarget getVariable ['realIed',objnull]) getVariable ['MCC_isIEDMiniGame',false]) && ((cursorTarget getVariable ['realIed',objnull]) getVariable ['armed',false]) && (_player distance cursorTarget < 8)";
+            condition ="(call MCCMK_fnc_mccActive) && {((cursorTarget getVariable ['realIed',objnull]) getVariable ['MCC_isIEDMiniGame',false]) && ((cursorTarget getVariable ['realIed',objnull]) getVariable ['armed',false]) && (_player distance cursorTarget < 8)}";
             statement = "[cursorTarget] spawn MCC_fnc_bdStart";
             showDisabled = 0;
             icon = "\A3\ui_f\data\map\markers\military\unknown_CA.paa";
@@ -297,7 +297,7 @@ class CAManBase: Man {
 
 		class ACE_MCC_MWIEDDisarm {
             displayName = "Disarm IED";
-            condition ="(((cursorTarget getVariable ['realIed',objnull]) getVariable ['MCC_MWIEDMode',-1]) == 1) && ((cursorTarget getVariable ['realIed',objnull]) getVariable ['armed',false]) && (_player distance cursorTarget < 8)";
+            condition ="(call MCCMK_fnc_mccActive) && {(((cursorTarget getVariable ['realIed',objnull]) getVariable ['MCC_MWIEDMode',-1]) == 1) && ((cursorTarget getVariable ['realIed',objnull]) getVariable ['armed',false]) && (_player distance cursorTarget < 8)}";
             statement = "[cursorTarget getVariable ['realIed',objNull], 'random'] spawn MCC_fnc_MWIEDMenu";
             showDisabled = 0;
             icon = "\A3\ui_f\data\map\markers\military\unknown_CA.paa";
@@ -305,14 +305,14 @@ class CAManBase: Man {
 
 		class ACE_MCC_MWIEDCharge {
             displayName = "Place Charge";
-            condition ="(((cursorTarget getVariable ['realIed',objnull]) getVariable ['MCC_MWIEDMode',-1]) == 3) && ((cursorTarget getVariable ['realIed',objnull]) getVariable ['armed',false]) && (_player distance cursorTarget < 8)";
+            condition ="(call MCCMK_fnc_mccActive) && {(((cursorTarget getVariable ['realIed',objnull]) getVariable ['MCC_MWIEDMode',-1]) == 3) && ((cursorTarget getVariable ['realIed',objnull]) getVariable ['armed',false]) && (_player distance cursorTarget < 8)}";
             statement = "[cursorTarget getVariable ['realIed',objNull], 'charge'] spawn MCC_fnc_MWIEDMenu";
             showDisabled = 0;
             icon = "\A3\ui_f\data\map\markers\military\unknown_CA.paa";
         };
 
 		class ACE_MCC_SQLMenu {
-			condition = "(leader _player == _player && count units _player > 1 && (missionNameSpace getvariable ['MCC_allowsqlPDA',true]))";
+			condition = "(call MCCMK_fnc_mccActive) && {(leader _player == _player && count units _player > 1 && (missionNameSpace getvariable ['MCC_allowsqlPDA',true]))}";
 			displayName = "SQL<br/>Menu";
 			icon = "\A3\Ui_f\data\GUI\Cfg\Ranks\sergeant_gs.paa";
 			showDisabled = 0;
@@ -430,7 +430,7 @@ class CAManBase: Man {
 				};
 			};
 			class ACE_MCC_callConstruct {
-				condition = "(missionNameSpace getvariable ['MCC_allowlogistics',true])";
+				condition = "(call MCCMK_fnc_mccActive) && {(missionNameSpace getvariable ['MCC_allowlogistics',true])}";
 				displayName = "Construct";
 				icon = "\a3\ui_f\data\IGUI\Cfg\Actions\getincommander_ca.paa";
 

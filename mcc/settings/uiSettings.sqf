@@ -120,21 +120,75 @@ if (count (allMissionObjects "MCC_Module_inGameUI") == 0) then {
         false
     ] call CBA_Settings_fnc_init;
 
+    [
+        "MCCMK_unitMarkerNames",
+        "CHECKBOX",
+        ["Unit Markers: names","Show names on Unit Markers: each squad member's name\nand the squad's name on its leader. Off: icons only."],
+        ["MCCMK User Interface", "Map"],
+        false,
+        false
+    ] call CBA_Settings_fnc_init;
+
+    [
+        "MCCMK_squadRearm",
+        "CHECKBOX",
+        ["Squad rearm and unstick","Rearm and Unstick actions for your squad: ""Rearm"" on\nammo boxes, and Rearm - Default Loadout, Rearm - Last\nVA Loadout and Unstick AI in the 6 menu. Free."],
+        ["MCCMK User Interface", "Squad"],
+        true,
+        true
+    ] call CBA_Settings_fnc_init;
+
+    [
+        "MCCMK_squadTeamSwitch",
+        "CHECKBOX",
+        ["Team Switch into squad AI","Lets you Team Switch into the AI in your squad\n(singleplayer). Off: rearm still works without it."],
+        ["MCCMK User Interface", "Squad"],
+        true,
+        true
+    ] call CBA_Settings_fnc_init;
+
+    [
+        "MCCMK_squadArsenal",
+        "LIST",
+        ["Arsenal on boxes","An arsenal on your side's boxes: HQ and FOB boxes (and a\nship's main box), or those and MCC ammo crates. Which one\nopens is set by ""Arsenal type"". Free - not the Vault's\nValor prices."],
+        ["MCCMK User Interface", "Squad"],
+        [[0, 1, 2], ["Off", "HQ and FOB boxes", "HQ, FOB boxes and ammo crates"], 0],
+        true
+    ] call CBA_Settings_fnc_init;
+
+    [
+        "MCCMK_squadArsenalType",
+        "LIST",
+        ["Arsenal type","Which arsenal the boxes open when ""Arsenal on boxes"" is on.\nACE Arsenal: needs ACE (without ACE, Arma's own).\nVirtual Arsenal: Arma's own, even with ACE loaded."],
+        ["MCCMK User Interface", "Squad"],
+        [[0, 1], ["ACE Arsenal", "Virtual Arsenal"], 0],
+        true
+    ] call CBA_Settings_fnc_init;
+
+    [
+        "MCCMK_ownSquadMarkerColour",
+        "COLOR",
+        ["Own squad marker colour","Colour of your own squad's map markers (Group Markers\nand Unit Markers). Default: Arma 3's blue."],
+        ["MCCMK User Interface", "Map"],
+        [0, 0.3, 0.6, 1],
+        false
+    ] call CBA_Settings_fnc_init;
+
     //(MK) Map Intel (MCCMK_fnc_mapIntel)
     [
-        "MCCMK_mapIntel",
-        "CHECKBOX",
-        ["Map Intel", "Spotted groups as NATO symbols (last known position for\n3 minutes, hover for numbers) and gunfire as white streaks,\non the main map and Commander Console; gunfire only on the\nMCC console. Each map has its own checkbox bottom right.\nA server can force it."],
+        "MCCMK_mapIntelMode",
+        "LIST",
+        ["Map Intel", "Spotted groups as NATO symbols (last known position for\n3 minutes, hover for numbers) and gunfire as white streaks,\non the main map and Commander Console; gunfire only on the\nMCC console. Each map has its own checkbox bottom right.\nAll missions: in every mission.\nOnly in MCC missions: once MCC is in use - MCC modules in\nthe mission, someone logged in to the MCC console, or a\nside commander in a campaign.\nOff: never.\nA mission with its own Team Map Intel keeps the main map;\nthe consoles' Map Intel still works.\nA server can force it."],
         ["MCCMK User Interface", "Map"],
-        true,
+        [[0, 1, 2], ["All missions", "Only in MCC missions", "Off"], 1],
         false
     ] call CBA_Settings_fnc_init;
     [
         "MCCMK_mapIntelContent",
         "LIST",
-        ["Map Intel: Arma's map content", "With Map Intel on - Show all: Arma's own friendly units,\nknown enemies, mines and pings, whatever the difficulty.\nDifficulty's own: as the difficulty sets them.\nHide units (the original script's): friendly and enemy unit\nmarkers hidden, mines and pings shown - only Map Intel's\nmarkers show units, your own squad's men included.\nA server can force it."],
+        ["Map Intel: Arma's map content", "With Map Intel on - Show all: Arma's own friendly units,\nknown enemies, mines and pings, whatever the difficulty.\nDifficulty's own: as the difficulty sets them.\nHide units (original Map Intel): friendly and enemy unit\nmarkers hidden, mines and pings shown - only Map Intel's\nmarkers show units, your own squad's men included.\nA server can force it."],
         ["MCCMK User Interface", "Map"],
-        [[0, 1, 2], ["Show all", "Difficulty's own", "Hide units (original)"], 0],
+        [[0, 1, 2], ["Show all", "Difficulty's own", "Hide units (original Map Intel)"], 2],
         false
     ] call CBA_Settings_fnc_init;
 

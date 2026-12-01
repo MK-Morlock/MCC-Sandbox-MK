@@ -61,7 +61,7 @@ if (isnil "MCC_doubleClicked") then {MCC_doubleClicked =false};
 if ((_pressed == 0 || _pressed == 1)&& !MCC_doubleClicked) then
 {
 	ctrlShow [MCC_CONSOLEINFOTEXT,false];
-	ctrlShow [MCC_CONSOLEINFOLIVEFEED,false];
+	ctrlShow [MCC_CONSOLEINFOLIVEFEED,false]; ctrlShow [9235,false];
 	ctrlShow [MCC_CONSOLEWPBCKGR,false];
 	ctrlShow [MCC_CONSOLEWPCOMBO,false];
 	ctrlShow [MCC_CONSOLEWPFORMATIONCOMBO,false];
@@ -72,6 +72,10 @@ if ((_pressed == 0 || _pressed == 1)&& !MCC_doubleClicked) then
 	ctrlShow [MCC_CONSOLEWPCLEAR,false];
 	ctrlShow [MCC_CONSOLEWPCANCEL,false];
 	ctrlShow [9219,false];
+	ctrlShow [9232,false];
+	ctrlShow [9233,false];
+	ctrlShow [9234,false];
+	{ctrlShow [_x, false]} forEach [9207, 9208, 9209, 9210];
 	ctrlShow [MCC_CONSOLEINFOUAVCONTROL,false];
 };
 
@@ -301,6 +305,10 @@ if (_pressed==0 && !MCC_ConsoleRuler && !MCC_doubleClicked) exitWith
 	ctrlShow [MCC_CONSOLEWPCLEAR,false];
 	ctrlShow [MCC_CONSOLEWPCANCEL,false];
 	ctrlShow [9219,false];
+	ctrlShow [9232,false];
+	ctrlShow [9233,false];
+	ctrlShow [9234,false];
+	{ctrlShow [_x, false]} forEach [9207, 9208, 9209, 9210];
 
 	//Start creating the box
 	MCC_pointA = _ctrl ctrlmapscreentoworld [_posX,_posY];									//Base of the arrow

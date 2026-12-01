@@ -1,6 +1,7 @@
 //Draw WP
 MCC_fnc_mapDrawPlayersWPConsole =
 {
+	if !(call MCCMK_fnc_mccActive) exitWith {};
 	_map = _this select 0;
 	if (MCC_ConsolePlayersCanSeeWPonMap && (((assignedItems player) findIf {(_x isKindOf ["ItemGPS", configFile >> "CfgWeapons"]) || {_x isKindOf ["UavTerminal_base", configFile >> "CfgWeapons"]}}) >= 0)) then
 	{
@@ -49,7 +50,9 @@ MCC_fnc_mapDrawPlayersWPConsole =
 	};
 
 	//Custom Group Markers
-	if (missionNamespace getVariable ["MCC_groupMarkers",false]) then {
+	private _gmOn = missionNamespace getVariable ["MCC_groupMarkers",false];
+	private _umOn = missionNamespace getVariable ["MCC_indevidualMarkers",false];
+	if (_gmOn || _umOn) then {
 		private "_groups";
 		private _texture = configNull;
 		private _blackList = [];
@@ -58,23 +61,32 @@ MCC_fnc_mapDrawPlayersWPConsole =
 		private "_iconText";
 		private "_group";
 		private _textSize = 0;
-		_groups	 = switch (side player) do
+		_groups	 = if (_gmOn) then {switch (side player) do
 				{
 					case west:			{CP_westGroups};
 					case east:			{CP_eastGroups};
 					default				{CP_guerGroups};
-				};
+				}} else {[]};
+		private _ownGrp = group player;
+		if (!isNull _ownGrp && {(_groups findIf {(_x select 0) isEqualTo _ownGrp}) < 0}) then {_groups = _groups + [[_ownGrp, groupId _ownGrp]]};
 
 
 		_blackList = [];
 		{
 			_group = _x;
-			_units =if ((missionNamespace getVariable ["MCC_indevidualMarkers",false]) && (_group select 0) == group player) then {units (_group select 0)} else {[leader (_group select 0)]};
-			_color = if (group player == (_group select 0)) then {[0,1,0,0.8]} else {[0,0,1,0.8]};
+			private _umStyle = _umOn && {(_group select 0) == group player};
+			_units =if (_umStyle) then {units (_group select 0)} else {[leader (_group select 0)]};
+			_color = if (group player == (_group select 0)) then {missionNamespace getVariable ["MCCMK_ownSquadMarkerColour", [0, 0.3, 0.6, 1]]} else {[0,0,1,0.8]};
 
 			{
 				if !(vehicle _x in _blackList) then {
 
+					if (_umStyle) then {
+						_iconSize = 18;
+						_textSize = 0.03;
+						_iconText = if (missionNamespace getVariable ["MCCMK_unitMarkerNames", false]) then {if (_x == leader _x) then {_group select 1} else {[name _x,0,8] call BIS_fnc_trimString}} else {""};
+						_texture = gettext (configfile >> "CfgVehicles" >> typeof vehicle _x >> "icon");
+					} else {
 					if (_x == leader _x) then {
 						_iconSize = 30;
 						_iconText = _group select 1;
@@ -85,6 +97,7 @@ MCC_fnc_mapDrawPlayersWPConsole =
 						_iconText = [name _x,0,8] call BIS_fnc_trimString;
 						_textSize = 0.03;
 						_texture = gettext (configfile >> "CfgVehicles" >> typeof vehicle _x >> "icon");
+					};
 					};
 
 					//In vehicle

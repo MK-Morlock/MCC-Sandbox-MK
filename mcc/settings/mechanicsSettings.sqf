@@ -32,7 +32,7 @@ if (count (allMissionObjects "MCC_Module_settingsMechanics") == 0) then {
         {
             params [["_on", true, [true]]];
             missionNamespace setVariable ["MCC_disableFatigue", !_on];
-            if (!isNull player) then {player enableStamina _on};
+            if (!isNull player && {((missionNamespace getVariable ["MCCMK_outsideMCC", false]) || {missionNamespace getVariable ["MCCMK_mccUsed", false]})}) then {player enableStamina _on};
             if (!isNil "MCC_fnc_log") then {["INFO", "mechanicsSettings", "addon option: stamina %1", [["OFF","ON"] select _on]] call MCC_fnc_log};
         }
     ] call CBA_Settings_fnc_init;

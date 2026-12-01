@@ -359,7 +359,7 @@ if (_action == 7) exitWith
 		//Case we choose aircrft
 		if (_type iskindof "helicopter") then
 		{
-			_insetionArray = ["Free Landing (engine on)","Free Landing (engine off)","Hover","Helocasting(Water)","Smoke Signal","Fast-Rope","Precise Landing","Paradrop","Water landing (engine on)","Water landing (engine off)","RTB"];
+			_insetionArray = ["Free Landing (engine on)","Free Landing (engine off)","Infil","Exfil","Hover","Helocasting(Water)","Smoke Signal","Fast-Rope","Precise Landing","Paradrop","Water landing (engine on)","Water landing (engine off)","RTB"];
 			(_mccdialog displayCtrl 44) ctrlShow true;
 		};
 
@@ -369,6 +369,7 @@ if (_action == 7) exitWith
 			_displayname = _x;
 			_index = _comboBox lbAdd _displayname;
 		} foreach _insetionArray;
+		[_comboBox] call MCCMK_fnc_evacInfilTips;
 		[_comboBox, 0] call MCC_fnc_comboRemember;
 	};
 };

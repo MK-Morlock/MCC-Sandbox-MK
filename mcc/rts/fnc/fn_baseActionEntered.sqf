@@ -58,6 +58,12 @@ _text = if (_reqText != "") then {
 	 format ["<t font='RobotoCondensedBold' size='1.2' color='#FFFFFF'>%1</t><br /><t color='#C3D0DA'>%2</t>",(_cfgtext select 0),(_cfgtext select 1)];
 };
 
+private _unl = getArray (_cfg >> "buildings");
+private _par = inheritsFrom _cfg;
+if (!isNull _par) then {_unl = _unl - (getArray (_par >> "buildings"))};
+_unl = (_unl apply {getText ((if (isClass (missionConfigFile >> "cfgRtsBuildings" >> _x)) then {missionConfigFile} else {configFile}) >> "cfgRtsBuildings" >> _x >> "displayName")}) select {_x != ""};
+if (count _unl > 0) then {_text = _text + format ["<br /><t color='#C3D0DA'>Unlocks: %1</t>", _unl joinString ", "]};
+
 //Populate Resources
 for [{_i= 121},{_i <= 127},{_i = _i + 2}] do
 {

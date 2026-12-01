@@ -11,7 +11,7 @@
 	[group, [line start, line end], method (0 parachute, 1 winch), pod type ("bench" / "covered"), LZ (or [] - automatic),
 	 mode ("taru" / "para"), the paradrop aircraft ("" - automatic), the paradrop's chute opening [manual?, AI height]]
 */
-params [["_grp", grpNull], ["_line", []], ["_method", 0], ["_podType", "bench"], ["_lzWant", []], ["_mode", "taru"], ["_acCls", ""], ["_paraH", [0, 120]], ["_dd", []]];
+params [["_grp", grpNull], ["_line", []], ["_method", 0], ["_podType", "bench"], ["_lzWant", []], ["_mode", "taru"], ["_acCls", ""], ["_paraH", [0, 120]], ["_dd", []], ["_heights", []]];
 private _para = _mode in ["para", "rope", "boat"];	// a paradrop or a fast-rope: the men board a helicopter (or VTOL) itself
 //(MK) Boat pickup ("boat"): a boat carrier lands on the water by the squad's boat and waits until the boat is in its bay (or
 // they're aboard); Take off flies it to the point and lands it on the water there to let the boat out (MCCMK_fnc_pickupGo)
@@ -149,7 +149,7 @@ for "_i" from 0 to (_n - 1) do {
 	};
 	_tarus pushBack [_t, _pod, _pad];
 };
-private _st = createHashMapFromArray [["state", "wait"], ["tarus", _tarus], ["grp", _grp], ["line", _line], ["method", _method], ["podType", _podType], ["lz", _lz], ["aim", _lz], ["spawn", _spawn], ["mode", _mode], ["cls", _cls], ["paraH", _paraH], ["leaderObj", _leader], ["dd", _dd]];
+private _st = createHashMapFromArray [["state", "wait"], ["tarus", _tarus], ["grp", _grp], ["line", _line], ["method", _method], ["podType", _podType], ["lz", _lz], ["aim", _lz], ["spawn", _spawn], ["mode", _mode], ["cls", _cls], ["paraH", _paraH], ["leaderObj", _leader], ["dd", _dd], ["heights", _heights]];
 missionNamespace setVariable [format ["MCCMK_pickup_%1", _id], _st];
 private _what = switch (true) do {case (_boat): {"Boat pickup"}; case (_mode == "rope"): {"Fast-rope"}; case (_para): {"Paradrop"}; default {["Paradrop", "Winch drop"] select (_method == 1)}};
 _st set ["what", _what];

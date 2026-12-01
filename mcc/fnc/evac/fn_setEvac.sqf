@@ -77,6 +77,7 @@ if (_addGunners) then {
 [_object, _gunnersGroup] call MCC_fnc_evacGunners;
 _object setVariable ["MCC_evacStartPos", getposATL _object, true];
 _object setVariable ["MCC_evacSide", _side, true];
+if (_object isKindOf "Helicopter") then {["add", _object] remoteExec ["MCCMK_fnc_evacMenu", 0, _object]};
 
 _evacVehicles = missionNamespace getvariable [format ["MCC_evacVehicles_%1",_side],[]];
 _evacVehicles pushBack _object;
@@ -97,11 +98,13 @@ if (_campaignEvac) then {
 [_object, _side, _gunnersGroup] spawn {
 	params [["_object", objNull, [objNull]], ["_side", sideLogic, [sideLogic]], ["_gg", grpNull, [grpNull]]];
 	private _displayName = getText (configFile >> "CfgVehicles" >> typeOf _object >> "displayname");
-	private _grps = [_gg];
+	private _crewU = (units _gg) select {!isPlayer _x};
 	//(MK) and out of the list once it has had no live pilot for 30 s (a crewless one stayed listed and answered nothing)
 	private _noPilot = -1;
 	while {alive _object && {_noPilot < 0 || {(time - _noPilot) < 30}}} do {
-		{_grps pushBackUnique (group _x)} forEach ((crew _object) select {!isPlayer _x});
+		{
+			if ((_x select 1) != "cargo" && {!(_x select 4)} && {!isPlayer (_x select 0)}) then {_crewU pushBackUnique (_x select 0)};
+		} forEach (fullCrew _object);
 		if (alive (driver _object)) then {_noPilot = -1} else {if (_noPilot < 0) then {_noPilot = time}};
 		sleep 2;
 	};
@@ -109,9 +112,23 @@ if (_campaignEvac) then {
 	missionNamespace setVariable [format ["MCC_evacVehicles_%1", _side], _evacVehicles];
 	publicVariable (format ["MCC_evacVehicles_%1", _side]);
 	if (!isNull _object) then {["MCCNotificationBad", ["Evac", format [["%1 Evac is down", "%1 Evac has lost its pilot"] select (alive _object), _displayName], ""]] remoteExec ["bis_fnc_showNotification", _side]};
+	private _gone = [];
+	private _kept = [];
+	private _grps = [_gg];
 	{
-		private _g = _x;
-		{if (!isPlayer _x) then {if (vehicle _x != _x) then {moveOut _x}; deleteVehicle _x}} forEach (units _g);
-		deleteGroup _g;
-	} forEach (_grps select {!isNull _x});
+		private _u = _x;
+		private _g = group _u;
+		private _who = format ["%1 (%2)", name _u, typeOf _u];
+		if (isPlayer _u || {((units _g) findIf {isPlayer _x}) >= 0}) then {
+			_kept pushBack _who;
+		} else {
+			_gone pushBack _who;
+			_grps pushBackUnique _g;
+			if (vehicle _u != _u) then {moveOut _u};
+			deleteVehicle _u;
+		};
+	} forEach (_crewU select {alive _x});
+	["INFO", "MCC_fnc_setEvac", "%1 lost (%2): crew removed %3 | left alone, in a group with a player %4", [_displayName, ["destroyed", "no pilot for 30 s"] select (alive _object), _gone, _kept]] call MCC_fnc_log;
+	sleep 1;
+	{if ((count (units _x)) == 0) then {deleteGroup _x}} forEach (_grps select {!isNull _x});
 };

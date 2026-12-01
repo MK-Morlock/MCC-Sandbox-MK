@@ -74,7 +74,7 @@ if (tolower _ehType == "keyup") exitWith {
 	switch (_action) do {
 		case 0 : {_null = [nil,nil,nil,nil,0] execVM format ["%1mcc\dialogs\mcc_PopupMenu.sqf",MCC_path]};	//MCC
 		case 1 : {_null = [nil,nil,nil,nil,1] execVM format ["%1mcc\dialogs\mcc_PopupMenu.sqf",MCC_path]};	//Console
-		case 2 : {_null = [objNull] execVM format["%1mcc\general_scripts\mcc_SpawnToPosition.sqf",MCC_path]};	//t2t
+		case 2 : {if (call MCCMK_fnc_mccActive) then {_null = [objNull] execVM format["%1mcc\general_scripts\mcc_SpawnToPosition.sqf",MCC_path]}};	//t2t
 		case 3 : {_null = [nil,nil,nil,nil,2] execVM format ["%1mcc\dialogs\mcc_PopupMenu.sqf",MCC_path]};	//Squad Dialog
 		case 4 : {
 			(uiNamespace getVariable ["MCC_INTERACTION_MENU",displayNull]) closeDisplay 1;
@@ -119,7 +119,7 @@ if (tolower _ehType == "keydown") exitWith {
 
 			//Interaction
 			MCC_interactionKey_up = false;
-			if ((missionNameSpace getVariable ["MCC_interaction",false]) && !(missionNamespace getVariable ["MCC_interactionOn",false]) )then {
+			if ((missionNameSpace getVariable ["MCC_interaction",false]) && !(missionNamespace getVariable ["MCC_interactionOn",false]) && (call MCCMK_fnc_mccActive))then {
 				//No rapid fire
 				missionNamespace setVariable ["MCC_interactionOn",true];
 
@@ -134,7 +134,7 @@ if (tolower _ehType == "keydown") exitWith {
 
 		case 6:	{
 			//Self
-			if (missionNameSpace getVariable ["MCC_interaction",false]) then {
+			if ((missionNameSpace getVariable ["MCC_interaction",false]) && (call MCCMK_fnc_mccActive)) then {
 				MCC_interactionKey_up = false;
 
 				[player] spawn MCC_fnc_interactSelf;

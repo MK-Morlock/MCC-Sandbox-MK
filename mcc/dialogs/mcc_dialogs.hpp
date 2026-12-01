@@ -713,6 +713,11 @@ class MCC_RscListbox
 			width = 0;
 		};
 };
+class MCCMK_RscListboxPick: MCC_RscListbox
+{
+	x = 0;
+	y = 0;
+};
 
 class MCC_RscListNbox
 {

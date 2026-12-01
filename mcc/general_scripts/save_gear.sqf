@@ -18,12 +18,13 @@ private _killer = objNull;
 
 params ["_unit"];
 _killer = if (count _this > 1) then {_this select 1} else {objnull};
+private _mcc = call MCCMK_fnc_mccActive;
 
 
 //Delete utility placed by the player
 {deleteVehicle _x} foreach (player getVariable ["MCC_utilityActiveCharges",[]]);
 
-if (missionNamespace getvariable ["MCC_saveGear",false]) then {
+if (_mcc && {missionNamespace getvariable ["MCC_saveGear",false]}) then {
 	_goggles = goggles _unit; 			//Can't  save gear after killed EH
 	_headgear = headgear _unit;
 	_uniform = uniform _unit;
@@ -48,28 +49,34 @@ if (missionNamespace getvariable ["MCC_saveGear",false]) then {
 WaitUntil {alive player};
 
 //Reduce tickets
-if (([playerSide] call BIS_fnc_respawnTickets > 0) && (missionNamespace getVariable ["MCC_reduceTicketsOnDeath",true])) then {
+private _rt = [];
+{
+	private _v = getMissionConfigValue [_x, []];
+	if (_v isEqualType []) then {_rt append (_v apply {toLower str _x})};
+} forEach ["respawnTemplates", ["respawnTemplatesEast", "respawnTemplatesWest", "respawnTemplatesGuer", "respawnTemplatesCiv"] param [[east, west, resistance, civilian] find playerSide, "respawnTemplates"]];
+private _ownTickets = (_rt findIf {(_x find "tickets") >= 0}) >= 0;
+if (_mcc && {!_ownTickets} && {([playerSide] call BIS_fnc_respawnTickets > 0) && (missionNamespace getVariable ["MCC_reduceTicketsOnDeath",true])}) then {
 	[playerSide,-1] call BIS_fnc_respawnTickets
 };
 
 //Mark it zero again
-player addRating (-1 * (rating player));
+if (_mcc && {(call MCCMK_fnc_trgmMode) != 1}) then {player addRating (-1 * (rating player))};
 
 //handle MCC medic stuff
 player setVariable ["MCC_medicUnconscious",false,true];
 player setVariable ["MCC_medicBleeding",0,true];
 player setvariable ["MCC_medicRemainBlood",(missionNamespace getvariable ["MCC_medicBleedingTime",200])];
-player setCaptive false;
+if (_mcc) then {player setCaptive false};
 
 //Fatigue / stamina - re-apply the current choice either way (a respawned unit starts with stamina on)
-player enableStamina !(missionNamespace getVariable ["MCC_disableFatigue",false]);
+if (_mcc) then {player enableStamina !(missionNamespace getVariable ["MCC_disableFatigue",false])};
 
 //Delete dead body
 if (missionNameSpace getVariable ["MCC_deletePlayersBody",false]) then {deleteVehicle _unit};
 
 _null = ["zeusAdd", [[player], false, false]] remoteExec ["MCC_fnc_secAction", 2, false];
 
-if (missionNamespace getvariable ["MCC_saveGear",false]) then {
+if (_mcc && {missionNamespace getvariable ["MCC_saveGear",false]}) then {
 	[	_goggles,
 		_headgear,
 		_uniform,

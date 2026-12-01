@@ -11,7 +11,12 @@ private _id = _MCCMK_gen;
 private _mark = {
 	params ["_o"];
 	switch (true) do {
-		case (_o isEqualType objNull): {if (!isNull _o) then {_o setVariable ["MCCMK_genId", _id]}};
+		case (_o isEqualType objNull): {
+			if (!isNull _o) then {
+				_o setVariable ["MCCMK_genId", _id];
+				if (_o isKindOf "ReammoBox_F" || {_o isKindOf "ReammoBox"} || {_o isKindOf "Cargo_base_F"}) then {_o setVariable ["MCCMK_noRearm", true, true]};
+			};
+		};
 		case (_o isEqualType grpNull): {if (!isNull _o) then {_o setVariable ["MCCMK_genId", _id]; {_x setVariable ["MCCMK_genId", _id]} forEach (units _o)}};
 		case (_o isEqualType ""): {
 			if (_o != "") then {

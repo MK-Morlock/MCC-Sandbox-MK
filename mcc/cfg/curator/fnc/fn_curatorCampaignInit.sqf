@@ -37,6 +37,7 @@ if (typeName (_module getVariable ["factionPlayer",true]) == typeName "") exitWi
 	//Eden can hand these over as text; make them numbers (a text value stopped the campaign from starting)
 	private _num = {
 		params ["_v", "_d"];
+		if (_v isEqualTo "") then {_v = _d};
 		if (_v isEqualType "") then {_v = parseNumber _v};
 		if (_v isEqualType 0) then {_v} else {_d}
 	};

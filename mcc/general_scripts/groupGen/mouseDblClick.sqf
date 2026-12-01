@@ -73,14 +73,19 @@ if ((_button == 0) && (count MCC_GroupGenGroupSelected > 0) && !_ctrlKey)  then 
 	//Fill WP types
 	_comboBox = _mccdialog displayCtrl MCC_GroupGenWPCombo_IDC;
 	lbClear _comboBox;
-	private _mkNames = ["Move", "Destroy", "Get In", "Search & Destroy", "Join Group", "Join Group As Leader", "Get Out", "Cycle Waypoints", "Load", "Unload", "Troops Unload", "Hold", "Sentry", "Guard", "Support", "Get In Nearest", "Dismiss", "Helicopter - Land", "Helicopter - Get in", "Artillery - Fire Mission", "Loiter", "Taru - Pick up pod", "Taru - Winch drop pod", "Taru - Parachute pod", "Taru - Release pod", "", "", "", "", "", "", "", "Helicopter - Water landing (engine on)", "Helicopter - Water landing (engine off)", "", "Helicopter - Boat drop (landed)", "Helicopter - Boat drop (low hover)", "Boat - Load into helicopter"];
-	private _mkRules = ["all", "all", "foot", "all", "all", "all", "veh", "all", "cargo", "pass", "pass", "all", "all", "all", "support", "foot", "all", "heli", "heli", "arty", "air", "taru", "taru", "taru", "taru", "all", "all", "all", "all", "all", "all", "all", "carrier", "carrier", "all", "carrierboat", "carrierboat", "boat"];
+	private _mkNames = ["Move", "Destroy", "Get In", "Search & Destroy", "Join Group", "Join Group As Leader", "Get Out", "Cycle Waypoints", "Load", "Unload", "Troops Unload", "Hold", "Sentry", "Guard", "Support", "Get In Nearest", "Dismiss", "Helicopter - Land", "Helicopter - Get in", "Artillery - Fire Mission", "Loiter", "Taru - Pick up pod", "Taru - Winch drop pod", "Taru - Parachute pod", "Taru - Release pod", "", "", "", "", "", "", "", "Helicopter - Water landing (engine on)", "Helicopter - Water landing (engine off)", "", "Helicopter - Boat drop (landed)", "Helicopter - Boat drop (low hover)", "Boat - Load into helicopter", "Get In (with driver)"];
+	private _mkRules = ["all", "all", "foot", "all", "all", "all", "veh", "all", "cargo", "pass", "pass", "all", "all", "all", "support", "foot", "all", "heli", "heli", "arty", "air", "taru", "taru", "taru", "taru", "all", "all", "all", "all", "all", "all", "all", "carrier", "carrier", "all", "carrierboat", "carrierboat", "boat", "foot"];
+	private _mkEvG = (MCC_GroupGenGroupSelected select {!isNull _x}) select {private _l = leader _x; private _v = vehicle _l; _v != _l && {_v in (missionNamespace getVariable [format ["MCC_evacVehicles_%1", side _x], []])} && {(group (driver _v)) != _x}};
+	if (_mkEvG isNotEqualTo []) then {
+		[format ["%1 is aboard an evac - use the Evac menu", groupId (_mkEvG select 0)]] call MCCMK_fnc_hint;
+		["INFO", "console", "waypoint list for %1: aboard an evac vehicle - only Join Group, Join Group As Leader, Get Out and Dismiss are listed", [_mkEvG]] call MCC_fnc_log;
+	};
 	{
-		if ([_mkRules select _x, MCC_GroupGenGroupSelected select {!isNull _x}] call MCCMK_fnc_wpCan) then {
+		if ((_mkEvG isEqualTo [] || {_x in [4, 5, 6, 16]}) && {[_mkRules select _x, MCC_GroupGenGroupSelected select {!isNull _x}] call MCCMK_fnc_wpCan}) then {
 			_index = _comboBox lbAdd (_mkNames select _x);
 			_comboBox lbSetValue [_index, _x];
 		};
-	} forEach [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,32,33,35,36,37];
+	} forEach [0,1,2,38,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,32,33,35,36,37];
 	_comboBox lbSetCurSel 0;
 
 

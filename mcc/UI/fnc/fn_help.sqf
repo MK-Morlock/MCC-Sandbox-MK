@@ -37,7 +37,7 @@ if (_open) then
 				_text = _text +"<t size='0.8'>* While inspecting a squad you can take control over a UAV by clicking 'Take Control' button</t><br/><br/>";
 				_text = _text +"<t size='0.8'>* Draw a box around groups to select several or individually select groups by holding Ctrl and clicking on a squad's icon</t><br/><br/>";
 				_text = _text +"<t size='0.8'>* You can create group squads together by pressing Ctrl + 1-9 keys, press 1-9 key to quickly select the squads again</t><br/><br/>";
-				_text = _text +"<t size='0.8'>* Issue orders by double clicking the map or create a quick waypoint by holding Ctrl + double click the map</t>"
+				_text = _text +"<t size='0.8'>* Issue orders by double clicking the map, or right click the map for a quick move waypoint (Ctrl + right click adds it after the current waypoints)</t>"
 			};
 			case ("squadDialog") :
 			{
@@ -50,7 +50,7 @@ if (_open) then
 				_text = _text +"<t size='0.8'>* While inspecting a squad you can assign its behaviour or number of respawns</t><br/><br/>";
 				_text = _text +"<t size='0.8'>* While inspecting a squad you can cache the group or give it to a player to control (Commander Console)</t><br/><br/>";
 				_text = _text +"<t size='0.8'>* Draw a box around groups to select several or individually select groups by holding Ctrl and clicking on a squad's icon</t><br/><br/>";
-				_text = _text +"<t size='0.8'>* Issue orders by double clicking the map or create a quick waypoint by holding Ctrl + double click the map</t><br/><br/>";
+				_text = _text +"<t size='0.8'>* Issue orders by double clicking the map, or right click the map for a quick move waypoint (Ctrl + right click adds it after the current waypoints)</t><br/><br/>";
 				_text = _text +"<t size='0.8'>* Delete selected groups by pressing the Delete key</t><br/><br/>";
 				_text = _text +"<t size='0.8'>* Use the group management section below to control units inside the group</t><br/><br/>";
 				_text = _text +"<t size='0.8'>* Press Alt + left mouse button to open the 3D editor</t>"

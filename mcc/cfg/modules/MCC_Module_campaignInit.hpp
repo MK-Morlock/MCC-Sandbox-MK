@@ -24,6 +24,7 @@ class MCC_Module_campaignInit : Module_F
 			description = "Which units and vehicles the players' faction may use: its own, its DLC relatives, mods' additions, or the whole side";
 			typeName = "NUMBER";
 			property = "MCC_Module_campaignInit_playerContent";
+			defaultValue = "1";
 			class values
 			{
 				class own
@@ -61,6 +62,7 @@ class MCC_Module_campaignInit : Module_F
 			description = "Players on the rival side gain resources by killing the main faction's players";
 			typeName = "NUMBER";
 			property = "MCC_Module_campaignInit_factionRivalPlayer";
+			defaultValue = "7";
 
 			class values
 			{
@@ -109,6 +111,7 @@ class MCC_Module_campaignInit : Module_F
 			description = "Which side the enemy faction fights for. Use East, West or Independent to fight a faction from your own side (it keeps its own units and vehicles).";
 			typeName = "NUMBER";
 			property = "MCC_Module_campaignInit_enemySide";
+			defaultValue = "0";
 			class values
 			{
 				class own {name = "Faction's own"; value = 0; default = 1;};
@@ -123,6 +126,7 @@ class MCC_Module_campaignInit : Module_F
 			description = "Which units and vehicles the enemy faction may use: its own, its DLC relatives, mods' additions, or the whole side";
 			typeName = "NUMBER";
 			property = "MCC_Module_campaignInit_enemyContent";
+			defaultValue = "1";
 			class values
 			{
 				class own
@@ -170,6 +174,7 @@ class MCC_Module_campaignInit : Module_F
 			description = "Which units and vehicles the civilian faction may use: its own, its DLC relatives, mods' additions, or the whole side";
 			typeName = "NUMBER";
 			property = "MCC_Module_campaignInit_civContent";
+			defaultValue = "1";
 			class values
 			{
 				class own
@@ -207,6 +212,7 @@ class MCC_Module_campaignInit : Module_F
 			description = "Where enemy forces start: Tight = near the centre, Normal = original MCC, Wide = evenly over the zone";
 			typeName = "NUMBER";
 			property = "MCC_Module_campaignInit_forceSpread";
+			defaultValue = "1";
 			class values
 			{
 				class tight
@@ -234,6 +240,7 @@ class MCC_Module_campaignInit : Module_F
 			description = "Until Campaign Ends - 0 means no mission will be generated";
 			typeName = "NUMBER";
 			property = "MCC_Module_campaignInit_missionMax";
+			defaultValue = "10";
 			class values
 			{
 				class five
@@ -266,6 +273,7 @@ class MCC_Module_campaignInit : Module_F
 			description = "Easy, Medium and Hard give about 5, 10 or 20 enemies per player, and rise 10% after each mission. Higher difficulty also means more vehicles, armour, artillery and objectives.";
 			typeName = "NUMBER";
 			property = "MCC_Module_campaignInit_difficulty";
+			defaultValue = "20";
 
 			class values
 			{
@@ -293,6 +301,7 @@ class MCC_Module_campaignInit : Module_F
 			displayName = "Intro";
 			typeName = "NUMBER";
 			property = "MCC_Module_campaignInit_playMusic";
+			defaultValue = "1";
 
 			class values
 			{

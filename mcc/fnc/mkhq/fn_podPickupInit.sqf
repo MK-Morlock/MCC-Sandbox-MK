@@ -1,3 +1,4 @@
+if !(call MCCMK_fnc_mccActive) exitWith {_this spawn {waitUntil {sleep 2; call MCCMK_fnc_mccActive}; _this call MCCMK_fnc_podPickupInit}};
 // "Pick up pod" on every Taru pod (supply pods, and empty troop pods) - commander and squad leaders, within 8 m.
 if (!hasInterface) exitWith {};
 // (MK) both kinds of Taru pod: the cargo pods and the crewed ones (medical, bench, transport). A troop pod's own Taru

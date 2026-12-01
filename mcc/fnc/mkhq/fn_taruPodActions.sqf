@@ -1,3 +1,4 @@
+if !(call MCCMK_fnc_mccActive) exitWith {_this spawn {waitUntil {sleep 2; call MCCMK_fnc_mccActive}; _this call MCCMK_fnc_taruPodActions}};
 /*
 	MCCMK_fnc_taruPodActions - a player flying a Taru attaches and drops pods, as in Halv's Taru pod script (Taru Pod's mod
 	script by Halv, 2015, GPL v3 - credited in the readme): "Attach" when a free pod is within 5.5 m and the Taru is
@@ -113,13 +114,10 @@ if (call MCCMK_fnc_aceMenus) then {
 if !(call MCCMK_fnc_scrollMenus) exitWith {};	//(MK) "ACE menu only": no scroll action too
 
 // without ACE: scroll actions on the player (put back after a respawn)
-private _add = {
-	player addAction ["<img size='1.5' image='\a3\Ui_f\data\map\Markers\Military\pickup_ca.paa'/> Attach pod", {[vehicle (_this select 1)] call MCCMK_fnc_taruPodAttach}, nil, 1.5, true, true, "", "[_this] call MCCMK_taruPodCanAttach"];
-	player addAction ["<img size='1.5' image='\a3\Ui_f\data\map\Markers\Military\end_ca.paa'/> Drop pod", {[vehicle (_this select 1)] spawn MCCMK_fnc_taruPodDrop}, nil, 1.5, true, true, "", "[_this] call MCCMK_taruPodCanDrop"];
-};
-[_add] spawn {
-	params ["_add"];
-	waitUntil {sleep 1; !isNull player};
-	call _add;
-	player addEventHandler ["Respawn", _add];
-};
+["taruPod", {
+	params ["_u"];
+	[
+		_u addAction ["<img size='1.5' image='\a3\Ui_f\data\map\Markers\Military\pickup_ca.paa'/> Attach pod", {[vehicle (_this select 1)] call MCCMK_fnc_taruPodAttach}, nil, 1.5, true, true, "", "[_this] call MCCMK_taruPodCanAttach"],
+		_u addAction ["<img size='1.5' image='\a3\Ui_f\data\map\Markers\Military\end_ca.paa'/> Drop pod", {[vehicle (_this select 1)] spawn MCCMK_fnc_taruPodDrop}, nil, 1.5, true, true, "", "[_this] call MCCMK_taruPodCanDrop"]
+	]
+}] call MCCMK_fnc_unitActsRegister;

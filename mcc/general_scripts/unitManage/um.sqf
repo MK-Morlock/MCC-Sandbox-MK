@@ -19,6 +19,24 @@ _mccdialog = (uiNamespace getVariable "MCC_groupGen_Dialog");
 _comboBox = _mccdialog displayCtrl MCC_UM_LIST;
 params ["_type"];
 _indices = lbSelection _comboBox;
+private _mkEmp = if ((missionNamespace getVariable ["MCC_UMUnit", 0]) == 0) then {(_indices apply {(missionNamespace getVariable ["MCC_UMunitsNames", []]) param [_x, objNull]}) select {!isNull _x && {!(_x isKindOf "CAManBase")}}} else {[]};
+if (_type == 12) then {{_mkEmp pushBackUnique _x} forEach ((missionNamespace getVariable ["MCCMK_emptySel", []]) select {!isNull _x})};
+if (_mkEmp isNotEqualTo [] && {_type in [2, 9, 10, 11, 13, 14]}) exitWith {
+	["Not available for an empty vehicle"] call MCCMK_fnc_hint;
+	["INFO", "um.sqf", "button %1 refused: an empty vehicle is selected (%2)", [_type, _mkEmp apply {typeOf _x}]] call MCC_fnc_log;
+};
+if (_mkEmp isNotEqualTo [] && {_type == 0}) then {
+	{MCC_selectedUnits pushBackUnique _x} forEach _mkEmp;
+	["INFO", "um.sqf", "Teleport with empty vehicle(s) selected: %1 | selection now %2", [_mkEmp apply {[typeOf _x, mapGridPosition _x]}, MCC_selectedUnits]] call MCC_fnc_log;
+};
+if (_mkEmp isNotEqualTo [] && {_type == 12} && {dialog}) then {
+	["INFO", "um.sqf", "Delete with empty vehicle(s) selected: %1", [_mkEmp apply {[typeOf _x, mapGridPosition _x, alive _x]}]] call MCC_fnc_log;
+	{if (!alive _x) then {[getPosATL _x, "Delete in the MCC console", typeOf _x, alive _x] remoteExec ["MCCMK_fnc_wreckMark", 0];}; deleteVehicle _x} forEach _mkEmp;
+	MCC_selectedUnits = if ((missionNamespace getVariable ["MCC_UMUnit", 0]) == 0) then {(_indices apply {(missionNamespace getVariable ["MCC_UMunitsNames", []]) param [_x, objNull]}) select {!isNull _x && {_x isKindOf "CAManBase"}}} else {(missionNamespace getVariable ["MCC_selectedUnits", []]) select {!isNull _x}};
+	MCCMK_emptySel = [];
+	deleteMarkerLocal "currentUnitSelected";
+	[] spawn {sleep 0.3; ["refresh"] call MCCMK_fnc_emptyFilter; ["INFO", "um.sqf", "after Delete: %1 empty vehicle(s) left in the list", [count (missionNamespace getVariable ["MCCMK_emptyList", []])]] call MCC_fnc_log; MCC_UMListSig = []; [] call MCC_fnc_groupGenUMRefresh};
+};
 
 switch (_type) do {
 	//Teleport

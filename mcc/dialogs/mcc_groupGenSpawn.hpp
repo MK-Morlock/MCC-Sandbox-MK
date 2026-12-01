@@ -271,7 +271,7 @@ class MCC_spawnDialogControls:MCC_RscControlsGroup
 		class mcc_groupGen_groupListBoxCreaterButton: MCCBTN_S
 		{
 			idc = MCC_GGVREATE_IDC;
-			onButtonClick = "[0] execVM ((missionNamespace getVariable ['MCC_path','\mcc_sandbox_mod\']) + 'mcc\general_scripts\groupGen\spawn_request.sqf'); ((uiNamespace getVariable 'MCC_groupGen_Dialog') displayCtrl 506) ctrlShow false";	//hides the panel so the map can be clicked
+			onButtonClick = "MCCMK_emptyShown = ctrlShown ((uiNamespace getVariable 'MCC_groupGen_Dialog') displayCtrl 3016); [0] execVM ((missionNamespace getVariable ['MCC_path','\mcc_sandbox_mod\']) + 'mcc\general_scripts\groupGen\spawn_request.sqf'); ((uiNamespace getVariable 'MCC_groupGen_Dialog') displayCtrl 506) ctrlShow false";	//hides the panel so the map can be clicked
 
 			text = "Create"; //--- ToDo: Localize;
 			x = 0.295638* safezoneW;

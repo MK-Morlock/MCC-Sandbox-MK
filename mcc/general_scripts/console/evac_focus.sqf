@@ -36,7 +36,7 @@ if ((missionNameSpace getvariable ["MCC_evacVehicles_index",0]) !=_index && (cou
 	if (_type iskindof "helicopter") then
 	{
 		_markerType = "b_air";
-		_insetionArray = ["Free Landing (engine on)","Free Landing (engine off)","Hover","Helocasting(Water)","Smoke Signal","Fast-Rope","Precise Landing","Paradrop","Rope extraction","Water landing (engine on)","Water landing (engine off)","RTB"];
+		_insetionArray = ["Free Landing (engine on)","Free Landing (engine off)","Infil","Exfil","Move","Hover","Helocasting(Water)","Smoke Signal","Fast-Rope","Precise Landing","Paradrop","Rope extraction","Water landing (engine on)","Water landing (engine off)","Sling load","Sling load drop","RTB"];
 		ctrlShow [MCC_ConsoleEvacFlyHightComboBox_IDD,true];
 		_comboBox = _mccdialog displayCtrl MCC_ConsoleEvacFlyHightComboBox_IDD;		//fill combobox Fly in Hight
 		lbClear _comboBox;
@@ -52,8 +52,13 @@ if ((missionNameSpace getvariable ["MCC_evacVehicles_index",0]) !=_index && (cou
 	"currentEvacSelected" setMarkerColorLocal "ColorBlue";
 
 	_control = _mccdialog displayCtrl MCC_MINIMAP;
-	_control ctrlMapAnimAdd [1, 0.3, _pos];
-	ctrlMapAnimCommit _control;
+	{
+		private _cm = _mccdialog displayCtrl _x;
+		if (!isNull _cm) then {
+			_cm ctrlMapAnimAdd [1, [0.3, ctrlMapScale _cm] select (profileNamespace getVariable ["MCCMK_ccZoomHold", true]), _pos];
+			ctrlMapAnimCommit _cm;
+		};
+	} forEach [MCC_MINIMAP, 9130];
 
 	_comboBox = _mccdialog displayCtrl MCC_ConsoleEvacApproachComboBox_IDD;					//Adjust insertion type by evac type
 	lbClear _comboBox;
@@ -61,5 +66,6 @@ if ((missionNameSpace getvariable ["MCC_evacVehicles_index",0]) !=_index && (cou
 		_displayname = _x;
 		_index = _comboBox lbAdd _displayname;
 	} foreach _insetionArray;
+	[_comboBox] call MCCMK_fnc_evacInfilTips;
 	[_comboBox, "MCC_ccEvacInsertion"] call MCC_fnc_consoleListMemory;
 	};

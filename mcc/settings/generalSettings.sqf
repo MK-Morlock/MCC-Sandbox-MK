@@ -1,3 +1,12 @@
+[
+    "MCCMK_outsideMCC",
+    "CHECKBOX",
+    ["MCC MK extras outside MCC missions", "Off: MCC MK's extra features and MCC's gameplay changes only\nstart once MCC is in use (an MCC module, a console login\nor a side commander). On: they run in every mission."],
+    "MCCMK General",
+    false,
+    true
+] call CBA_Settings_fnc_init;
+
 private _haloVals = ["", "MCC_ORIGINAL"];
 private _haloNames = ["Automatic (faction's own C-130, then CUP C-130, then others)", "MCC original (Blackfish for West, Xi'an for East,\nMohawk otherwise)"];
 private _haloList = [];
@@ -43,6 +52,60 @@ _haloList sort true;
     ["HALO aircraft","The aircraft for HALO drops.\nAutomatic: the faction's own C-130, else CUP's or any\nother C-130, then any transport plane that seats the\nwhole stick.\nMCC original: Blackfish, Xi'an or Mohawk.\nOr pick an installed plane with 8+ seats."],
     "MCCMK General",
     [_haloVals, _haloNames, 0],
+    true
+] call CBA_Settings_fnc_init;
+
+[
+    "MCCMK_evacLandDist",
+    "SLIDER",
+    ["Infil / Exfil landing distance", "Infil and Exfil: how far from the point (m) the helicopter\nmay touch down. Further away, it is sent back to the point -\nup to 3 times, then it hovers there: 'No landing zone here'."],
+    "MCCMK General",
+    [20, 150, 50, 0],
+    true
+] call CBA_Settings_fnc_init;
+
+[
+    "MCCMK_evacLandTime",
+    "SLIDER",
+    ["Infil / Exfil landing time", "Infil and Exfil: how long (s) the helicopter has to land at\nthe point. Not down in time counts as a failed try, and it is\nsent back to the point - up to 3 times."],
+    "MCCMK General",
+    [30, 300, 120, 0],
+    true
+] call CBA_Settings_fnc_init;
+
+[
+    "MCCMK_evacReturnTime",
+    "SLIDER",
+    ["Infil / Exfil return time", "Infil and Exfil: after a failed try, how long (s) the\nhelicopter has to get back over the point before it is told\nto land again."],
+    "MCCMK General",
+    [30, 300, 90, 0],
+    true
+] call CBA_Settings_fnc_init;
+
+[
+    "MCCMK_evacMenu",
+    "CHECKBOX",
+    ["Evac helicopter scroll menu", "On: aboard an evac helicopter, its orders are in the scroll\nmenu (or the ACE menu) - Infil, Exfil, Move, Land, the sling\nload orders, RTB, Hold and Wave Off."],
+    "MCCMK General",
+    true,
+    true
+] call CBA_Settings_fnc_init;
+
+[
+    "MCCMK_evacMenuWho",
+    "LIST",
+    ["Evac helicopter menu - who can use it", "Squad leaders: the squad leaders aboard, and the side's\ncommander. If no squad leader is aboard, everyone aboard.\nEveryone aboard: any player in the helicopter."],
+    "MCCMK General",
+    [[0, 1], ["Squad leaders", "Everyone aboard"], 0],
+    true
+] call CBA_Settings_fnc_init;
+
+[
+    "MCCMK_slingMark",
+    "CHECKBOX",
+    ["Sling load drop marker", "On: a purple dot on the map marks where the evac helicopter\nset a sling load down. It is removed 5 minutes after the\nvehicle has moved more than 100 m away."],
+    "MCCMK General",
+    false,
     true
 ] call CBA_Settings_fnc_init;
 
@@ -139,7 +202,7 @@ _haloList sort true;
     {
         params ["_value"];
          if (_value) then {
-            [] spawn MCC_fnc_ambientBirdsSpawnInit;
+            [] spawn {waitUntil {sleep 2; ((missionNamespace getVariable ["MCCMK_outsideMCC", false]) || {missionNamespace getVariable ["MCCMK_mccUsed", false]})}; [] spawn MCC_fnc_ambientBirdsSpawnInit};
         };
     }
 ] call CBA_Settings_fnc_init;

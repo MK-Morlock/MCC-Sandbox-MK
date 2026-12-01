@@ -12,3 +12,6 @@
 
 //Medic system
 #include "mcc\medic\XEH_preinit.sqf"
+
+//(MK) 3D View: its keys, at game start - so they can be set from the main menu (Configure Addons > MCCMK) before any mission
+call compile preprocessFileLineNumbers "\mcc_sandbox_mod\mcc\fnc\mkhq\altView\MCCMK_altViewKeys.sqf";

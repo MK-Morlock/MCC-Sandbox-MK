@@ -533,6 +533,13 @@ while {(count _locations > 0 || {_areaMissions > 0}) &&	_missionDone <= _mission
 	_difficulty = (_difficulty * 1.1) min 60;
 	};
 
+	private _gap = round (missionNamespace getVariable ["MCCMK_campaignMissionDelay", 0]);
+	if (!_cancelled && {_gap > 0} && {_missionDone <= _missionMax}) then {
+		["CAMPAIGN", "MCC_fnc_campaignInit", "waiting %1 minute(s) before the next mission", [_gap]] call MCC_fnc_log;
+		sleep (_gap * 60);
+		["CAMPAIGN", "MCC_fnc_campaignInit", "wait over - next mission starting", []] call MCC_fnc_log;
+	};
+
 	sleep 5;
 };
 

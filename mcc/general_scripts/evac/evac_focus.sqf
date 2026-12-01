@@ -32,7 +32,7 @@ if ((lbCurSel MCC_EVAC_SELECTED) >= 0 && {(lbCurSel MCC_EVAC_SELECTED) < count _
 	//Case we choose aircrft
 	if (_type iskindof "helicopter") then
 	{
-		_insetionArray = ["Free Landing (engine on)","Free Landing (engine off)","Hover","Helocasting(Water)","Smoke Signal","Fast-Rope","Precise Landing","Paradrop","Water landing (engine on)","Water landing (engine off)","RTB"];
+		_insetionArray = ["Free Landing (engine on)","Free Landing (engine off)","Infil","Exfil","Hover","Helocasting(Water)","Smoke Signal","Fast-Rope","Precise Landing","Paradrop","Water landing (engine on)","Water landing (engine off)","RTB"];
 		ctrlShow [MCC_EVAC_FLIGHTHIGHT,true];
 	};
 
@@ -50,5 +50,6 @@ if ((lbCurSel MCC_EVAC_SELECTED) >= 0 && {(lbCurSel MCC_EVAC_SELECTED) < count _
 		_displayname = _x;
 		_index = _comboBox lbAdd _displayname;
 	} foreach _insetionArray;
+	[_comboBox] call MCCMK_fnc_evacInfilTips;
 	_comboBox lbSetCurSel 0;
 };

@@ -4,7 +4,9 @@
 // Params:
 // 	[wp1,wp2,wp3]: array, waypoint positions
 // 	flyInHight: number, if evac is a chopper flight hight, set to 5000 for land or sea vehicle
-//	insertion: number, for vehicles: 0 - engine on, 1 - engine off. For helicopters: 0 - engine on, 1 - engine off, 2 - hover, 3 - Helocasting, 4 - Smoke, 5 - Fast Rope
+//	insertion: number, for vehicles: 0 - engine on, 1 - engine off. For helicopters: 0 - engine on, 1 - engine off, 2 - hover, 3 - Helocasting, 4 - Smoke, 5 - Fast Rope,
+//		6 - Precise Landing, 7 - Paradrop, 8 - RTB, 9 - Rope extraction, 10 - Water landing (engine on), 11 - Water landing (engine off),
+//		12 - Infil, 13 - Exfil
 //	vehicle: object, the evac vehicle
 //==============================================================================================================================================================================
 private _endpos = [];
@@ -19,7 +21,7 @@ private _wp = [];
 private _wp2 = [];
 private _cargoUnits = [];
 
-params ["_route", "_height", "_landing", "_heli", ["_paraOpen", [0, 0], [[]]]];
+params ["_route", "_height", "_landing", "_heli", ["_paraOpen", [0, 0], [[]]], ["_sling", [], [[]]]];
 
 if (typeName _heli == typeName []) then {
 	 _heli = if (isMultiplayer) then {objectFromNetId (_heli select 0)} else {(_heli select 1)};
@@ -41,6 +43,8 @@ if (!local _heli) exitWith {["vehicle must be local"] call MCCMK_fnc_hint;};
 private _orderId = (_heli getVariable ["MCC_evacOrder", 0]) + 1;
 _heli setVariable ["MCC_evacOrder", _orderId];
 private _current = {(_heli getVariable ["MCC_evacOrder", 0]) == _orderId};
+_heli setVariable ["MCCMK_evacOrderN", _orderId, true];
+private _oldSmoke = if (_landing == 4 && {count _route > 0}) then {(_route select ((count _route) - 1)) nearObjects ["SmokeShell", 1500]} else {[]};
 {
 	private _grp = _x;
 	if (!isNull _grp) then {
@@ -49,6 +53,16 @@ private _current = {(_heli getVariable ["MCC_evacOrder", 0]) == _orderId};
 } forEach ([group driver _heli, group gunner _heli] arrayIntersect [group driver _heli, group gunner _heli]);
 _heli land "NONE";
 _heli engineOn true;
+private _gu = _heli getVariable ["MCCMK_evacGuardUnit", objNull];
+if (!isNull _gu) then {{_gu enableAI _x} forEach ["AUTOCOMBAT", "FSM", "TARGET", "AUTOTARGET"]; _heli setVariable ["MCCMK_evacGuardUnit", objNull]};
+_heli setVariable ["MCCMK_evacHolding", false, true];
+_heli setVariable ["MCCMK_evacTakeOff", false, true];
+if (_landing == 13 && {!isNull driver _heli}) then {
+	private _gd = driver _heli;
+	{_gd disableAI _x} forEach ["AUTOCOMBAT", "FSM", "TARGET", "AUTOTARGET"];
+	_heli setVariable ["MCCMK_evacGuardUnit", _gd];
+	[_heli] remoteExec ["MCCMK_fnc_evacTakeOffAction", 0, _heli];
+};
 private _oldPad = _heli getVariable ["MCC_evacPad", objNull];
 if (!isNull _oldPad) then {deleteVehicle _oldPad};
 _heli setVariable ["MCC_evacPad", objNull];
@@ -59,7 +73,7 @@ private _fnc_pad = {
 	_veh setVariable ["MCC_evacPad", _pad];
 };
 if (missionNamespace getVariable ["MCC_debug", false]) then {
-	["DEBUG", "MCC_fnc_evacMove", "order %1 for %2 (%3): insertion %4, route %5, passengers %6: %7", [
+	["INFO", "MCC_fnc_evacMove", "order %1 for %2 (%3): insertion %4, route %5, passengers %6: %7", [
 		_orderId, typeOf _heli, mapGridPosition _heli,
 		(["free landing (engine on)", "free landing (engine off)", "hover", "helocasting", "smoke signal", "fast rope", "precise landing", "paradrop"] param [_landing, str _landing]),
 		_route apply {mapGridPosition _x}, count _cargoUnits, _cargoUnits apply {name _x}
@@ -105,6 +119,7 @@ else
 	_pilot = driver _heli;
 	_heli setfuel 1;
 	_heli flyinHeight _height;
+	_heli setVariable ["MCCMK_evacLastH", _height, true];
 	if (((getPosATL _heli) select 2) < 5) then {
 		_heli flyInHeight (_height min 30);
 		[_heli, _height, _orderId, _route select ((count _route) - 1)] spawn {
@@ -121,6 +136,11 @@ else
 	_heli setVariable ["wp_complete", false];
 
 	_startPos = _heli getVariable"MCC_evacStartPos";
+
+	if (_landing in [0, 1, 4, 6, 10, 11, 12, 13] && {!isNull (getSlingLoad _heli)}) then {
+		[_heli, _route select ((count _route) - 1), _current, _orderId, _height] call MCCMK_fnc_evacSlingDown;
+	};
+	if !(call _current) exitWith {};
 
 	if (_landing == 7) exitWith {
 		private _lineA = +(_route select 0);
@@ -358,15 +378,21 @@ else
 	if (!isNull gunner _heli && {group gunner _heli != group driver _heli}) then {(group gunner _heli) setCurrentWaypoint [group gunner _heli, 1]};
 	//(MK) Fast-Rope and Rope extraction: Fast Rope Pos makes its OWN final approach (a waypoint 90 m past the
 	// point - MCCMK_fnc_heliRopePos), so it's handed over 400 m out, still flying in
+	if (_landing == 16 && {!isNull (getSlingLoad _heli)}) then {
+		_heli flyInHeight (_height max 40);
+		[_heli, _current, _orderId, _height] spawn MCCMK_fnc_evacSlingMoveWatch;
+	};
+	if (_landing in [14, 15]) exitWith {[_heli, _pos, _height, _landing, _current, _orderId, _sling, _route] call MCCMK_fnc_evacSling};
 	while {(!(_heli getVariable ["wp_complete", false]) || {_landing in [10, 11]}) && {call _current} && {alive _heli} && {alive driver _heli} && {!(_landing in [5, 9]) || {(_heli distance2D _pos) > 400}} && {!(_landing in [10, 11]) || {!(_heli getVariable ["MCCMK_wdReady", false])}}} do {sleep 1};
 	if !(call _current) exitWith {};	//replaced by a newer order
+	if (_landing == 16) exitWith {};
 
 	//(MK) doors and ramp: a landing (Free Landing, Smoke, Precise Landing) opens them as it touches down and shuts them as
 	// it takes off (MCCMK_fnc_heliDoorWatch)
 	// (Hover: no doors - it just hovers; they open only when something is done there, a fast rope, an extraction, a water
 	// landing's ramp)
 	// (Fast-Rope and Rope extraction: not here, 400 m out - the precise waypoint opens them 20 m from the point)
-	if (_landing in [0, 1, 4, 6]) then {[_heli, 300] spawn MCCMK_fnc_heliDoorWatch} else {if !(_landing in [2, 3, 5, 9, 10, 11]) then {[_heli, true] call MCCMK_fnc_heliDoorsAll}};	//(MK) Helocasting: the ramp only, once it's low (below)
+	if (_landing in [0, 1, 4, 6, 12, 13]) then {[_heli, 300] spawn MCCMK_fnc_heliDoorWatch} else {if !(_landing in [2, 3, 5, 9, 10, 11]) then {[_heli, true] call MCCMK_fnc_heliDoorsAll}};	//(MK) Helocasting: the ramp only, once it's low (below)
 
 	switch (_landing) do		//Which insertion do we want
 	{
@@ -377,18 +403,79 @@ else
 			private _ok = [_heli, [_pos select 0, _pos select 1, 0], _current, 10, _landing == 10] call MCCMK_fnc_heliWaterLand;
 			if (!_ok && {call _current}) then {_heli vehicleChat "Water landing not possible here"};
 		};
+		case 13:
+		{
+			private _tol = (missionNamespace getVariable ["MCCMK_evacLandDist", 50]) max 5;
+			private _tries = 0;
+			private _down = false;
+			private _gave = false;
+			[_heli, _pos] call _fnc_pad;
+			private _lm = ["GET IN", "GET OUT"] select (_landing == 12);
+			_heli land _lm;
+			["INFO", "MCC_fnc_evacMove", "order %1: %2 landing at %3, landing mode %4 | helicopter %5 m from the point, %6 m above ground, %7 km/h | passengers aboard %8", [_orderId, ["Exfil", "Infil"] select (_landing == 12), mapGridPosition _pos, _lm, round (_heli distance2D _pos), round ((getPosATL _heli) select 2), round (speed _heli), {alive _x && {vehicle _x == _heli}} count _cargoUnits]] call MCC_fnc_log;
+			private _tLand = time + ((missionNamespace getVariable ["MCCMK_evacLandTime", 120]) max 30);
+			while {!_down && {!_gave} && {call _current} && {alive _heli} && {alive driver _heli}} do {
+				sleep 1;
+				private _low = isTouchingGround _heli || {((getPosATL _heli) select 2) < 2};
+				private _dist = _heli distance2D _pos;
+				if (_low && {_dist <= _tol}) then {_down = true} else {
+					if ((_low && {_dist > _tol}) || {time > _tLand}) then {
+						_tries = _tries + 1;
+						_gave = _tries > 3;
+						if (missionNamespace getVariable ["MCC_debug", false]) then {["INFO", "MCC_fnc_evacMove", "order %1: %2 at %3, %4 m from the point - landing order %5", [_orderId, ["not down in time", "touched down"] select _low, mapGridPosition _heli, round _dist, ["repeated (" + str _tries + " of 3)", "given up"] select _gave]] call MCC_fnc_log};
+						if (!_gave) then {
+							_heli land "NONE";
+							(driver _heli) doMove _pos;
+							private _tBack = time + ((missionNamespace getVariable ["MCCMK_evacReturnTime", 90]) max 30);
+							waitUntil {sleep 1; !(call _current) || {!alive _heli} || {!alive driver _heli} || {(_heli distance2D _pos) <= _tol} || {time > _tBack}};
+							if (call _current) then {
+								_heli land _lm;
+								[_heli, 300] spawn MCCMK_fnc_heliDoorWatch;
+								_tLand = time + ((missionNamespace getVariable ["MCCMK_evacLandTime", 120]) max 30);
+							};
+						};
+					};
+				};
+			};
+			if (_gave && {call _current} && {alive _heli} && {alive driver _heli}) then {
+				_heli land "NONE";
+				_heli vehicleChat "No landing zone here";
+				[_heli, [_pos select 0, _pos select 1, 0], (missionNamespace getVariable ["MCCMK_evacHover", 20]) max 5, _current] call MCCMK_fnc_heliHoverAtMove;
+			};
+			if (_down && {call _current} && {alive _heli} && {alive driver _heli}) then {
+				_heli setVariable ["MCCMK_evacHolding", true, true];
+				_heli vehicleChat (["Landed - leaving once all passengers are out", "Holding - use Take off when everyone is aboard"] select (_landing == 13));
+				if (missionNamespace getVariable ["MCC_debug", false]) then {["INFO", "MCC_fnc_evacMove", "order %1: down at %2, %3 m from the point - held | %4 m above ground, touching the ground %5, %6 km/h, landing mode %7, %8 still aboard", [_orderId, mapGridPosition _heli, round (_heli distance2D _pos), ((getPosATL _heli) select 2) toFixed 1, isTouchingGround _heli, round (speed _heli), _lm, {alive _x && {vehicle _x == _heli}} count _cargoUnits]] call MCC_fnc_log};
+				waitUntil {sleep 1; !(call _current) || {!alive _heli} || {!alive driver _heli} || {_heli getVariable ["MCCMK_evacTakeOff", false]} || {_landing == 12 && {(_cargoUnits findIf {alive _x && {vehicle _x == _heli}}) < 0}}};
+				if (call _current) then {
+					_heli setVariable ["MCCMK_evacHolding", false, true];
+					_heli setVariable ["MCCMK_evacTakeOff", false, true];
+					private _gr = _heli getVariable ["MCCMK_evacGuardUnit", objNull];
+					if (!isNull _gr) then {{_gr enableAI _x} forEach ["AUTOCOMBAT", "FSM", "TARGET", "AUTOTARGET"]; _heli setVariable ["MCCMK_evacGuardUnit", objNull]};
+					if (alive _heli && {alive driver _heli} && {!isNil "_startPos"}) then {
+						_heli vehicleChat "Taking off - returning to base";
+						if (missionNamespace getVariable ["MCC_debug", false]) then {["INFO", "MCC_fnc_evacMove", "order %1: released - returning to its start at %2", [_orderId, mapGridPosition _startPos]] call MCC_fnc_log};
+						[[_startPos], _height, 1, [netid _heli,_heli]] remoteExec ["MCC_fnc_evacMove", _heli, false];
+					};
+				};
+			};
+		};
+		case 12;
 		case 0:			//Free Landing engine on
 		{
 			[_heli, _pos] call _fnc_pad;
-			_heli land "GET IN";
-			if (missionNamespace getVariable ["MCC_debug", false]) then {["DEBUG", "MCC_fnc_evacMove", "order %1: landing (engine on) at %2", [_orderId, mapGridPosition _pos]] call MCC_fnc_log};
+			_heli land (["GET IN", "GET OUT"] select (count _cargoUnits > 0));
+			[_heli, _orderId, "landing order given"] call MCCMK_fnc_evacCrewLog;
+			if (missionNamespace getVariable ["MCC_debug", false]) then {[_heli, _pos, _orderId] spawn MCCMK_fnc_evacLandLog};
+			if (missionNamespace getVariable ["MCC_debug", false]) then {
+				["INFO", "MCC_fnc_evacMove", "order %1: %4 at %2, landing mode %3", [_orderId, mapGridPosition _pos, ["GET IN", "GET OUT"] select (count _cargoUnits > 0), ["landing (engine on)", "Infil landing"] select (_landing == 12)]] call MCC_fnc_log;
+			};
 		};
 
 		case 1:			//Free Landing engine off
 		{
 			[_heli, _pos] call _fnc_pad;
 			_heli land "LAND";
-			if (missionNamespace getVariable ["MCC_debug", false]) then {["DEBUG", "MCC_fnc_evacMove", "order %1: landing (engine off) at %2", [_orderId, mapGridPosition _pos]] call MCC_fnc_log};
 		};
 
 		case 2:			//Hover
@@ -433,19 +520,79 @@ else
 			_nearSmokes = [];
 			while {(count _nearSmokes < 1)} do
 			{
-				_nearSmokes = (getPos _heli) nearObjects ["SmokeShell", 300];
+				_nearSmokes = ((getPos _heli) nearObjects ["SmokeShell", 300]) select {
+					private _s = _x;
+					!(_s in _oldSmoke) && {
+						private _sp = getShotParents _s;
+						private _t = _sp param [1, objNull];
+						if (isNull _t) then {_t = _sp param [0, objNull]};
+						if (isNull _t) then {
+							private _men = (_s nearEntities ["CAManBase", 60]) select {alive _x};
+							_men = [_men, [], {_x distance _s}, "ASCEND"] call BIS_fnc_sortBy;
+							_t = _men param [0, objNull];
+						};
+						!isNull _t && {[side group _heli, side group _t] call BIS_fnc_sideIsFriendly}
+					}
+				};
 				sleep 1;
 				if (!(alive _pilot) || (damage _heli >= 0.5) || !(call _current)) exitWith {};
 			};
 
 			if (count _nearSmokes == 0) exitWith {};
-			_endpos = getPosASL (_nearSmokes select 0);
-			_endpos = _endpos vectorAdd [0,0,_height];
-			[_heli,_endpos, _current] call MCC_fnc_heliPreciseLanding;	//(MK) (stops for a newer order)
+			_heli globalChat "Smoke signal spotted";
+			private _smPos = getPosATL (_nearSmokes select 0);
+			_smPos = [_smPos select 0, _smPos select 1, 0];
+			if (missionNamespace getVariable ["MCC_debug", false]) then {["INFO", "MCC_fnc_evacMove", "order %1: smoke seen at %2, %3 m away", [_orderId, mapGridPosition _smPos, round (_heli distance2D _smPos)]] call MCC_fnc_log};
+			private _hovS = (missionNamespace getVariable ["MCCMK_evacHover", 20]) max 5;
+			[_heli, _smPos] call _fnc_pad;
+			private _padS = _heli getVariable ["MCC_evacPad", objNull];
+			private _thS = objNull;
+			if (!isNull (_nearSmokes select 0)) then {
+				private _spS = getShotParents (_nearSmokes select 0);
+				_thS = _spS param [1, objNull];
+				if (isNull _thS) then {_thS = _spS param [0, objNull]};
+			};
+			if (isNull _thS) then {
+				private _menS = (_smPos nearEntities ["CAManBase", 60]) select {alive _x && {[side group _heli, side group _x] call BIS_fnc_sideIsFriendly}};
+				_menS = [_menS, [], {_x distance2D _smPos}, "ASCEND"] call BIS_fnc_sortBy;
+				_thS = _menS param [0, objNull];
+			};
+			private _asS = [];
+			if (!isNull _thS) then {
+				_asS = (units group _thS) select {alive _x && {(vehicle _x) isEqualTo _x}};
+				{if (local _x) then {_x assignAsCargo _heli} else {[_x, _heli] remoteExec ["assignAsCargo", _x]}} forEach _asS;
+			};
+			if (missionNamespace getVariable ["MCC_debug", false]) then {["INFO", "MCC_fnc_evacMove", "order %1: smoke landing - smoke thrown by %2 (%3) - %4 assigned to the helicopter: %5", [_orderId, if (isNull _thS) then {"nobody found"} else {name _thS}, if (isNull _thS) then {"-"} else {str (group _thS)}, count _asS, _asS apply {name _x}]] call MCC_fnc_log};
+			private _lmS = ["GET IN", "GET OUT"] select (count _cargoUnits > 0);
+			private _okS = if (isNull _padS) then {false} else {_heli landAt [_padS, _lmS]};
+			["INFO", "MCC_fnc_evacMove", "order %1: smoke landing - landing mode %2 (passengers aboard at the order %3), land order accepted %4", [_orderId, _lmS, count _cargoUnits, _okS]] call MCC_fnc_log;
+			if (!_okS) then {
+				[_heli, _smPos, _hovS, _current] call MCCMK_fnc_heliHoverAtMove;
+				if (call _current) then {
+					_okS = if (isNull _padS) then {false} else {_heli landAt [_padS, _lmS]};
+					if (_okS) then {
+						[_heli] remoteExec ["MCCMK_fnc_heliHold", _heli];
+					} else {
+						while {_hovS > 2 && {call _current} && {alive _heli}} do {
+							_hovS = (_hovS - 1) max 2;
+							_heli setVariable ["MCCMK_holdSpot", [(_heli getVariable ["MCCMK_holdSpot", [objNull, 0]]) select 0, _hovS], true];
+							sleep 0.5;
+						};
+						private _tR = time + 10;
+						waitUntil {sleep 0.25; ((getPos _heli) select 2) < 3 || {time > _tR} || {!alive _heli} || {!(call _current)}};
+						[_heli] remoteExec ["MCCMK_fnc_heliHold", _heli];
+						if (call _current) then {
+							_heli setVelocity [0,0,0];
+							sleep 0.1;
+							_heli flyInHeight 1;
+						};
+					};
+				};
+			};
 			if !(call _current) exitWith {};
-
-			_heli setVelocity [0,0,0];
-			_heli flyinHeight 2;
+			private _tS = time + ([20, 120] select _okS);
+			waitUntil {sleep 0.5; isTouchingGround _heli || {!_okS && {((getPosATL _heli) select 2) < 1}} || {time > _tS} || {!alive _heli} || {!(call _current)}};
+			private _dnS = isTouchingGround _heli || {!_okS && {((getPosATL _heli) select 2) < 1}};
 		};
 
 		case 5:			//Fast-rope
@@ -635,24 +782,47 @@ else
 	if (!(_heli getVariable ["MCCMK_doorWatch", false]) && {!(_landing in [3, 10, 11])}) then {[_heli, false] call MCCMK_fnc_heliDoorsAll};	//(MK) a water landing keeps its ramp open; Helocasting until its next order
 
 	//Do we have a return trip (only when it carried passengers when the order was given)
-	if (count _cargoUnits > 0 && {call _current}) then
+	if (count _cargoUnits > 0 && {call _current} && {_landing != 13}) then
 	{
 		private _crew = [];
 		private _empty = false;
 		//Wait until it is actually down before checking for passengers: the land command does not wait, and the time limit
 		//must not start while it is still descending.
-		if (_landing in [0, 1, 4, 6]) then {
+		if (_landing in [0, 1, 4, 6, 12]) then {
 			private _t = time + 120;
 			waitUntil {sleep 1; isTouchingGround _heli || {((getPosATL _heli) select 2) < 2} || {time > _t} || {!alive _heli} || {!alive driver _heli} || {!(call _current)}};
-			_heli vehicleChat "Landed - leaving once all passengers are out";
+			_heli vehicleChat (["Landed - leaving once all passengers are out", "Landed - engine off, staying here"] select (_landing == 1));
+			if (call _current) then {[_heli, _orderId, "down"] call MCCMK_fnc_evacCrewLog};
+			if (_landing in [0, 12] && {call _current} && {missionNamespace getVariable ["MCC_debug", false]}) then {
+				["INFO", "MCC_fnc_evacMove", "order %1: landing (engine on) with passengers - down at %2, %3 m above ground, touching the ground %4, %5 still aboard", [_orderId, mapGridPosition _heli, ((getPosATL _heli) select 2) toFixed 1, isTouchingGround _heli, {alive _x && {vehicle _x == _heli}} count _cargoUnits]] call MCC_fnc_log;
+			};
 			if (missionNamespace getVariable ["MCC_debug", false]) then {["DEBUG", "MCC_fnc_evacMove", "order %1: down at %2 (%3 m above ground)", [_orderId, mapGridPosition _heli, round ((getPosATL _heli) select 2)]] call MCC_fnc_log};
 		};
 		//Leave as soon as every passenger is out. No time limit: if nobody gets out it stays (until a new order).
+		private _holdN = 0;
+		private _liftLog = false;
 		waitUntil
 		{
 			sleep 1;
+			_holdN = _holdN + 1;
+			if (!_liftLog && {!isTouchingGround _heli} && {((getPosATL _heli) select 2) > 2} && {(_cargoUnits findIf {alive _x && {vehicle _x == _heli}}) >= 0}) then {
+				_liftLog = true;
+				[_heli, _orderId, "off the ground with passengers still aboard"] call MCCMK_fnc_evacCrewLog;
+			};
+			if ((_holdN mod 3) == 0) then {
+				["INFO", "MCC_fnc_evacMove", "order %1: waiting for passengers to get out - %2 m above ground, touching the ground %3, %4 km/h, %5 m from the point, %6 still aboard", [_orderId, ((getPosATL _heli) select 2) toFixed 1, isTouchingGround _heli, round (speed _heli), if ((count _pos) > 1) then {round (_heli distance2D _pos)} else {-1}, {alive _x && {vehicle _x == _heli}} count _cargoUnits]] call MCC_fnc_log;
+			};
 			_empty = (_cargoUnits findIf {alive _x && {vehicle _x == _heli}}) < 0;
 			_empty || (!alive _heli) || (!alive (driver _heli)) || !(call _current);
+		};
+		if (_empty && {_landing == 1} && {call _current} && {alive _heli}) then {
+			[_heli, _current, _orderId] spawn {
+				params ["_heli", "_current", "_orderId"];
+				sleep 10;
+				private _aboard = (fullCrew [_heli, "", false]) select {alive (_x select 0) && {(toLower (_x select 1)) == "cargo" || {_x select 4}}};
+				if ((call _current) && {alive _heli} && {_aboard isEqualTo []}) then {[_heli, false] call MCCMK_fnc_heliDoorsAll};
+				["INFO", "MCC_fnc_evacMove", "order %1: landed engine off, passengers out for 10 s - doors and ramp %2 | still this order %3, non-crew aboard %4", [_orderId, ["left as they are", "closed"] select ((call _current) && {alive _heli} && {_aboard isEqualTo []}), call _current, count _aboard]] call MCC_fnc_log;
+			};
 		};
 
 		if (_empty && (!isnil "_startPos") && {call _current} && {!(_landing in [1, 11])}) then

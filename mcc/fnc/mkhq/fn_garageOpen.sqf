@@ -53,6 +53,7 @@ private _ehOpen = [missionNamespace, "garageOpened", {
 	{private _b = _x; for "_t" from 0 to 29 do {private _cc = _d displayCtrl (_b + _t); if (!isNull _cc) then {_cc ctrlSetFade 1; _cc ctrlCommit 0}}} forEach [800, 860, 900, 910, 930, 960];
 	{if ((ctrlClassName _x) in ["ButtonRandom", "ButtonLoad", "ButtonImport"]) then {_x ctrlShow false}} forEach (allControls _d);
 }] call BIS_fnc_addScriptedEventHandler;
+MCCMK_garageOpen = true;
 ["Open", true] call BIS_fnc_garage;
 private _t = diag_tickTime + 8;
 waitUntil {uiSleep 0.1; !isNull (uiNamespace getVariable ["BIS_fnc_arsenal_display", displayNull]) || {diag_tickTime > _t}};
@@ -151,6 +152,7 @@ if (isNull (uiNamespace getVariable ["BIS_fnc_arsenal_display", displayNull])) t
 	if (!isNull _g && {_g != _c} && {!(_g isKindOf "CAManBase")}) then {{deleteVehicle _x} forEach (crew _g); deleteVehicle _g};
 };
 if (!isNull _c) then {deleteVehicle _c};
+[] spawn {uiSleep 1; MCCMK_garageOpen = false};
 setViewDistance (_vdOld select 0);
 setObjectViewDistance (_vdOld select 1);
 BIS_fnc_garage_center = nil;

@@ -1,3 +1,4 @@
+if !(call MCCMK_fnc_mccActive) exitWith {_this spawn {waitUntil {sleep 2; call MCCMK_fnc_mccActive}; _this call MCCMK_fnc_swimFaster}};
 /*
 	MCCMK_fnc_swimFaster - (every computer, postInit) faster swimming and diving.
 	Based on "Swim Faster" by Alkanet (Alkanet_smorgastarta) - Steam Workshop 1808723766, ADPL-SA - used with the author's

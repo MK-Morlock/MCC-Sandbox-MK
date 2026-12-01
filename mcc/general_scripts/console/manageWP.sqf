@@ -22,15 +22,19 @@ _wpType 	= lbValue [MCC_CONSOLEWPCOMBO, lbCurSel MCC_CONSOLEWPCOMBO];
 if (_wpType in [28, 29] && {_action in [0, 1]}) exitWith {
 	private _cd = findDisplay 2993;
 	[_cd displayCtrl MCC_CONSOLEWPCOMBO, "MCC_ccWpType", true] call MCC_fnc_consoleListMemory;
-	{ctrlShow [_x, false]} forEach [9207, 9208, 9209, 9210, 9219];
+	[_cd displayCtrl MCC_CONSOLEWPFORMATIONCOMBO, ["MCC_ccPodHeight", "MCC_ccWinchHeight"] select (_wpType == 29), true] call MCC_fnc_consoleListMemory;
+	private _podH = lbValue [MCC_CONSOLEWPFORMATIONCOMBO, lbCurSel MCC_CONSOLEWPFORMATIONCOMBO];
+	if (_podH <= 0) then {_podH = [150, 30] select (_wpType == 29)};
+	{ctrlShow [_x, false]} forEach [9207, 9208, 9209, 9210, 9219, 9232, 9233, 9234];
 	{ctrlShow [_x, false]} forEach [MCC_CONSOLEWPBCKGR, MCC_CONSOLEWPCOMBO, MCC_CONSOLEWPFORMATIONCOMBO, MCC_CONSOLEWPSPEEDCOMBO, MCC_CONSOLEWPBEHAVIORCOMBO, MCC_CONSOLEWPADD, MCC_CONSOLEWPREPLACE, MCC_CONSOLEWPCLEAR, MCC_CONSOLEWPCANCEL];
 	private _all = MCC_ConsoleGroupSelected select {!isNull _x};
 	private _grps = _all select {(MCC_ConsoleCanCommandAI || {isPlayer leader _x}) && {(((units _x) findIf {isPlayer _x}) < 0) || {_x == group player}}};
 	private _what = ["Pod drop", "Winch drop"] select (_wpType == 29);
 	if (count _grps == 0) exitWith {[format ["%1: select AI groups or your own squad", _what]] call MCCMK_fnc_hint};
 	if (count _grps < count _all) then {[format ["%1: other players' squads are not included", _what]] call MCCMK_fnc_hint};
-	[_grps, _wpType, _what] spawn {
-		params ["_grps", "_wpType", "_what"];
+	[_grps, _wpType, _what, _podH] spawn {
+		params ["_grps", "_wpType", "_what", "_podH"];
+		private _hts = [[_podH, 30], [150, _podH]] select (_wpType == 29);
 		private _pt = ["Bench (8)", "Cancel", "Transport (16)"] call MCC_fnc_choiceBar;
 		if (_pt == "") exitWith {};
 		private _type = ["covered", "bench"] select (_pt == "left");
@@ -68,12 +72,12 @@ if (_wpType in [28, 29] && {_action in [0, 1]}) exitWith {
 			};
 			if (!_ok) exitWith {};
 			private _dd = [format ["dd%1_%2", clientOwner, round (diag_tickTime * 1000)], clientOwner];	//(MK) the drop id: its green dot stays until the drop is complete
-			[group player, [_a, _b], [0, 1] select (_wpType == 29), _type, _lzW, "taru", "", [0, 120], _dd] remoteExec ["MCCMK_fnc_taruPickup", 2];
+			[group player, [_a, _b], [0, 1] select (_wpType == 29), _type, _lzW, "taru", "", [0, 120], _dd, [300] + _hts] remoteExec ["MCCMK_fnc_taruPickup", 2];
 			["INFO", "console", "%1 (%2) by Pickup ordered for %3 - LZ %4", [_what, _type, groupId (group player), ["automatic", "clicked"] select ((count _lzW) >= 2)]] call MCC_fnc_log;
 			["drop", _a, _b, 120, _dd select 0] call MCCMK_fnc_dropMarks;
 		};
 		private _dd = [format ["dd%1_%2", clientOwner, round (diag_tickTime * 1000)], clientOwner];	//(MK) the drop id: its green dot stays until the drop is complete
-		[[_a, _b], _grps, 1, 1, _spawn, _away, ["", "", missionNamespace getVariable ["MCCMK_pdHeight", 300], [0, 120], [0, 120], true, true], [[0, 1] select (_wpType == 29), _type], [], [], _dd] remoteExec ["MCC_fnc_realParadrop", 2, false];
+		[[_a, _b], _grps, 1, 1, _spawn, _away, ["", "", missionNamespace getVariable ["MCCMK_pdHeight", 300], [0, 120], [0, 120], true, true], [[0, 1] select (_wpType == 29), _type] + _hts, [], [], _dd] remoteExec ["MCC_fnc_realParadrop", 2, false];
 		["INFO", "console", "%1 (%2) ordered for %3 squad(s)", [_what, _type, count _grps]] call MCC_fnc_log;
 		if ((group player) in _grps) then {(findDisplay 2993) closeDisplay 2};
 		["drop", _a, _b, 40, _dd select 0] call MCCMK_fnc_dropMarks;
@@ -104,7 +108,7 @@ if (_wpType == 25 && {_action in [0, 1]}) exitWith {
 	profileNamespace setVariable ["MCC_ccHaloForm", _form];
 	private _lead = cbChecked (_cd displayCtrl 9210);
 	profileNamespace setVariable ["MCC_ccHaloLead", _lead];
-	{ctrlShow [_x, false]} forEach [9207, 9208, 9209, 9210, 9219];
+	{ctrlShow [_x, false]} forEach [9207, 9208, 9209, 9210, 9219, 9232, 9233, 9234];
 	private _cls = lbData [MCC_CONSOLEWPFORMATIONCOMBO, lbCurSel MCC_CONSOLEWPFORMATIONCOMBO];
 	{ctrlShow [_x, false]} forEach [MCC_CONSOLEWPBCKGR, MCC_CONSOLEWPCOMBO, MCC_CONSOLEWPFORMATIONCOMBO, MCC_CONSOLEWPSPEEDCOMBO, MCC_CONSOLEWPBEHAVIORCOMBO, MCC_CONSOLEWPADD, MCC_CONSOLEWPREPLACE, MCC_CONSOLEWPCLEAR, MCC_CONSOLEWPCANCEL];
 	private _all = MCC_ConsoleGroupSelected select {!isNull _x};
@@ -133,6 +137,9 @@ if (_wpType == 25 && {_action in [0, 1]}) exitWith {
 // your own squad: Flying, or Pickup (the helicopter lands at an LZ first - MCCMK_fnc_taruPickup "rope")
 //(MK) Rope extraction (31): a helicopter for each selected squad, hovering over it while they're winched up, then home
 if (_wpType == 31 && {_action in [0, 1]}) exitWith {
+	[(findDisplay 2993) displayCtrl MCC_CONSOLEWPCOMBO, "MCC_ccWpType", true] call MCC_fnc_consoleListMemory;
+	{ctrlShow [_x, false]} forEach [9207, 9208, 9209, 9210, 9219, 9232, 9233, 9234];
+	{ctrlShow [_x, false]} forEach [MCC_CONSOLEWPBCKGR, MCC_CONSOLEWPCOMBO, MCC_CONSOLEWPFORMATIONCOMBO, MCC_CONSOLEWPSPEEDCOMBO, MCC_CONSOLEWPBEHAVIORCOMBO, MCC_CONSOLEWPADD, MCC_CONSOLEWPREPLACE, MCC_CONSOLEWPCLEAR, MCC_CONSOLEWPCANCEL];
 	private _grps = (missionNamespace getVariable ["MCC_ConsoleGroupSelected", []]) select {!isNull _x && {((units _x) findIf {alive _x && {vehicle _x == _x}}) >= 0}};
 	if (_grps isEqualTo []) exitWith {["Rope extraction: the squad must be on foot"] call MCCMK_fnc_hint};
 	[_grps] remoteExec ["MCCMK_fnc_ropeExtract", 2];
@@ -142,7 +149,7 @@ if (_wpType == 31 && {_action in [0, 1]}) exitWith {
 if (_wpType == 30 && {_action in [0, 1]}) exitWith {
 	private _cd = findDisplay 2993;
 	[_cd displayCtrl MCC_CONSOLEWPCOMBO, "MCC_ccWpType", true] call MCC_fnc_consoleListMemory;
-	{ctrlShow [_x, false]} forEach [9207, 9208, 9209, 9210, 9219];
+	{ctrlShow [_x, false]} forEach [9207, 9208, 9209, 9210, 9219, 9232, 9233, 9234];
 	{ctrlShow [_x, false]} forEach [MCC_CONSOLEWPBCKGR, MCC_CONSOLEWPCOMBO, MCC_CONSOLEWPFORMATIONCOMBO, MCC_CONSOLEWPSPEEDCOMBO, MCC_CONSOLEWPBEHAVIORCOMBO, MCC_CONSOLEWPADD, MCC_CONSOLEWPREPLACE, MCC_CONSOLEWPCLEAR, MCC_CONSOLEWPCANCEL];
 	private _all = MCC_ConsoleGroupSelected select {!isNull _x};
 	private _grps = _all select {(MCC_ConsoleCanCommandAI || {isPlayer leader _x}) && {(((units _x) findIf {isPlayer _x}) < 0) || {_x == group player}}};
@@ -195,17 +202,18 @@ if (_wpType == 30 && {_action in [0, 1]}) exitWith {
 };
 if (_wpType == 26 && {_action in [0, 1]}) exitWith {
 	private _cd = findDisplay 2993;
-	{[_cd displayCtrl (_x select 0), _x select 1, true] call MCC_fnc_consoleListMemory} forEach [[MCC_CONSOLEWPCOMBO, "MCC_ccWpType"], [MCC_CONSOLEWPFORMATIONCOMBO, "MCC_ccParaAircraft"], [MCC_CONSOLEWPSPEEDCOMBO, "MCC_ccParaAIHeight"], [MCC_CONSOLEWPBEHAVIORCOMBO, "MCC_ccParaChute"]];
-	private _ho = [[0, 1] select ((lbCurSel MCC_CONSOLEWPBEHAVIORCOMBO) == 1), (lbValue [MCC_CONSOLEWPSPEEDCOMBO, lbCurSel MCC_CONSOLEWPSPEEDCOMBO]) max 75];
-	{ctrlShow [_x, false]} forEach [9207, 9208, 9209, 9210, 9219];
+	{[_cd displayCtrl (_x select 0), _x select 1, true] call MCC_fnc_consoleListMemory} forEach [[MCC_CONSOLEWPCOMBO, "MCC_ccWpType"], [MCC_CONSOLEWPFORMATIONCOMBO, "MCC_ccParaAircraft"], [MCC_CONSOLEWPSPEEDCOMBO, "MCC_ccParaHeight"], [MCC_CONSOLEWPBEHAVIORCOMBO, "MCC_ccParaAIHeight"], [9232, "MCC_ccParaChute"]];
+	private _ho = [[0, 1] select ((lbCurSel 9232) == 1), (lbValue [MCC_CONSOLEWPBEHAVIORCOMBO, lbCurSel MCC_CONSOLEWPBEHAVIORCOMBO]) max 75];
+	private _paraH = (lbValue [MCC_CONSOLEWPSPEEDCOMBO, lbCurSel MCC_CONSOLEWPSPEEDCOMBO]) max 50;
+	{ctrlShow [_x, false]} forEach [9207, 9208, 9209, 9210, 9219, 9232, 9233, 9234];
 	private _cls = lbData [MCC_CONSOLEWPFORMATIONCOMBO, lbCurSel MCC_CONSOLEWPFORMATIONCOMBO];
 	{ctrlShow [_x, false]} forEach [MCC_CONSOLEWPBCKGR, MCC_CONSOLEWPCOMBO, MCC_CONSOLEWPFORMATIONCOMBO, MCC_CONSOLEWPSPEEDCOMBO, MCC_CONSOLEWPBEHAVIORCOMBO, MCC_CONSOLEWPADD, MCC_CONSOLEWPREPLACE, MCC_CONSOLEWPCLEAR, MCC_CONSOLEWPCANCEL];
 	private _all = MCC_ConsoleGroupSelected select {!isNull _x};
 	private _grps = _all select {(MCC_ConsoleCanCommandAI || {isPlayer leader _x}) && {(((units _x) findIf {isPlayer _x}) < 0) || {_x == group player}}};
 	if (count _grps == 0) exitWith {["Paradrop: select AI groups or your own squad"] call MCCMK_fnc_hint};
 	if (count _grps < count _all) then {["Paradrop: other players' squads are not included"] call MCCMK_fnc_hint};
-	[_grps, _cls, _ho] spawn {
-		params ["_grps", "_cls", "_ho"];
+	[_grps, _cls, _ho, _paraH] spawn {
+		params ["_grps", "_cls", "_ho", "_paraH"];
 		private _line = ["wait", controlNull, 0, 0, "para"] call MCC_fnc_evacParaLine;
 		if (count _line < 2) exitWith {["No drop line drawn"] call MCCMK_fnc_hint};
 		_line params ["_a", "_b"];
@@ -238,7 +246,7 @@ if (_wpType == 26 && {_action in [0, 1]}) exitWith {
 				};
 				if (_lzHow == "right" && {(count _lzW) < 2}) exitWith {_a = []; ["Pickup cancelled - no LZ clicked"] call MCCMK_fnc_hint};
 				private _dd = [format ["dd%1_%2", clientOwner, round (diag_tickTime * 1000)], clientOwner];	//(MK) the drop id
-				[group player, [_a, _b], 0, "", _lzW, "para", _cls, _ho, _dd] remoteExec ["MCCMK_fnc_taruPickup", 2];
+				[group player, [_a, _b], 0, "", _lzW, "para", _cls, _ho, _dd, [_paraH, 150, 30]] remoteExec ["MCCMK_fnc_taruPickup", 2];
 				["INFO", "console", "Paradrop by Pickup ordered for %1 (%2) - LZ %3", [groupId (group player), [_cls, "automatic aircraft"] select (_cls == ""), ["automatic", "clicked"] select ((count _lzW) >= 2)]] call MCC_fnc_log;
 				_a = [];
 				["para", _line select 0, _line select 1, 120, _dd select 0] call MCCMK_fnc_dropMarks;
@@ -246,7 +254,7 @@ if (_wpType == 26 && {_action in [0, 1]}) exitWith {
 		};
 		if (_a isEqualTo []) exitWith {};	// (cancelled, or ordered by Pickup)
 		private _dd = [format ["dd%1_%2", clientOwner, round (diag_tickTime * 1000)], clientOwner];	//(MK) the drop id
-		[[_a, _b], _grps, 1, 0, _spawn, _away, [_cls, "", missionNamespace getVariable ["MCCMK_pdHeight", 300], _ho, [0, 120], true, true], [], [], [], _dd] remoteExec ["MCC_fnc_realParadrop", 2, false];
+		[[_a, _b], _grps, 1, 0, _spawn, _away, [_cls, "", _paraH, _ho, [0, 120], true, true], [], [], [], _dd] remoteExec ["MCC_fnc_realParadrop", 2, false];
 		if ((group player) in _grps) then {(findDisplay 2993) closeDisplay 2};
 		["para", _a, _b, 40, _dd select 0] call MCCMK_fnc_dropMarks;
 	};
@@ -255,7 +263,7 @@ if (_wpType == 27 && {_action in [0, 1]}) exitWith {
 	private _cd = findDisplay 2993;
 	[_cd displayCtrl MCC_CONSOLEWPCOMBO, "MCC_ccWpType", true] call MCC_fnc_consoleListMemory;
 	{ctrlShow [_x, false]} forEach [MCC_CONSOLEWPBCKGR, MCC_CONSOLEWPCOMBO, MCC_CONSOLEWPFORMATIONCOMBO, MCC_CONSOLEWPSPEEDCOMBO, MCC_CONSOLEWPBEHAVIORCOMBO, MCC_CONSOLEWPADD, MCC_CONSOLEWPREPLACE, MCC_CONSOLEWPCLEAR, MCC_CONSOLEWPCANCEL];
-	{ctrlShow [_x, false]} forEach [9207, 9208, 9209, 9210, 9219];
+	{ctrlShow [_x, false]} forEach [9207, 9208, 9209, 9210, 9219, 9232, 9233, 9234];
 	private _grps = (MCC_ConsoleGroupSelected select {!isNull _x}) select {!isPlayer (leader _x) && {((units _x) findIf {(vehicle _x) isKindOf "Ship" && {!((vehicle _x) getVariable ["MCC_isLHD", false])}}) >= 0}};
 	if (count _grps == 0) exitWith {["Board ship: select AI groups that are in boats"] call MCCMK_fnc_hint};
 	if (((missionNamespace getVariable ["MCC_staticShips", []]) select {!isNull _x}) isEqualTo []) exitWith {["Board ship: there is no ship"] call MCCMK_fnc_hint};
@@ -279,7 +287,7 @@ if (_action != 3) then {
 //Call the server to handle WP
 private _mkFh = if (ctrlShown ((findDisplay 2993) displayCtrl 9219)) then {["readFly", [(findDisplay 2993) displayCtrl 9219]] call MCCMK_fnc_wpCombos} else {0};
 [_action,MCC_ConsoleWPpos,[_wpType,"NO CHANGE",_wpFormation,_wpSpeed,_wpBehavior,"true","",0,_mkFh],_groups,true] remoteExec ["MCC_fnc_manageWp", 2, false];
-if (_wpType == 0 && {_action in [0, 1]} && {profileNamespace getVariable ["MCCMK_wpChainOn", false]}) then {["start", [true, _groups, [0,"NO CHANGE",_wpFormation,_wpSpeed,_wpBehavior,"true","",0,_mkFh]]] call MCCMK_fnc_wpChain} else {["end"] call MCCMK_fnc_wpChain};
+if (_wpType == 0 && {_action in [0, 1]} && {profileNamespace getVariable ["MCCMK_ccWpChainOn", false]}) then {["start", [true, _groups select {!isPlayer (leader _x)}, [0,"NO CHANGE",_wpFormation,_wpSpeed,_wpBehavior,"true","",0,_mkFh]]] call MCCMK_fnc_wpChain} else {["end"] call MCCMK_fnc_wpChain};
 };
 
 ctrlShow [MCC_CONSOLEWPBCKGR,false];
@@ -291,7 +299,7 @@ ctrlShow [MCC_CONSOLEWPADD,false];
 ctrlShow [MCC_CONSOLEWPREPLACE,false];
 ctrlShow [MCC_CONSOLEWPCLEAR,false];
 ctrlShow [MCC_CONSOLEWPCANCEL,false];
-{ctrlShow [_x, false]} forEach [9207, 9208, 9209, 9210, 9219];
+{ctrlShow [_x, false]} forEach [9207, 9208, 9209, 9210, 9219, 9232, 9233, 9234];
 if (_action == 3) then {
 	(missionNamespace getVariable ["MCC_consoleWPHidden", []]) params [["_i", false], ["_f", false], ["_u", false]];
 	ctrlShow [9150, _i];

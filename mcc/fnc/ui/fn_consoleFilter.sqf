@@ -35,6 +35,11 @@ if (_mode == "toggle" && {_arg isEqualTo "orders"}) then {
 	MCCMK_showOrders = !(missionNamespace getVariable ["MCCMK_showOrders", true]);
 	_mode = "refresh";
 };
+if (_mode == "toggle" && {_arg isEqualTo "empty"}) then {
+	MCCMK_showEmpty = !(missionNamespace getVariable ["MCCMK_showEmpty", false]);
+	["toggled"] call MCCMK_fnc_emptyFilter;
+	_mode = "refresh";
+};
 if (_mode == "toggle" && {_arg isEqualTo "ieds"}) then {
 	MCCMK_showIEDs = !(missionNamespace getVariable ["MCCMK_showIEDs", true]);
 	{if ((markerType _x) == "mil_ambush") then {_x setMarkerAlphaLocal ([0, 1] select MCCMK_showIEDs)}} forEach allMapMarkers;
@@ -52,12 +57,14 @@ if (_mode == "toggle") then {
 	_st execVM (MCC_path + "mcc\general_scripts\groupGen\group_manage.sqf");
 };
 if (isNull _d) exitWith {};
+if (_mode == "init") then {["init"] call MCCMK_fnc_emptyFilter};
 private _allOn = ({_x in _st} count _allKeys) == count _allKeys;
 {
 	_x params ["_k", "_bg", "_lb", "_col"];
 	private _on = switch (true) do {
 		case (_k isEqualTo "all"): {_allOn};
 		case (_k isEqualTo "ieds"): {missionNamespace getVariable ["MCCMK_showIEDs", true]};
+		case (_k isEqualTo "empty"): {missionNamespace getVariable ["MCCMK_showEmpty", false]};
 		case (_k isEqualTo "orders"): {missionNamespace getVariable ["MCCMK_showOrders", true]};
 		default {_k in _st};
 	};
@@ -71,5 +78,6 @@ private _allOn = ({_x in _st} count _allKeys) == count _allKeys;
 	[resistance, 9205, 9215, [0.56, 0.75, 0.42, 1]],
 	[civilian, 9206, 9216, [0.66, 0.55, 0.82, 1]],
 	["orders", 9286, 9287, [0.47, 0.53, 0.88, 1]],
-	["ieds", 9283, 9284, [0.76, 0.30, 0.36, 1]]
+	["ieds", 9283, 9284, [0.76, 0.30, 0.36, 1]],
+	["empty", 9341, 9342, [0.85, 0.75, 0.35, 1]]
 ];

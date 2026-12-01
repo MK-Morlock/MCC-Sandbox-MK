@@ -145,6 +145,101 @@ class MCC_podCovered : Land_Pod_Heli_Transport_04_covered_F
 	displayName = "(MCC) Transport Pod";
 	extCameraPosition[] = {0, 3.2, -20};
 	author = "MCC Sandbox MK";
+	class UserActions
+	{
+		class OpenDoor_4
+		{
+			displayName = "Open door";
+			displayNameDefault = "Open door";
+			position = "Door_4_trigger";
+			priority = 11;
+			radius = 2;
+			onlyForPlayer = 1;
+			condition = "((this animationPhase 'Door_4_move_2') < 0.5) && ((this getVariable ['bis_disabled_Door_4',1]) != 1) && (alive this)";
+			statement = "this setVariable ['MCCMK_podDoorsManual', true, true]; ([this, 'Door_4_move_1', 'Door_4_move_2', 'Door_4_handle_rot'] call BIS_fnc_DoorOpen)";
+		};
+		class CloseDoor_4
+		{
+			displayName = "Close door";
+			displayNameDefault = "Close door";
+			position = "Door_4_trigger";
+			priority = 11;
+			radius = 2;
+			onlyForPlayer = 1;
+			condition = "((this animationPhase 'Door_4_move_2') >= 0.5) && ((this getVariable ['bis_disabled_Door_4',1]) != 1) && (alive this)";
+			statement = "this setVariable ['MCCMK_podDoorsManual', true, true]; ([this, 'Door_4_move_1', 'Door_4_move_2', 'Door_4_handle_rot'] call BIS_fnc_DoorClose)";
+		};
+		class OpenDoor_5
+		{
+			displayName = "Open door";
+			displayNameDefault = "Open door";
+			position = "Door_5_trigger";
+			priority = 11;
+			radius = 2;
+			onlyForPlayer = 1;
+			condition = "((this animationPhase 'Door_5_move_2') < 0.5) && ((this getVariable ['bis_disabled_Door_5',1]) != 1) && (alive this)";
+			statement = "this setVariable ['MCCMK_podDoorsManual', true, true]; ([this, 'Door_5_move_1', 'Door_5_move_2', 'Door_5_handle_rot'] call BIS_fnc_DoorOpen)";
+		};
+		class CloseDoor_5
+		{
+			displayName = "Close door";
+			displayNameDefault = "Close door";
+			position = "Door_5_trigger";
+			priority = 11;
+			radius = 2;
+			onlyForPlayer = 1;
+			condition = "((this animationPhase 'Door_5_move_2') >= 0.5) && ((this getVariable ['bis_disabled_Door_5',1]) != 1) && (alive this)";
+			statement = "this setVariable ['MCCMK_podDoorsManual', true, true]; ([this, 'Door_5_move_1', 'Door_5_move_2', 'Door_5_handle_rot'] call BIS_fnc_DoorClose)";
+		};
+		class OpenDoor_6
+		{
+			displayName = "Open door";
+			displayNameDefault = "Open door";
+			position = "Door_6_trigger";
+			priority = 11;
+			radius = 2;
+			onlyForPlayer = 1;
+			condition = "((this animationPhase 'Door_6_rot') < 0.5) && ((this getVariable ['bis_disabled_Door_6',1]) != 1) && (alive this)";
+			statement = "this setVariable ['MCCMK_podDoorsManual', true, true]; (this animate ['Door_6_rot', 1])";
+		};
+		class CloseDoor_6
+		{
+			displayName = "Close door";
+			displayNameDefault = "Close door";
+			position = "Door_6_trigger";
+			priority = 11;
+			radius = 2;
+			onlyForPlayer = 1;
+			condition = "((this animationPhase 'Door_6_rot') >= 0.5) && ((this getVariable ['bis_disabled_Door_6',1]) != 1) && (alive this)";
+			statement = "this setVariable ['MCCMK_podDoorsManual', true, true]; (this animate ['Door_6_rot', 0])";
+		};
+		class Ramp_Open
+		{
+			userActionID = 60;
+			displayName = "Open ramp";
+			textToolTip = "Open ramp";
+			position = "";
+			condition = "this doorPhase 'Door_6_source' < 0.5 AND Alive(this) && ({player == _x} count [this turretUnit [0], this turretUnit [1]] > 0)";
+			displayNameDefault = "<img image='\A3\Ui_f\data\IGUI\Cfg\Actions\open_door_ca.paa' size='2.5' />";
+			statement = "this setVariable ['MCCMK_podDoorsManual', true, true]; (this animateDoor ['Door_6_source', 1])";
+			priority = 11;
+			radius = 2;
+			onlyForPlayer = 1;
+		};
+		class Ramp_Close
+		{
+			userActionID = 61;
+			displayName = "Close ramp";
+			textToolTip = "Close ramp";
+			position = "";
+			condition = "this doorPhase 'Door_6_source' > 0.5 AND Alive(this) && ({player == _x} count [this turretUnit [0], this turretUnit [1]] > 0)";
+			displayNameDefault = "<img image='\A3\Ui_f\data\IGUI\Cfg\Actions\open_door_ca.paa' size='2.5' />";
+			statement = "this setVariable ['MCCMK_podDoorsManual', true, true]; (this animateDoor ['Door_6_source', 0])";
+			priority = 11;
+			radius = 2;
+			onlyForPlayer = 1;
+		};
+	};
 };
 class Land_Pod_Heli_Transport_04_covered_black_F;
 class MCC_podCovered_black : Land_Pod_Heli_Transport_04_covered_black_F
@@ -154,6 +249,101 @@ class MCC_podCovered_black : Land_Pod_Heli_Transport_04_covered_black_F
 	displayName = "(MCC) Transport Pod (Black)";
 	extCameraPosition[] = {0, 3.2, -20};
 	author = "MCC Sandbox MK";
+	class UserActions
+	{
+		class OpenDoor_4
+		{
+			displayName = "Open door";
+			displayNameDefault = "Open door";
+			position = "Door_4_trigger";
+			priority = 11;
+			radius = 2;
+			onlyForPlayer = 1;
+			condition = "((this animationPhase 'Door_4_move_2') < 0.5) && ((this getVariable ['bis_disabled_Door_4',1]) != 1) && (alive this)";
+			statement = "this setVariable ['MCCMK_podDoorsManual', true, true]; ([this, 'Door_4_move_1', 'Door_4_move_2', 'Door_4_handle_rot'] call BIS_fnc_DoorOpen)";
+		};
+		class CloseDoor_4
+		{
+			displayName = "Close door";
+			displayNameDefault = "Close door";
+			position = "Door_4_trigger";
+			priority = 11;
+			radius = 2;
+			onlyForPlayer = 1;
+			condition = "((this animationPhase 'Door_4_move_2') >= 0.5) && ((this getVariable ['bis_disabled_Door_4',1]) != 1) && (alive this)";
+			statement = "this setVariable ['MCCMK_podDoorsManual', true, true]; ([this, 'Door_4_move_1', 'Door_4_move_2', 'Door_4_handle_rot'] call BIS_fnc_DoorClose)";
+		};
+		class OpenDoor_5
+		{
+			displayName = "Open door";
+			displayNameDefault = "Open door";
+			position = "Door_5_trigger";
+			priority = 11;
+			radius = 2;
+			onlyForPlayer = 1;
+			condition = "((this animationPhase 'Door_5_move_2') < 0.5) && ((this getVariable ['bis_disabled_Door_5',1]) != 1) && (alive this)";
+			statement = "this setVariable ['MCCMK_podDoorsManual', true, true]; ([this, 'Door_5_move_1', 'Door_5_move_2', 'Door_5_handle_rot'] call BIS_fnc_DoorOpen)";
+		};
+		class CloseDoor_5
+		{
+			displayName = "Close door";
+			displayNameDefault = "Close door";
+			position = "Door_5_trigger";
+			priority = 11;
+			radius = 2;
+			onlyForPlayer = 1;
+			condition = "((this animationPhase 'Door_5_move_2') >= 0.5) && ((this getVariable ['bis_disabled_Door_5',1]) != 1) && (alive this)";
+			statement = "this setVariable ['MCCMK_podDoorsManual', true, true]; ([this, 'Door_5_move_1', 'Door_5_move_2', 'Door_5_handle_rot'] call BIS_fnc_DoorClose)";
+		};
+		class OpenDoor_6
+		{
+			displayName = "Open door";
+			displayNameDefault = "Open door";
+			position = "Door_6_trigger";
+			priority = 11;
+			radius = 2;
+			onlyForPlayer = 1;
+			condition = "((this animationPhase 'Door_6_rot') < 0.5) && ((this getVariable ['bis_disabled_Door_6',1]) != 1) && (alive this)";
+			statement = "this setVariable ['MCCMK_podDoorsManual', true, true]; (this animate ['Door_6_rot', 1])";
+		};
+		class CloseDoor_6
+		{
+			displayName = "Close door";
+			displayNameDefault = "Close door";
+			position = "Door_6_trigger";
+			priority = 11;
+			radius = 2;
+			onlyForPlayer = 1;
+			condition = "((this animationPhase 'Door_6_rot') >= 0.5) && ((this getVariable ['bis_disabled_Door_6',1]) != 1) && (alive this)";
+			statement = "this setVariable ['MCCMK_podDoorsManual', true, true]; (this animate ['Door_6_rot', 0])";
+		};
+		class Ramp_Open
+		{
+			userActionID = 60;
+			displayName = "Open ramp";
+			textToolTip = "Open ramp";
+			position = "";
+			condition = "this doorPhase 'Door_6_source' < 0.5 AND Alive(this) && ({player == _x} count [this turretUnit [0], this turretUnit [1]] > 0)";
+			displayNameDefault = "<img image='\A3\Ui_f\data\IGUI\Cfg\Actions\open_door_ca.paa' size='2.5' />";
+			statement = "this setVariable ['MCCMK_podDoorsManual', true, true]; (this animateDoor ['Door_6_source', 1])";
+			priority = 11;
+			radius = 2;
+			onlyForPlayer = 1;
+		};
+		class Ramp_Close
+		{
+			userActionID = 61;
+			displayName = "Close ramp";
+			textToolTip = "Close ramp";
+			position = "";
+			condition = "this doorPhase 'Door_6_source' > 0.5 AND Alive(this) && ({player == _x} count [this turretUnit [0], this turretUnit [1]] > 0)";
+			displayNameDefault = "<img image='\A3\Ui_f\data\IGUI\Cfg\Actions\open_door_ca.paa' size='2.5' />";
+			statement = "this setVariable ['MCCMK_podDoorsManual', true, true]; (this animateDoor ['Door_6_source', 0])";
+			priority = 11;
+			radius = 2;
+			onlyForPlayer = 1;
+		};
+	};
 };
 
 class Land_Pod_Heli_Transport_04_fuel_F;

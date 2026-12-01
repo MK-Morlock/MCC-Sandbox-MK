@@ -1,3 +1,4 @@
+if !(call MCCMK_fnc_mccActive) exitWith {_this spawn {waitUntil {sleep 2; call MCCMK_fnc_mccActive}; _this call MCCMK_fnc_hideBodyInit}};
 /*
 	MCCMK_fnc_hideBodyInit - "Hide body" on any dead body (players' too): the medic animation, then Arma's own hideBody -
 	the body sinks into the ground and is gone (the game decides what happens to the dropped weapons). Within 3 m, on
@@ -25,12 +26,9 @@ if (call MCCMK_fnc_aceMenus) then {
 };
 if !(call MCCMK_fnc_scrollMenus) exitWith {};	//(MK) "ACE menu only": no scroll action too
 
-private _add = {
-	player addAction ["Hide body", {[cursorObject] call MCCMK_fnc_hideBodyDo}, nil, 1.3, false, true, "", "[cursorObject, _this] call MCCMK_fnc_hideBodyOk"];
-};
-[_add] spawn {
-	params ["_add"];
-	waitUntil {sleep 1; !isNull player};
-	call _add;
-	player addEventHandler ["Respawn", _add];
-};
+["hideBody", {
+	params ["_u"];
+	[
+		_u addAction ["Hide body", {[cursorObject] call MCCMK_fnc_hideBodyDo}, nil, 1.3, false, true, "", "[cursorObject, _this] call MCCMK_fnc_hideBodyOk"]
+	]
+}] call MCCMK_fnc_unitActsRegister;
