@@ -1,0 +1,11 @@
+params [["_mode", "show", [""]]];
+disableSerialization;
+private _d = findDisplay 2993;
+if (isNull _d) exitWith {};
+if (_mode == "show") then {_d setVariable ["MCCMK_ccResOn", true]};
+if (_mode == "open") then {profileNamespace setVariable ["MCCMK_ccResOut", true]};
+if (_mode == "close") then {profileNamespace setVariable ["MCCMK_ccResOut", false]};
+private _on = _d getVariable ["MCCMK_ccResOn", false];
+private _out = profileNamespace getVariable ["MCCMK_ccResOut", false];
+(_d displayCtrl 80) ctrlShow (_on && {_out});
+(_d displayCtrl 94821) ctrlShow (_on && {!_out});
