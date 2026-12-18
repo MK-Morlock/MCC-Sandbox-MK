@@ -4,12 +4,14 @@
 	Where it comes from: the side's nearest ship within 6 km (a boat within 1 km, else a helicopter); otherwise
 	("Search and rescue without a ship": Out of sight) a helicopter out of sight about 4.5 km away, routed round the
 	mission areas (MCCMK_fnc_sarSpawnPos, MCCMK_fnc_safeRoute). The pickup: ropes ("Rescue pickup": Rope climb,
-	MCCMK_fnc_sarRope) or Instant (everyone placed aboard within 25 m). Home: back to the ship and aboard, or
-	(no ship) landed at the side's nearest HQ or F.O.B. (MCCMK_fnc_sarHome), then off the edge of the map. The time it
+	MCCMK_fnc_sarRope) or Instant (everyone placed aboard within 25 m). Home: (MK) a helicopter goes where the caller
+	chose on the map (MCCMK_fnc_sarPickLocal); otherwise back to the ship and aboard, or (no ship) landed at the side's
+	nearest HQ or F.O.B., else the nearest safe landing spot (MCCMK_fnc_sarDropSpot) - roped down where it can't land -
+	then off the edge of the map. The time it
 	may take follows the distance (twice the expected trip, at least 8 minutes); 3 minutes between rescues from a ship,
 	and from out of sight for the side.
 */
-params [["_u", objNull], ["_mode", "crew"], ["_boat", objNull], ["_noCD", false]];
+params [["_u", objNull], ["_mode", "crew"], ["_boat", objNull], ["_noCD", false], ["_drop0", []]];
 if (!isServer || {isNull _u}) exitWith {};
 private _side = side group _u;
 private _say = {params ["_m"]; [_m] remoteExec ["MCCMK_fnc_hint", _u]};
@@ -18,11 +20,15 @@ private _say = {params ["_m"]; [_m] remoteExec ["MCCMK_fnc_hint", _u]};
 private _tgt = vehicle _u;	// the unit in the water, or the crippled boat / aircraft he's aboard
 ([getPos _u, _side] call MCCMK_fnc_sarSource) params ["_ship", "_dist"];
 private _fromShip = !isNull _ship;
-if (!_fromShip && {(missionNamespace getVariable ["MCCMK_sarNoShip", 1]) == 0}) exitWith {["No ship can reach you."] call _say};
-private _cdObj = [missionNamespace, _ship] select _fromShip;
-private _cdKey = if (_fromShip) then {"MCCMK_sarCD"} else {format ["MCCMK_sarCD_%1", _side]};
-if (!_noCD && {(_cdObj getVariable [_cdKey, 0]) > serverTime}) exitWith {
-	[format ["The rescue craft is busy - try again in %1.", [((_cdObj getVariable [_cdKey, 0]) - serverTime) / 3600, "HH:MM:SS"] call BIS_fnc_timeToString]] call _say;
+if (!_fromShip && {(missionNamespace getVariable ["MCCMK_sarNoShip", 1]) == 0}) exitWith {_u setVariable ["MCCMK_sarActive", false, true]; ["No ship can reach you."] call _say};
+// (MK) the rescue craft the side has out, ship or not (counted until they have left the map): at most "Rescue craft at
+// once" - in place of the old 3-minute wait. A second helicopter for people a full one left behind isn't held back.
+private _liveKey = format ["MCCMK_sarLive_%1", _side];
+private _live = (missionNamespace getVariable [_liveKey, []]) select {!isNull _x && {alive _x}};
+missionNamespace setVariable [_liveKey, _live];
+if (!_noCD && {(count _live) >= (missionNamespace getVariable ["MCCMK_sarMax", 2])}) exitWith {
+	_u setVariable ["MCCMK_sarActive", false, true];	// (MK) so he can ask again
+	["All rescue craft are busy - try again shortly."] call _say;
 };
 private _t = if (_fromShip) then {_ship getVariable ["MCC_ShipType", 0]} else {0};
 private _useHeli = if (_fromShip) then {_dist > 1000 && {_t != 2}} else {true};
@@ -46,7 +52,7 @@ private _cls = if (_useHeli) then {
 	private _b = [_faction, "smallboat"] call MCCMK_fnc_factionAssets;
 	if (count _b > 0) then {selectRandom _b} else {if !(missionNamespace getVariable ["MCCMK_vanillaFallback", true]) then {""} else {["O_Boat_Transport_01_F", "B_Boat_Transport_01_F", "I_Boat_Transport_01_F"] select ([east, west, independent] find _side max 0)}}
 };
-if (_cls == "") exitWith {["No rescue craft available."] call _say};
+if (_cls == "") exitWith {_u setVariable ["MCCMK_sarActive", false, true]; ["No rescue craft available."] call _say};
 private _veh = objNull;
 private _route = [];
 if (_fromShip) then {
@@ -69,7 +75,7 @@ if (_fromShip) then {
 	_route = [_p, getPos _u] call MCCMK_fnc_safeRoute;
 	_dist = _p distance2D _u;
 };
-_cdObj setVariable [_cdKey, serverTime + 180, true];
+missionNamespace setVariable [_liveKey, (missionNamespace getVariable [_liveKey, []]) + [_veh]];
 private _crew = createVehicleCrew _veh;
 [_veh, _faction] call MCCMK_fnc_factionCrew;
 {[_x, "NoVoice"] remoteExec ["setSpeaker", 0, _x]} forEach (crew _veh);
@@ -88,6 +94,13 @@ private _what = ["boat", "helicopter"] select _useHeli;
 private _spd = [12, 45] select _useHeli;
 private _name = if (_fromShip) then {_ship getVariable ["MCC_LHDDisplayName", "Ship"]} else {"out of sight"};
 [format ["Rescue %1 on its way%2.", _what, if (_fromShip) then {format [" from %1", _name]} else {""}]] call _say;
+// (MK) the drop-off: a second helicopter (the first was full) goes where the first was told; otherwise the caller, if a
+// player, is shown the map with the suggested spot (nothing waits on his answer)
+if (_drop0 isEqualTo []) then {_u setVariable ["MCCMK_sarDrop", nil]} else {_u setVariable ["MCCMK_sarDrop", _drop0]};
+if (_useHeli && {_drop0 isEqualTo []} && {isPlayer _u}) then {
+	private _sug = if (_fromShip) then {[getPos _ship, "ship"]} else {[_side, getPos _u] call MCCMK_fnc_sarDropSpot};
+	[_sug select 0, _sug select 1] remoteExec ["MCCMK_fnc_sarPickLocal", _u];
+};
 private _id = format ["MCCMK_sar_%1", floor random 1e6];
 private _end = serverTime + (((2 * _dist / _spd) + 60) max 480);
 private _picked = [];
@@ -135,11 +148,16 @@ if (_done && {_useHeli}) then {
 	// (MK) only when this one is FULL - people who stayed behind by choice aren't sent another
 	if (_left isNotEqualTo [] && {([_veh] call MCCMK_seatsFree) < 1}) then {
 		["The helicopter is full - another one is coming for the rest."] call _say;
-		[_left select 0, "crew", objNull, true] spawn MCCMK_fnc_sarRun;
+		[_left select 0, "crew", objNull, true, _u getVariable ["MCCMK_sarDrop", []]] spawn MCCMK_fnc_sarRun;
 	};
 };
 if (_done) then {
 	sleep 2;
+	// (MK) the drop-off point the caller chose, if any (helicopters only) - it takes the place of the ship
+	private _drop = if (_useHeli) then {_u getVariable ["MCCMK_sarDrop", []]} else {[]};
+	// (MK) picked up: free to call a rescue again (shown only in the water or a crippled boat) - not only once this
+	// one has left the map
+	{_x setVariable ["MCCMK_sarActive", false, true]} forEach (_flagged + _picked);
 	if (_fromShip && {!_useHeli}) then {
 		// the ship's boat: back alongside, everyone placed on deck 
 		["Picked up - heading back to the ship."] call _say;
@@ -152,7 +170,7 @@ if (_done) then {
 		if (_aboard isNotEqualTo []) then {[_aboard, _ship] call MCCMK_fnc_shipBoardUnits};
 		[format ["Back aboard %1.", _name]] call _say;
 	};
-	if (_fromShip && {_useHeli}) then {
+	if (_fromShip && {_useHeli} && {_drop isEqualTo []}) then {
 		// (MK) THE SHIP'S HELICOPTER, the same routine as at a base: it LANDS on a free helipad of the ship, everyone gets out,
 		// and it flies off the map. A pad with something parked on it is not used. No free pad (or it will not land): a hover
 		// half a metre over a clear part of the deck, and everyone out there. Neither possible: everyone placed on deck.
@@ -277,11 +295,13 @@ if (_done) then {
 			[_veh] call MCCMK_fnc_heliLeave;
 		};
 	};
-	if (!_fromShip) then {
-		// home: landed at the nearest HQ or F.O.B. (or dry land), everyone out, then off the edge of the map
+	if (!_fromShip || {_drop isNotEqualTo []}) then {
+		// home: the chosen drop-off, else the nearest HQ or F.O.B., else the nearest safe landing spot - landed (roped down
+		// where it can't land), everyone out, then off the edge of the map
 		_veh flyInHeight 40;
-		private _lz = [_side, getPos _veh, false] call MCCMK_fnc_sarHome;
-		["Picked up - heading for the nearest base."] call _say;
+		([_side, getPos _veh, _drop] call MCCMK_fnc_sarDropSpot) params ["_lz", "_kind", "_canLand"];
+		[["Picked up - heading for the nearest base.", "Picked up - heading for your drop-off point.", "Picked up - heading for the nearest safe landing spot."] select (["base", "chosen", "land"] find _kind)] call _say;
+		if (missionNamespace getVariable ["MCC_debug", false]) then {diag_log format ["MCC MK rescue: %1 heading for the drop-off (%2) at grid %3, %4 m away - %5", typeOf _veh, _kind, mapGridPosition _lz, round (_veh distance2D _lz), ["no place to land, roping down", "landing"] select _canLand]};
 		private _pad = createVehicle ["Land_HelipadEmpty_F", _lz, [], 0, "CAN_COLLIDE"];
 		private _hr = [getPos _veh, _lz] call MCCMK_fnc_safeRoute;
 		// (MK) where home is, and a one-off line if the pilot comes to a stop on the way (it has been stopping over the sea):
@@ -321,30 +341,38 @@ if (_done) then {
 		};
 		{ropeDestroy _x} forEach ((_veh getVariable ["MCCMK_sarKeepRopes", []]) select {!isNull _x});
 		_veh setVariable ["MCCMK_sarKeepRopes", nil];
-		// (MK) a FULL landing: down, gear down, and it stays down (the pilot shuts the engine off while he waits). "GET
-		// OUT" is the game's drop-off landing: it lifts again as soon as some are out.
-		[_veh, 180] spawn MCCMK_fnc_heliDoorWatch;	//(MK) doors and ramp open as it touches down, shut as it takes off
-		_veh land "LAND";
-		private _tl = serverTime + 120;
-		waitUntil {sleep 1; !alive _veh || {isTouchingGround _veh} || {serverTime > _tl}};
-		//(MK) "back at base" only to the players who were aboard; the caller, if he wasn't, told how many of his squad it brought
-		{["Landed - you're back at base."] remoteExec ["MCCMK_fnc_hint", _x]} forEach ((crew _veh) select {isPlayer _x});
-		if !(_u in (crew _veh)) then {
-			private _mine = {(group _x) isEqualTo (group _u)} count (crew _veh);
-			[format ["The rescue helicopter has landed at base with %1 of your squad.", _mine]] call _say;
+		if (!_canLand) then {
+			// (MK) nowhere to land there: everyone aboard roped down at the point (as the Evac's Fast-Rope), and it leaves
+			private _men = (crew _veh) select {alive _x && {!((group _x) isEqualTo _crew)}};
+			{["No place to land there - you're being roped down."] remoteExec ["MCCMK_fnc_hint", _x]} forEach (_men select {isPlayer _x});
+			[_veh, _lz, _men, _lz getPos [1000, (getPos _veh) getDir _lz]] call MCCMK_fnc_fastRopeRun;
+			deleteVehicle _pad;
+		} else {
+			// (MK) a FULL landing: down, gear down, and it stays down (the pilot shuts the engine off while he waits). "GET
+			// OUT" is the game's drop-off landing: it lifts again as soon as some are out.
+			[_veh, 180] spawn MCCMK_fnc_heliDoorWatch;	//(MK) doors and ramp open as it touches down, shut as it takes off
+			_veh land "LAND";
+			private _tl = serverTime + 120;
+			waitUntil {sleep 1; !alive _veh || {isTouchingGround _veh} || {serverTime > _tl}};
+			//(MK) "back at base" only to the players who were aboard; the caller, if he wasn't, told how many of his squad it brought
+			{[["Landed - you're back at base.", "Landed at the drop-off point."] select (_kind != "base")] remoteExec ["MCCMK_fnc_hint", _x]} forEach ((crew _veh) select {isPlayer _x});
+			if !(_u in (crew _veh)) then {
+				private _mine = {(group _x) isEqualTo (group _u)} count (crew _veh);
+				[format ["The rescue helicopter has landed %1 with %2 of your squad.", ["at base", "at the drop-off point"] select (_kind != "base"), _mine]] call _say;
+			};
+			{
+				// (MK) and those whose leader isn't here to order them out
+				if (!isPlayer (leader group _x) || {((leader group _x) distance _veh) > 100}) then {unassignVehicle _x; [_x] orderGetIn false; doGetOut _x};
+			} forEach ((crew _veh) select {_x in _picked});
+			waitUntil {sleep 2; !alive _veh || {((crew _veh) findIf {alive _x && {_x in _picked}}) < 0}};
+			deleteVehicle _pad;
+			sleep 5;
+			// off the edge of the map, then gone
+			_veh land "NONE";
+			_veh engineOn true;
+			_veh flyInHeight 80;
+			[_veh] call MCCMK_fnc_heliLeave;	// (the nearest edge, round the mission areas)
 		};
-		{
-			// (MK) and those whose leader isn't here to order them out
-			if (!isPlayer (leader group _x) || {((leader group _x) distance _veh) > 100}) then {unassignVehicle _x; [_x] orderGetIn false; doGetOut _x};
-		} forEach ((crew _veh) select {_x in _picked});
-		waitUntil {sleep 2; !alive _veh || {((crew _veh) findIf {alive _x && {_x in _picked}}) < 0}};
-		deleteVehicle _pad;
-		sleep 5;
-		// off the edge of the map, then gone
-		_veh land "NONE";
-		_veh engineOn true;
-		_veh flyInHeight 80;
-		[_veh] call MCCMK_fnc_heliLeave;	// (the nearest edge, round the mission areas)
 	};
 } else {
 	[["The rescue was called off.", "Rescue cancelled."] select (_veh getVariable ["MCCMK_sarCancel", false])] call _say;

@@ -96,6 +96,7 @@ my_pv_handler =
 		_p_mcc_delayed				= if (count _this > 27) then {_this select 27} else {false};
 		private _p_mcc_cmd = if (count _this > 28) then {_this select 28} else {false};
 		private _p_mcc_lights = _this param [29, "", [""]];
+		private _MCCMK_gen = _this param [30, "", [""]];	//(MK) a generated mission's ID (MCC_fnc_MWSpawnInZone), for MCCMK_fnc_genTag
 		_p_mcc_marker_zone_type 	= "RECTANGLE";
 		_p_mcc_patrol_wps			= [];
 
@@ -512,6 +513,8 @@ my_pv_handler =
 
 
 						};
+
+					[_unitspawned] call MCCMK_fnc_genTag;	//(MK) a generated mission's group / vehicle marked as its own (nothing without its ID)
 
 					// Special zone stuff
 					if ( ( _p_mcc_zonetype == 2 ) && ( _p_mcc_spawntype != "" ) ) then

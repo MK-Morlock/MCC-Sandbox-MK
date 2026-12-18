@@ -1,7 +1,7 @@
 /*
     ANC_fnc_boardSquad  (client)
     "Board Boat: my squad": the leader's AI across into a boat in range - or into his own boat, from another one
-    alongside. The men in reach of a boat (the leader's own squad only): those in the leader's boat, in a boat within 50 m
+    alongside. The men in reach of a boat (the leader's own squad only): those in the leader's boat, in a boat within 10 m
     of it hull to hull, or on foot within 50 m of its hull. With several boats to choose from, a list of them first. Then "Everyone" or one man at
     a time (the list comes back until nobody is left). Seats in this order: commander, gunners, passengers - never the
     driver's seat. A man with no seat left stays where he is.
@@ -15,7 +15,7 @@ ANC_squadReach = {
     (units group player) select {
         private _v = objectParent _x;
         !isPlayer _x && {alive _x} && {!(_v isEqualTo _b)}
-        && {(!isNull _mine && {_v isEqualTo _mine}) || {!isNull _v && {_v isKindOf "Ship"} && {(([_v, _b] call ANC_fnc_hullGap) select 0) <= 50}} || {isNull _v && {([_x, _b] call ANC_fnc_hullDist) <= 50}}}
+        && {(!isNull _mine && {_v isEqualTo _mine}) || {!isNull _v && {_v isKindOf "Ship"} && {(([_v, _b] call ANC_fnc_hullGap) select 0) <= 10}} || {isNull _v && {([_x, _b] call ANC_fnc_hullDist) <= 50}}}
     }
 };
 if (isNull _b) exitWith {
@@ -41,7 +41,7 @@ if ((locked _b) >= 2) exitWith {["That boat is locked."] call ANC_fnc_notice};
 private _ai = [_b] call ANC_squadReach;
 if (count _ai == 0) exitWith {if (!_again) then {["None of your squad is in reach of that boat."] call ANC_fnc_notice}};
 ANC_squadBoat = _b;
-ANC_squadList = _ai select [0, 8];
+ANC_squadList = _ai;	// (MK) the whole squad in reach - the menu pages past 8 (it stopped at 8, and Everyone sent only those)
 ANC_squadGo = {
     params ["_b", "_men"];
     if (isNull _b || {!alive _b}) exitWith {};
@@ -80,4 +80,4 @@ ANC_squadGo = {
     if (isNull _u) exitWith {};
     [_b, [_u]] call ANC_squadGo;
     [{_this call ANC_fnc_boardSquad}, [_b, true], 1] call CBA_fnc_waitAndExecute;
-}, "Board - who goes across?"] call ANC_fnc_listMenu;
+}, "Board - who goes across?", 1] call ANC_fnc_listMenu;

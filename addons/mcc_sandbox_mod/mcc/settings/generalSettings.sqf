@@ -7,6 +7,82 @@
     true
 ] call CBA_Settings_fnc_init;
 
+[
+    "MCCMK_squadRearmMode",
+    "LIST",
+    ["Squad rearm and unstick", """Rearm"" on ammo boxes, Rearm - Default Loadout, Rearm -\nLast VA Loadout and Unstick AI in the 6 menu.\nAll missions: in every mission. Only in MCC missions: once\nMCC is in use (an MCC module, a console login or a side\ncommander). Off: never."],
+    "MCCMK General",
+    [[0, 1, 2], ["All missions", "Only in MCC missions", "Off"], 1],
+    true,
+    {if (time > 0 && {!isNil "MCCMK_fnc_squadRearmInit"}) then {[] spawn MCCMK_fnc_squadRearmInit}}
+] call CBA_Settings_fnc_init;
+
+[
+    "MCCMK_unitSwitchMode",
+    "LIST",
+    ["Switch to squad member", "The key (and 6 menu action) to take control of a selected\nAI squad member, and to switch back.\nAll missions: in every mission. Only in MCC missions: once\nMCC is in use (an MCC module, a console login or a side\ncommander). Off: never."],
+    "MCCMK General",
+    [[0, 1, 2], ["All missions", "Only in MCC missions", "Off"], 1],
+    true,
+    {if (time > 0 && {!isNil "MCCMK_fnc_unitSwitchInit"}) then {[] spawn MCCMK_fnc_unitSwitchInit}}
+] call CBA_Settings_fnc_init;
+
+[
+    "MCCMK_rappelMode",
+    "LIST",
+    ["Rappelling", "Rappel Self and Rappel AI Units: choose who goes\ndown.\nAll missions: in every mission. Only in MCC missions: once\nMCC is in use (an MCC module, a console login or a side\ncommander). Off: never."],
+    "MCCMK General",
+    [[0, 1, 2], ["All missions", "Only in MCC missions", "Off"], 0],
+    true
+] call CBA_Settings_fnc_init;
+
+[
+    "MCCMK_pickupRopeMode",
+    "LIST",
+    ["Pickup ropes", "Request pickup rope and Pickup rope: choose who goes up.\nAll missions: in every mission. Only in MCC missions: once\nMCC is in use (an MCC module, a console login or a side\ncommander). Off: never."],
+    "MCCMK General",
+    [[0, 1, 2], ["All missions", "Only in MCC missions", "Off"], 0],
+    true
+] call CBA_Settings_fnc_init;
+
+[
+    "MCCMK_rappelRopes",
+    "LIST",
+    ["Rappelling: number of ropes", "How many ropes a helicopter has for rappelling.\nIn this order: 1 the middle right, 2 both middle,\n3 and the back right, 4 both back, 5 and the front\nright, 6 both front. A helicopter with no room for one\nof them has fewer. Applies to the next man who rappels."],
+    "MCCMK General",
+    [[1, 2, 3, 4, 5, 6], ["1", "2", "3", "4", "5", "6"], 3],
+    true
+] call CBA_Settings_fnc_init;
+
+[
+    "MCCMK_pickupRopes",
+    "LIST",
+    ["Rope pickup: number of ropes", "How many ropes a helicopter lets down for a rope\npickup. In this order: 1 the middle right, 2 both\nmiddle, 3 and the back right, 4 both back, 5 and the\nfront right, 6 both front. A helicopter with no room\nfor one of them has fewer. Applies to the next pickup."],
+    "MCCMK General",
+    [[1, 2, 3, 4, 5, 6], ["1", "2", "3", "4", "5", "6"], 3],
+    true
+] call CBA_Settings_fnc_init;
+
+[
+    "MCCMK_hideBodyMode",
+    "LIST",
+    ["Hide body", """Hide body"" on dead bodies.\nAll missions: in every mission. Only in MCC missions: once\nMCC is in use (an MCC module, a console login or a side\ncommander). Off: never."],
+    "MCCMK General",
+    [[0, 1, 2], ["All missions", "Only in MCC missions", "Off"], 1],
+    true,
+    {if (time > 0 && {!isNil "MCCMK_fnc_hideBodyInit"}) then {[] spawn MCCMK_fnc_hideBodyInit}}
+] call CBA_Settings_fnc_init;
+
+[
+    "MCCMK_swimMode",
+    "LIST",
+    ["Faster swimming", "Faster swimming and diving (after ""Swim Faster"" by\nAlkanet, used with permission) - speeds under Swimming.\nOff: vanilla speeds.\nAll missions: in every mission. Only in MCC missions: once\nMCC is in use (an MCC module, a console login or a side\ncommander). Off: never."],
+    "MCCMK General",
+    [[0, 1, 2], ["All missions", "Only in MCC missions", "Off"], 1],
+    true,
+    {if (time > 0 && {!isNil "MCCMK_fnc_swimFaster"}) then {[] spawn MCCMK_fnc_swimFaster}}
+] call CBA_Settings_fnc_init;
+
 private _haloVals = ["", "MCC_ORIGINAL"];
 private _haloNames = ["Automatic (faction's own C-130, then CUP C-130, then others)", "MCC original (Blackfish for West, Xi'an for East,\nMohawk otherwise)"];
 private _haloList = [];
@@ -94,9 +170,36 @@ _haloList sort true;
 [
     "MCCMK_evacUsesFuel",
     "CHECKBOX",
-    ["Evac helicopter uses fuel", "On: the evac helicopter burns fuel like any other\nhelicopter, and the pilot reports 'Fuel low' at 25% and\n'Fuel critical' at 10%.\nOff: it is refuelled to full with every order, as in\nearlier versions."],
+    ["Evac vehicles use fuel", "On: evac aircraft, cars and tracked vehicles burn fuel like\nany other vehicle. Off: they are refuelled to full with every\norder. Boats have their own options below."],
     "MCCMK General",
     true,
+    true
+] call CBA_Settings_fnc_init;
+
+[
+    "MCCMK_evacRtbRefuel",
+    "CHECKBOX",
+    ["Evac vehicles refuel on RTB", "On: an evac aircraft, car or tracked vehicle that gets back\nto its start point on an RTB order is refuelled to full."],
+    "MCCMK General",
+    false,
+    true
+] call CBA_Settings_fnc_init;
+
+[
+    "MCCMK_evacBoatFuel",
+    "CHECKBOX",
+    ["Evac boats use fuel", "On: evac boats burn fuel like any other boat.\nOff: they are refuelled to full with every order."],
+    "MCCMK General",
+    true,
+    true
+] call CBA_Settings_fnc_init;
+
+[
+    "MCCMK_evacBoatRtbRefuel",
+    "CHECKBOX",
+    ["Evac boats refuel on RTB", "On: an evac boat that gets back to its start point on an RTB\norder is refuelled to full. Only matters while evac boats use fuel."],
+    "MCCMK General",
+    false,
     true
 ] call CBA_Settings_fnc_init;
 
@@ -112,7 +215,7 @@ _haloList sort true;
 [
     "MCCMK_evacMenu",
     "CHECKBOX",
-    ["Evac helicopter scroll menu", "On: aboard an evac helicopter, its orders are in the scroll\nmenu (or the ACE menu) - Infil, Exfil, Move, Land, the sling\nload orders, RTB, Hold and Wave Off."],
+    ["Evac vehicle scroll menu", "On: aboard an evac vehicle, its orders are in the scroll\nmenu (or the ACE menu) - Infil, Exfil, Move, Land, the sling\nload orders, RTB, Hold and Wave Off (a car or boat: Move and RTB)."],
     "MCCMK General",
     true,
     true
@@ -121,9 +224,18 @@ _haloList sort true;
 [
     "MCCMK_evacMenuWho",
     "LIST",
-    ["Evac helicopter menu - who can use it", "Squad leaders: the squad leaders aboard, and the side's\ncommander. If no squad leader is aboard, everyone aboard.\nEveryone aboard: any player in the helicopter."],
+    ["Evac vehicle menu - who can use it", "Who can use an evac vehicle's orders aboard it. The side's commander always can.\nSquad leaders carrying a Commander console: only squad\nleaders who have the console item.\nEveryone with a Commander console: any player who has it.\nEveryone: everyone aboard.\nIf nobody aboard may, everyone aboard can."],
     "MCCMK General",
-    [[0, 1], ["Squad leaders", "Everyone aboard"], 0],
+    [[0, 2, 3, 1], ["Squad leaders", "Squad leaders carrying a Commander console", "Everyone with a Commander console", "Everyone"], 0],
+    true
+] call CBA_Settings_fnc_init;
+
+[
+    "MCCMK_evacGroundWho",
+    "LIST",
+    ["Evac ground control - who can use it", "Who gets the orders of an evac vehicle with Ground control ticked:\nfrom out of the vehicle, from anywhere (scroll menu or ACE menu). The side's commander always can.\nSquad leaders carrying a Commander console: only squad\nleaders who have the console item.\nEveryone with a Commander console: any player who has it.\nEveryone: any player on the vehicle's side."],
+    "MCCMK General",
+    [[0, 2, 1, 3], ["Squad leaders", "Squad leaders carrying a Commander console", "Everyone with a Commander console", "Everyone"], 0],
     true
 ] call CBA_Settings_fnc_init;
 
@@ -349,6 +461,43 @@ _haloList sort true;
     }
 ] call CBA_Settings_fnc_init;
 
+//(MK) Campaign / RTS: how fast time passes, how often the weather changes and how often the enemy's attack builds up
+[
+    "MCCMK_campaignTimeSpeed",
+    "LIST",
+    ["Campaign time speed", "How fast time passes in a campaign, set when it starts.\nThe daily report and the food and bunk check come once per in-game day:\nslower time means they come less often.\nAt least 12x: 12x, or the Time Multiplier if that is faster."],
+    "MCCMK General",
+    [[0, 12, 8, 6, 4, 3, 2, 1], ["At least 12x - a day in 2 hours or less (as now)", "12x - a day and night in 2 real hours", "8x - 3 real hours", "6x - 4 real hours", "4x - 6 real hours", "3x - 8 real hours", "2x - 12 real hours", "Real time - 24 real hours"], 0],
+    true
+] call CBA_Settings_fnc_init;
+
+[
+    "MCCMK_rtsTimeSpeed",
+    "LIST",
+    ["RTS time speed", "How fast time passes with an RTS base outside a campaign, set when the\nfirst base is built. Unchanged: the time speed is left as it is."],
+    "MCCMK General",
+    [[0, 12, 8, 6, 4, 3, 2, 1], ["Unchanged (as now)", "12x - a day and night in 2 real hours", "8x - 3 real hours", "6x - 4 real hours", "4x - 6 real hours", "3x - 8 real hours", "2x - 12 real hours", "Real time - 24 real hours"], 0],
+    true
+] call CBA_Settings_fnc_init;
+
+[
+    "MCCMK_campaignWeatherHours",
+    "LIST",
+    ["Campaign / RTS weather change", "How often the weather gets a step better or worse in a campaign or with\nan RTS base, in in-game time (worse more often in the winter months)."],
+    "MCCMK General",
+    [[24, 12, 6, 3, 1], ["Once a day (as now)", "Every 12 hours", "Every 6 hours", "Every 3 hours", "Every hour"], 0],
+    true
+] call CBA_Settings_fnc_init;
+
+[
+    "MCCMK_campaignAttackPace",
+    "LIST",
+    ["Campaign base attacks", "How often the Infamous Level rises (the enemy attacks your base when it\nreaches 90% - about every 4 to 8 rises).\nWith the in-game day: once per in-game day, with the daily report.\nThe others are in real time, whatever the time speed. Off: no attacks."],
+    "MCCMK General",
+    [[0, 7200, 3600, 1800, 900, -1], ["With the in-game day (as now)", "Every 2 real hours", "Every hour", "Every 30 minutes", "Every 15 minutes", "Off"], 0],
+    true
+] call CBA_Settings_fnc_init;
+
 //Disable Curator Edit
 [
     "MCC_CuratorEditDisabled",
@@ -453,15 +602,6 @@ _haloList sort true;
 ] call CBA_Settings_fnc_init;
 
 //(MK) Swimming - after "Swim Faster" by Alkanet (MCCMK_fnc_swimFaster)
-[
-    "MCCMK_swimFaster",
-    "CHECKBOX",
-    ["Swim faster", "Faster swimming and diving (after 'Swim Faster' by Alkanet,\nused with permission): normal and Shift swimming alike,\ndiving with or without a weapon. Off: vanilla speeds."],
-    ["MCCMK General", "Swimming"],
-    true,
-    true
-] call CBA_Settings_fnc_init;
-
 [
     "MCCMK_swimSurface",
     "LIST",

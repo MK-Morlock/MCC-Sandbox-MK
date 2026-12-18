@@ -193,7 +193,7 @@ else		//Case we are spawning a unit
 	if (count MCC_groupGenCurrenGroupArray == 0) then
 	{
 		_groupArray = [];
-		switch (lbCurSel UNIT_TYPE) do		//Which unit do we want
+		switch ([] call MCCMK_fnc_spawnKind) do		//Which unit do we want (MK: the chosen class's kind)
 		{
 		   case 0:	//Infantry
 			{
@@ -271,7 +271,7 @@ if ((_type==0) && ((!(_gTypeName in ["Reinforcement","Garrison"]) && (lbCurSel M
 
 	mcc_spawnbehavior = (MCC_spawn_behaviors select ((lbCurSel MCC_GGUNIT_BEHAVIOR) max 0)) select 1;
 	MCC_behavior_index = (lbCurSel MCC_GGUNIT_BEHAVIOR) max 0;
-	[(if ((toLower mcc_spawnbehavior) in ["bis", "bisd", "bisp"]) then {"click map to spawn - Hold Ctrl for multiple times"} else {"click map to spawn - Hold Ctrl for multiple times" + toString [10] + "(Aggressive, Defensive and Fortify only apply to Spawn in zone: placed by click, the group behaves as None)"})] call MCCMK_fnc_hint;
+	[(if ((toLower mcc_spawnbehavior) in ["bis", "bisd", "bisp"]) then {"click map to spawn - Hold Ctrl for multiple times" + toString [10] + "Hold Alt and click map to place in 3D editor"} else {"click map to spawn - Hold Ctrl for multiple times" + toString [10] + "Hold Alt and click map to place in 3D editor" + toString [10] + "(Aggressive, Defensive and Fortify only apply to Spawn in zone: placed by click, the group behaves as None)"})] call MCCMK_fnc_hint;
 	missionNamespace setVariable ["MCCMK_spawnNoIcon", MCC_isEmpty || {(missionNamespace getVariable ["mcc_spawntype", ""]) isEqualTo "AMMO"}];
 	MCCMK_spawnCtrlUsed = false;
 	missionNameSpace setVariable ["MCC_spawnEnabled",true];

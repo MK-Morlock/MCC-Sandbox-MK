@@ -34,7 +34,24 @@ MCC_3D_menu = false;
 MCC_3D_keys = [];
 MCC_3D_moveEH = -1;
 MCC_3D_drag = false;
+MCC_3D_rmbEv = false;
+MCC_3D_dragStart = [];
+MCC_3D_lookTo = [];
+MCC_3D_turnSpd = profileNamespace getVariable ["MCCMK_3DTurnSpeed", 720];	//(MK) right-drag degrees per screen width ([ / ])
+if !(MCC_3D_turnSpd isEqualType 0) then {MCC_3D_turnSpd = 720};
+MCC_3D_ptrMode = false;
+MCC_3D_repeat = profileNamespace getVariable ["MCCMK_3DRepeat", false];	//(MK) R: keep the object after placing it (kept in the profile)
+if !(MCC_3D_repeat isEqualType true) then {MCC_3D_repeat = false};
+MCC_3D_freeze = profileNamespace getVariable ["MCCMK_3DFreeze", true];	//(MK) L: props placed without physics (kept in the profile)
+if !(MCC_3D_freeze isEqualType true) then {MCC_3D_freeze = true};
+MCC_3D_carry = [];	//(MK) G: the real objects picked up, their positions, what was held before (MCC_3D_grab)
+MCC_3D_carrySkip = [];
+MCC_3D_previewSrc = [];
 MCC_3D_nvg = [4, 3] select (sunOrMoon < 0.5);
+//(MK) while the editor is open nothing carried or placed can hurt your soldier or your squad's AI on this machine;
+// each one's own damage setting is put back when it closes (MCC_3D_cleanup)
+MCC_3D_safe = ((units group player) select {local _x && {alive _x}}) apply {[_x, isDamageAllowed _x]};
+{(_x select 0) allowDamage false} forEach MCC_3D_safe;
 
 MCC_3D_clearPreview = {
 	{deleteVehicle (_x select 0)} forEach MCC_3D_previewParts;
@@ -50,12 +67,24 @@ MCC_3D_newPart = {
 	if (isNull _o) exitWith {objNull};
 	_o enableSimulation false;
 	_o allowDamage false;
+	if !(isSimpleObject _o) then {_o disableCollisionWith player};	//(MK) the preview can't push or crush your soldier
+	//(MK) a vehicle shows the look it will be spawned with: the garage's "this spawn only" look if one is waiting, else the
+	// look saved for its class (paint and parts) - the server's order (MCCMK_fnc_garageApply)
+	if (!(isSimpleObject _o) && {_o isKindOf "AllVehicles"} && {!(_o isKindOf "CAManBase")}) then {
+		private _lk = (missionNamespace getVariable ["MCCMK_garageNextLocal", createHashMap]) getOrDefault [toLower _cls, []];
+		if (_lk isEqualTo []) then {
+			private _gs = profileNamespace getVariable ["MCCMK_garage", createHashMap];
+			if (_gs isEqualType createHashMap) then {_lk = _gs getOrDefault [toLower _cls, []]};
+		};
+		if (_lk isEqualType [] && {count _lk >= 2}) then {[_o, _lk select 0, _lk select 1] call BIS_fnc_initVehicle};
+	};
 	_o
 };
 
 MCC_3D_makePreview = {
 	params [["_cls", "", [""]], ["_type", "", [""]]];
 	[] call MCC_3D_clearPreview;
+	MCC_3D_previewSrc = [0, _cls, _type];	//(MK) what the preview was made from (kept with a pick-up, MCC_3D_grab)
 	MCC_3D_physics = false;
 	MCC_3D_previewName = "";
 	if (_cls == "") exitWith {[] call MCC_3D_panel};
@@ -100,6 +129,7 @@ MCC_3D_makePreview = {
 MCC_3D_makePreviewParts = {
 	params [["_data", [], [[]]], ["_name", "", [""]]];
 	[] call MCC_3D_clearPreview;
+	MCC_3D_previewSrc = [1, _data, _name];
 	MCC_3D_physics = false;
 	{
 		_x params [["_t", "", [""]], ["_rel", [0, 0, 0], [[]]], ["_azi", 0, [0]]];
@@ -190,7 +220,8 @@ MCC_3D_panel = {
 	private _t = "<t font='RobotoCondensedBold' size='1.15' color='#FFFFFF'>3D EDITOR</t><br/>";
 	_t = _t + format ["<t color='#A9BCCB'>Object: </t><t color='#FFFFFF'>%1</t><br/>", [MCC_3D_previewName, "none - press X"] select (MCC_3D_previewName == "")];
 	_t = _t + format ["<t color='#A9BCCB'>Rotation: </t>%1°    <t color='#A9BCCB'>Height: </t>%2 m<br/>", round MCC_3D_dir, (round (z3DHight * 10)) / 10];
-	_t = _t + format ["<t color='#A9BCCB'>Align to terrain: </t>%1<br/>", ["<t color='#FF7A68'>Off</t>", "<t color='#7FF0B4'>On</t>"] select MCC_align3D];
+	_t = _t + format ["<t color='#A9BCCB'>Align to terrain: </t>%1    <t color='#A9BCCB'>Repeat: </t>%2<br/>", ["<t color='#FF7A68'>Off</t>", "<t color='#7FF0B4'>On</t>"] select MCC_align3D, ["<t color='#FF7A68'>Off</t>", "<t color='#7FF0B4'>On</t>"] select MCC_3D_repeat];
+	_t = _t + format ["<t color='#A9BCCB'>Freeze (props): </t>%1<br/>", ["<t color='#FF7A68'>Off</t>", "<t color='#7FF0B4'>On</t>"] select MCC_3D_freeze];
 	_t = _t + format ["<t color='#A9BCCB'>Behaviour: </t>%1    <t color='#A9BCCB'>Commandable: </t>%2<br/>",
 		["Hold position", "None (Arma default)", "BIS Defence", "BIS Patrol"] param [(["hold", "bis", "bisd", "bisp"] find (missionNamespace getVariable ["MCC_3D_beh", "hold"])) max 0, "Hold position"],
 		["No", "Yes"] select (missionNamespace getVariable ["MCC_3D_cmd", false])];
@@ -198,10 +229,14 @@ MCC_3D_panel = {
 	if ([] call MCC_3D_cargoApplies) then {_t = _t + format ["<t color='#A9BCCB'>Cargo: </t>custom (%1 items)<br/>", [] call MCC_3D_cargoCount]};
 	_t = _t + "<br/>";
 	{_t = _t + (_x call _key)} forEach [
-		["X", "Menu - choose an object"], ["Space", "Place"], ["Left-click", "Place where you click (menu open)"], ["Right-click", "Release the object"],
+		["X", "Menu - choose an object"], ["F", "Free pointer on / off (camera stays still)"], ["Left-click", "Place (free pointer: where you click)"], ["Space", "Release the object (carried: put it back)"],
+		["R", "Repeat - keep the object after placing it"], ["L", "Freeze - props stay as placed (no physics)"],
 		["Ctrl+X", "Undo last"], ["Wheel", "Rotate (Shift: 15°)"], ["Ctrl+Wheel", "Height (Shift: 1 m)"],
-		["T", "Align to terrain"], ["Delete", "Delete the highlighted object"],
-		["Shift+Delete", "Delete a whole composition (press twice)"], ["Ctrl+Z", "Undo last delete"]
+		["T", "Align to terrain"], ["G", "Pick up (Shift: whole composition)"],
+		["Ctrl+G", "Copy"], ["Delete", "Delete the highlighted object"],
+		["Shift+Delete", "Delete a whole composition (press twice)"], ["Ctrl+Z", "Undo last delete"],
+		["W A S D / Q Z", "Move the camera (Shift: faster)"], ["Right-drag", "Look around (menu / free pointer)"],
+		["[ / ]", "Turn speed (menu / free pointer)"]
 	];
 	_t = _t + "<br/>";
 	{_t = _t + (_x call _key)} forEach [
@@ -216,7 +251,17 @@ MCC_3D_update = {
 	if (isNil "MCC_3D_CAM" || {isNil "MCC_dummyObject"} || {isNull MCC_dummyObject}) exitWith {};
 	if (MCC_3Dterminate || MCC_3DterminateNoMCC || !alive player) exitWith {[!MCC_3DterminateNoMCC] call MCC_3D_cleanup};
 	if (MCC_3D_menu && {isNull ([] call MCC_3D_menuDisp)}) then {[] call MCC_3D_menuClose};
-	if (MCC_3D_menu) then {[] call MCC_3D_mouseToWorld};
+	[] call MCC_3D_compassDraw;
+	//(MK) Alt-Tab: Arma saw Alt go down (Hold Alt: minimap) but never up, so the minimap stayed open over everything
+	if (!isGameFocused) then {
+		private _mm = findDisplay 8091;
+		if (!isNull _mm) then {_mm closeDisplay 2};
+	};
+	if (MCC_3D_menu) then {
+		//(MK) X menu: the yellow ball stays at the screen centre (as in MCC); free pointer (F): it follows the pointer
+		if ([] call MCC_3D_isPointer) then {[] call MCC_3D_mouseToWorld} else {[] call MCC_3D_centreToWorld};
+		call MCC_3D_rmbFrame;
+	};
 	private _p = getPosATL MCC_dummyObject;
 	private _c = [_p select 0, _p select 1, z3DHight];
 	if (MCC_3D_park select 2) then {
@@ -234,9 +279,11 @@ MCC_3D_update = {
 				MCC_3D_ghostQuads pushBack ([_bb, (_c select 0) + _rx, (_c select 1) + _ry, _a0 + _azi] call MCC_3D_quad);
 			};
 		} forEach MCC_3D_previewParts;
-		private _skip = MCC_3D_previewParts apply {_x select 0};
-		private _list = (nearestObjects [_c, ["LandVehicle", "Air", "Ship", "StaticWeapon", "ThingX", "ReammoBox_F"], MCC_3D_radius + 30]) select {
-			!(_x in _skip) && {(_x distance2D _c) < (MCC_3D_radius + ((boundingBoxReal _x) select 2))}
+		private _skip = (MCC_3D_previewParts apply {_x select 0}) + MCC_3D_carrySkip;	//(MK) + what is carried (G)
+		//(MK) living soldiers count too (a vehicle placed on a man kills him) - not animals
+		private _list = (nearestObjects [_c, ["LandVehicle", "Air", "Ship", "StaticWeapon", "ThingX", "ReammoBox_F", "Man"], MCC_3D_radius + 30]) select {
+			!(_x in _skip) && {alive _x || {!(_x isKindOf "Man")}} && {(_x distance2D _c) < (MCC_3D_radius + ((boundingBoxReal _x) select 2))}
+			&& {!(_x isKindOf "Animal")} && {!((toLower getText (configOf _x >> "simulation")) in ["animal", "butterfly", "seagull", "dragonfly", "fish", "snake", "insect", "fireflies", "thingeffect", "thingeffectlight", "thingeffectfeather"])}	//(MK) animals and wind debris (blown leaves, paper) never block (they can't be moved away)
 		};
 		{
 			private _obj = _x;
@@ -251,7 +298,7 @@ MCC_3D_update = {
 		if (isNull _hit) then {
 			if ((MCC_3D_msg select [0, 9]) == "Too close") then {MCC_3D_msg = ""};
 		} else {
-			private _n = getText (configOf _hit >> "displayName");
+			private _n = if (_hit isKindOf "Man") then {name _hit} else {getText (configOf _hit >> "displayName")};
 			if (_n == "") then {_n = typeOf _hit};
 			MCC_3D_msg = format ["Too close to %1 - move away to place", _n];
 		};
@@ -274,15 +321,16 @@ MCC_3D_update = {
 		};
 	} forEach MCC_3D_previewParts;
 	private _hov = objNull;
-	if (MCC_3D_menu && {[] call MCC_3D_overUI}) then {_hov = objNull} else {
+	private _ptr = MCC_3D_menu && {[] call MCC_3D_isPointer};	//(MK) the pointer picks only in free pointer mode; the X menu uses the centre
+	if (_ptr && {[] call MCC_3D_overUI}) then {_hov = objNull} else {
 		private _from = AGLToASL (positionCameraToWorld [0, 0, 0]);
-		private _to = if (MCC_3D_menu) then {_from vectorAdd ((screenToWorldDirection getMousePosition) vectorMultiply 1500)} else {AGLToASL (positionCameraToWorld [0, 0, 1500])};
+		private _to = if (_ptr) then {_from vectorAdd ((screenToWorldDirection getMousePosition) vectorMultiply 1500)} else {AGLToASL (positionCameraToWorld [0, 0, 1500])};
 		{
 			private _o = _x select 2;
 			if (!isNull (_x select 3)) then {_o = _x select 3};
 			if ([_o] call MCC_3D_deletable) exitWith {_hov = _o};
 		} forEach (lineIntersectsSurfaces [_from, _to, MCC_dummyObject, objNull, true, 8, "VIEW", "GEOM"]);
-		if (isNull _hov && {!MCC_3D_menu}) then {
+		if (isNull _hov && {!_ptr}) then {
 			private _near = (nearestObjects [_c, [], 2.5]) select {[_x] call MCC_3D_deletable};
 			if (count _near > 0) then {_hov = _near select 0};
 		};
@@ -292,9 +340,9 @@ MCC_3D_update = {
 		if (!isNull _hov) then {
 			private _n = getText (configOf _hov >> "displayName");
 			if (_n == "") then {_n = typeOf _hov};
-			MCC_3D_msg = format ["%1 - press Delete to remove it%2", _n, ["", " (Shift+Delete: whole composition)"] select (count ([_hov] call MCC_3D_groupOf) > 1)];
+			MCC_3D_msg = format ["%1 - Delete removes it, G picks it up%2", _n, ["", " (Shift: whole composition)"] select (count ([_hov] call MCC_3D_groupOf) > 1)];
 		} else {
-			if (((MCC_3D_msg find " - press Delete to remove it") > 0)) then {MCC_3D_msg = ""};
+			if (((MCC_3D_msg find " - Delete removes it, G picks it up") > 0)) then {MCC_3D_msg = ""};
 		};
 		[] call MCC_3D_panel;
 	};
@@ -302,11 +350,10 @@ MCC_3D_update = {
 	"MCC_3DeditorMarker" setMarkerDirLocal (getDir MCC_3D_CAM);
 };
 
-MCC_3D_onMouse = {
-	if (isNil "MCC_3D_CAM" || {isNil "MCC_dummyObject"} || {MCC_3D_menu}) exitWith {};
+//(MK) the compass ring round the yellow ball, redrawn every frame (MCC_3D_update) - it was redrawn only when the mouse
+// moved with the menu closed, so it lagged behind the camera (right-drag, W A S D) and the ball looked off its centre
+MCC_3D_compassDraw = {
 	disableSerialization;
-	MCC_3D_CAM camSetTarget MCC_dummyObject;
-	MCC_3D_CAM camCommit 0;
 	private _compass = uiNamespace getVariable ["MCC_compass", displayNull];
 	if (isNull _compass) exitWith {};
 	private _camPos = positionCameraToWorld [0, 0, 7];
@@ -319,6 +366,15 @@ MCC_3D_onMouse = {
 			_ctrl ctrlCommit 0;
 		};
 	};
+};
+
+MCC_3D_onMouse = {
+	if (isNil "MCC_3D_CAM" || {isNil "MCC_dummyObject"} || {MCC_3D_menu}) exitWith {};
+	disableSerialization;
+	MCC_3D_CAM camSetTarget MCC_dummyObject;
+	MCC_3D_CAM camCommit 0;
+	private _compass = uiNamespace getVariable ["MCC_compass", displayNull];
+	if (isNull _compass) exitWith {};
 	private _menu = uiNamespace getVariable ["MCC3D_Dialog", displayNull];
 	if (!isNull _menu) then {
 		private _s = ctrlMapScale (_menu displayCtrl 0);
@@ -335,10 +391,149 @@ MCC_3D_place = {
 	if (!isNull MCC_3D_blocked) exitWith {};
 	private _p = getPosATL MCC_dummyObject;
 	private _objectPos = [_p select 0, _p select 1, z3DHight];
+	if (count MCC_3D_carry > 0) exitWith {[] call MCC_3D_setDown};	//(MK) carrying (G): set the real objects down here
 	MCC3DValue = [_objectPos, MCC_3D_dir, MCC_align3D];
 	MCC3DgotValue = true;
 	if (MCC_3D_physics) then {MCC_3D_park = [_objectPos, time + 2, true]};
 	MCC_3D_msg = format ["Placed: %1", MCC_3D_previewName];
+	//(MK) Repeat off (R): one placement, then the hands are empty (the menu's Spawn button holds it again)
+	if (!MCC_3D_repeat) then {
+		[] call MCC_3D_clearPreview;
+		MCC_3D_previewName = "";
+		MCC_3D_physics = false;
+		MCC_3D_msg = MCC_3D_msg + " (R: keep placing copies)";
+	};
+	[] call MCC_3D_panel;
+};
+
+//(MK) G picks up the highlighted object (Shift+G: its whole composition): the real objects are hidden on this screen
+// and copies follow the ball (turn, raise, align as when placing); left-click sets them down there (MCC_3D_setDown),
+// Space or closing the editor puts them back. Afterwards the hands are empty (set down with Repeat on: a copy is held).
+MCC_3D_grab = {
+	params [["_shift", false]];
+	if (count MCC_3D_carry > 0) exitWith {};
+	if (isNull MCC_3D_hover) exitWith {MCC_3D_msg = "Point at an object to pick it up"; [] call MCC_3D_panel};
+	private _h = MCC_3D_hover;
+	if (_h isKindOf "Man" && {!((vehicle _h) isEqualTo _h)}) then {_h = vehicle _h};
+	private _objs = [[_h], [_h] call MCC_3D_groupOf] select _shift;
+	_objs = [_h] + ((_objs - [_h]) select {!isNull _x && {!isPlayer _x} && {(vehicle _x) isEqualTo _x}});
+	if ((_objs findIf {(crew _x) findIf {isPlayer _x} >= 0}) >= 0) exitWith {MCC_3D_msg = "A player is in it - it can't be picked up"; [] call MCC_3D_panel};
+	private _a = getDir _h;
+	private _p0 = getPosATL _h;
+	private _data = _objs apply {
+		private _p = getPosATL _x;
+		private _dx = (_p select 0) - (_p0 select 0);
+		private _dy = (_p select 1) - (_p0 select 1);
+		[typeOf _x, [((cos _a) * _dx) - ((sin _a) * _dy), ((sin _a) * _dx) + ((cos _a) * _dy), (_p select 2) - (_p0 select 2)], (getDir _x) - _a]
+	};
+	MCC_3D_carry = [_objs, _objs apply {[getPosASL _x, vectorDir _x, vectorUp _x]}, MCC_3D_previewSrc, MCC_3D_dir, z3DHight];
+	MCC_3D_carrySkip = [];
+	{MCC_3D_carrySkip append ([_x] + (crew _x))} forEach _objs;
+	{_x hideObject true} forEach MCC_3D_carrySkip;
+	private _n = getText (configOf _h >> "displayName");
+	if (_n == "") then {_n = typeOf _h};
+	MCC_3D_dir = _a;
+	z3DHight = _p0 select 2;
+	[_data, [_n, format ["%1 objects", count _objs]] select (count _objs > 1)] call MCC_3D_makePreviewParts;
+	if ((count MCC_3D_previewParts) != (count _objs)) exitWith {MCC_3D_msg = "Couldn't make copies of all of it to carry - left where it is"; [] call MCC_3D_carryEnd};	//(MK) a copy per object, or nothing moves
+	//(MK) each copy wears the paint the real object has
+	{
+		private _cp = (MCC_3D_previewParts select _forEachIndex) select 0;
+		if (!isSimpleObject _cp) then {{_cp setObjectTexture [_forEachIndex, _x]} forEach (getObjectTextures _x)};
+	} forEach _objs;
+	MCC_3D_physics = false;
+	MCC_3D_hover = objNull;
+	MCC_3D_msg = "Carrying - left-click sets it down, Space puts it back";
+	[] call MCC_3D_panel;
+};
+
+//(MK) the carried objects are moved where their copies stand (MCCMK_fnc_move3D on the machine that owns each one) and
+// the move is written into MCC's mission save (mcc_safe) for objects MCC spawned (MCC_lastSpawn), as Delete does
+MCC_3D_setDown = {
+	MCC_3D_carry params ["_objs"];
+	{
+		private _o = _x;
+		private _cp = (MCC_3D_previewParts param [_forEachIndex, []]) param [0, objNull];
+		if (!isNull _o && {!isNull _cp}) then {
+			private _rec = [getPosASL _cp, vectorDir _cp, vectorUp _cp];
+			([_o] + _rec) remoteExec ["MCCMK_fnc_move3D", _o];
+			if (!isNil "mcc_safe") then {
+				private _i = [_o] call MCC_3D_findEntry;
+				if (_i >= 0) then {
+					private _e = MCC_lastSpawn select _i;
+					private _ref = switch (true) do {
+						case !(_e isEqualType []): {format ["(MCC_lastSpawn select %1)", _i]};
+						case ((_e select 0) isEqualTo _o): {format ["((MCC_lastSpawn select %1) select 0)", _i]};
+						default {format ["(((MCC_lastSpawn select %1) select 1) select %2)", _i, (_e select 1) find _o]};
+					};
+					mcc_safe = mcc_safe + format ["if (%1 isEqualType objNull) then {[%1, %2, %3, %4] remoteExec ['MCCMK_fnc_move3D', %1]};", _ref, _rec select 0, _rec select 1, _rec select 2];
+				};
+			};
+		};
+	} forEach _objs;
+	MCC_3D_msg = "Set down";
+	private _d = MCC_3D_dir;
+	private _hgt = z3DHight;
+	[true] call MCC_3D_carryEnd;
+	//(MK) Repeat on: a copy of what was set down stays on the ball, at the same turn and height (one object only - a
+	// composition can't be placed again as a copy)
+	if (MCC_3D_repeat) then {
+		if (count _objs == 1) then {
+			MCC_3D_dir = _d;
+			z3DHight = _hgt;
+			[_objs select 0, true] call MCC_3D_copy;
+			MCC_3D_msg = "Set down - Repeat: a copy is ready to place";
+		} else {
+			MCC_3D_msg = "Set down - a composition can't be placed again as a copy";
+		};
+		[] call MCC_3D_panel;
+	};
+};
+
+//(MK) ends carrying: the real objects shown again (after a moment when moved, so they aren't seen at the old place),
+// the rotation and height come back and the hands are empty (with Repeat on, MCC_3D_setDown then holds a copy)
+MCC_3D_carryEnd = {
+	params [["_moved", false]];
+	if (count MCC_3D_carry == 0) exitWith {};
+	MCC_3D_carry params ["", "", "", "_dir", "_hgt"];
+	private _show = MCC_3D_carrySkip;
+	if (_moved) then {_show spawn {sleep 0.5; {_x hideObject false} forEach _this}} else {{_x hideObject false} forEach _show};
+	MCC_3D_carry = [];
+	MCC_3D_carrySkip = [];
+	MCC_3D_dir = _dir;
+	z3DHight = _hgt;
+	private _msg = MCC_3D_msg;
+	[] call MCC_3D_clearPreview;
+	MCC_3D_previewName = "";
+	MCC_3D_physics = false;
+	MCC_3D_previewSrc = [];
+	MCC_3D_msg = _msg;
+	[] call MCC_3D_panel;
+};
+
+//(MK) Ctrl+G: a copy of the highlighted object to place like a new one (the menu's Empty, Behaviour and so on apply)
+MCC_3D_copy = {
+	params [["_h", objNull, [objNull]], ["_keepDir", false]];	//(MK) the object (else the highlighted one); _keepDir: keep the rotation set
+	if (count MCC_3D_carry > 0) exitWith {};
+	if (isNull _h) then {_h = MCC_3D_hover};
+	if (isNull _h) exitWith {MCC_3D_msg = "Point at an object to copy it"; [] call MCC_3D_panel};
+	MCCMK_3DFromConsole = [];	//(MK) the menu's settings from now (not the Spawn panel's - Alt-click on the console map)
+	if (_h isKindOf "Man" && {!((vehicle _h) isEqualTo _h)}) then {_h = vehicle _h};
+	private _cls = typeOf _h;
+	mcc_spawntype = switch (true) do {
+		case (_h isKindOf "CAManBase"): {"MAN"};
+		case (_h isKindOf "MineBase" || {_h isKindOf "TimeBombCore"}): {"MINES"};
+		case (_h isKindOf "Animal"): {"ANIMAL"};
+		case (_h isKindOf "LandVehicle" || {_h isKindOf "Air"} || {_h isKindOf "Ship"}): {"VEHICLE"};
+		default {"AMMO"};
+	};
+	mcc_spawnname = _cls;
+	mcc_classtype = _cls;
+	mcc_spawnfaction = faction _h;
+	mcc_spawndisplayname = getText (configOf _h >> "displayName");
+	if (!_keepDir) then {MCC_3D_dir = getDir _h};
+	[_cls, mcc_spawntype] call MCC_3D_makePreview;
+	MCC_3D_msg = format ["Copy of %1 - left-click places it", MCC_3D_previewName];
 	[] call MCC_3D_panel;
 };
 
@@ -426,8 +621,10 @@ MCC_3D_deleteObject = {
 MCC_3D_deletable = {
 	params ["_o"];
 	!isNull _o && {getObjectType _o == 8} && {!(_o in (MCC_3D_previewParts apply {_x select 0}))} && {!(_o isEqualTo MCC_dummyObject)}
+	&& {!(_o in MCC_3D_carrySkip)}
 	&& {!isPlayer _o} && {!(_o isEqualTo player)} && {!(_o isKindOf "Logic")} && {!(_o isKindOf "Animal")}
-	&& {!((toLower getText (configOf _o >> "simulation")) in ["animal", "butterfly", "seagull", "dragonfly", "fish", "snake", "insect", "fireflies"])}
+	//(MK) not animals or wind debris (blown leaves, paper)
+	&& {!((toLower getText (configOf _o >> "simulation")) in ["animal", "butterfly", "seagull", "dragonfly", "fish", "snake", "insect", "fireflies", "thingeffect", "thingeffectlight", "thingeffectfeather"])}
 };
 
 MCC_3D_delete = {
@@ -449,7 +646,7 @@ MCC_3D_delete = {
 	private _near = (nearestObjects [getPosATL MCC_dummyObject, [], 6]) select {
 		(getObjectType _x == 8) && {!(_x in _skip)} && {!isPlayer _x} && {!(_x isKindOf "Logic")}
 		&& {!(_x isKindOf "Animal")}
-		&& {!((toLower getText (configOf _x >> "simulation")) in ["animal", "butterfly", "seagull", "dragonfly", "fish", "snake", "insect", "fireflies"])}
+		&& {!((toLower getText (configOf _x >> "simulation")) in ["animal", "butterfly", "seagull", "dragonfly", "fish", "snake", "insect", "fireflies", "thingeffect", "thingeffectlight", "thingeffectfeather"])}
 	};
 	if (_shift && {!isNull MCC_3D_hover}) then {_near = [MCC_3D_hover] + (_near - [MCC_3D_hover])};
 	if (count _near == 0) exitWith {
@@ -547,7 +744,8 @@ MCC_3D_onKeyDown = {
 	if (_key in [42, 54]) then {MCC_3D_shift = true};
 	if (_key in [29, 157]) then {MCC_3D_ctrl = true};
 	if (_key in [1, 15]) exitWith {MCC_3Dterminate = true; true};
-	if (_key == 57) exitWith {[] call MCC_3D_place; true};
+	if (_key == 57) exitWith {[] call MCC_3D_release; true};	//(MK) Space lets go of the object (left-click places)
+	if (_key == 33) exitWith {if (!dialog) then {createDialog "MCC_3DPointerDialog"}; true};	//(MK) F: free pointer
 	if (_key == 45) exitWith {
 		if (_ctrl) then {
 			[1] execVM (MCC_path + "mcc\general_scripts\delete\undo.sqf");
@@ -557,6 +755,9 @@ MCC_3D_onKeyDown = {
 		true
 	};
 	if (_key == 20) exitWith {MCC_align3D = !MCC_align3D; [] call MCC_3D_panel; true};
+	if (_key == 19) exitWith {[] call MCC_3D_repeatToggle; true};	//(MK) R: Repeat
+	if (_key == 34) exitWith {if (_ctrl) then {[] call MCC_3D_copy} else {[_shift] call MCC_3D_grab}; true};	//(MK) G / Shift+G / Ctrl+G (by this key press's own Ctrl and Shift)
+	if (_key == 38) exitWith {[] call MCC_3D_freezeToggle; true};	//(MK) L: Freeze
 	if (_key == 44 && {_ctrl}) exitWith {[] call MCC_3D_undoDelete; true};
 	if (_key == 50) exitWith {if (!dialog) then {createDialog "MCC_3DMapDialog"}; true};
 	if (_key == 56) exitWith {if (!dialog) then {createDialog "MCC_3DMiniMapDialog"}; true};
@@ -564,6 +765,23 @@ MCC_3D_onKeyDown = {
 	if (_key == 35) exitWith {[] call MCC_3D_toggleGUI; true};
 	if (_key in (actionKeys "NightVision")) exitWith {[] call MCC_3D_vision; true};
 	false
+};
+
+//(MK) R: Repeat on - the object stays on the ball after each placement (as MCC always did); off - one at a time
+MCC_3D_repeatToggle = {
+	MCC_3D_repeat = !MCC_3D_repeat;
+	profileNamespace setVariable ["MCCMK_3DRepeat", MCC_3D_repeat];
+	MCC_3D_msg = ["Repeat off: one placement, then the hands are empty", "Repeat on: the object stays after placing"] select MCC_3D_repeat;
+	[] call MCC_3D_panel;
+};
+
+//(MK) L: Freeze on - props (not vehicles, soldiers, mines or ammo boxes) are placed with physics off, so trees and
+// bushes stay standing and nothing can knock them over (simple_spawn.sqf); off - physics as before
+MCC_3D_freezeToggle = {
+	MCC_3D_freeze = !MCC_3D_freeze;
+	profileNamespace setVariable ["MCCMK_3DFreeze", MCC_3D_freeze];
+	MCC_3D_msg = ["Freeze off: props placed with physics (they can fall)", "Freeze on: props stay as placed"] select MCC_3D_freeze;
+	[] call MCC_3D_panel;
 };
 
 MCC_3D_onKeyUp = {
@@ -599,27 +817,105 @@ MCC_3D_moveTo = {
 
 MCC_3D_onMouseDown = {
 	params ["_disp", "_button"];
-	if (_button == 1) then {MCC_3D_rmbTime = diag_tickTime};
+	if (dialog) exitWith {false};	//(MK) a window is open (X menu, map ...): its own click handling decides, nothing is placed here
+	if (_button == 0) then {[] call MCC_3D_place};	//(MK) left-click places (at the screen centre with the menu closed)
 	false
 };
 
 MCC_3D_onMouseUp = {
-	params ["_disp", "_button"];
-	if (_button == 1 && {MCC_3D_rmbTime >= 0} && {(diag_tickTime - MCC_3D_rmbTime) < 0.3} && {count MCC_3D_previewParts > 0}) then {
-		[] call MCC_3D_makePreview;
-		MCC_3D_msg = "Object released";
-		[] call MCC_3D_panel;
-	};
-	MCC_3D_rmbTime = -1;
 	false
 };
 
-MCC_3D_menuDisp = {uiNamespace getVariable ["MCC3D_Dialog", displayNull]};
+//(MK) Space: let go of the object being placed (right-click no longer does - it turns the camera)
+MCC_3D_release = {
+	if (count MCC_3D_carry > 0) exitWith {MCC_3D_msg = "Put back"; [] call MCC_3D_carryEnd};	//(MK) carrying (G): put it back
+	if (count MCC_3D_previewParts == 0) exitWith {};
+	[] call MCC_3D_makePreview;
+	MCC_3D_msg = "Object released";
+	[] call MCC_3D_panel;
+};
+
+//(MK) the window with the pointer: the X menu, or else the free pointer window (F)
+MCC_3D_menuDisp = {
+	private _m = uiNamespace getVariable ["MCC3D_Dialog", displayNull];
+	if (isNull _m) then {_m = uiNamespace getVariable ["MCC3D_Pointer", displayNull]};
+	_m
+};
+MCC_3D_pointerDisp = {uiNamespace getVariable ["MCC3D_Pointer", displayNull]};
+//(MK) the ball follows the pointer: in the free pointer window (F with the menu closed), or in the X menu with F on
+MCC_3D_isPointer = {
+	if (isNull (uiNamespace getVariable ["MCC3D_Dialog", displayNull])) then {!isNull ([] call MCC_3D_pointerDisp)} else {MCC_3D_ptrMode}
+};
+MCC_3D_centreToWorld = {
+	private _w = screenToWorld [0.5, 0.5];
+	if ((_w distance2D (getPosATL MCC_3D_CAM)) > 3000) exitWith {};
+	MCC_dummyObject setPosATL [_w select 0, _w select 1, 0];
+};
+
+//(MK) right-drag: where the camera should face, from how far the pointer has moved since the button went down
+// (MCC_3D_turnSpd degrees for the screen's width - 720 to start, [ / ] change it - half that for its height);
+// MCC_3D_lookEase turns it there smoothly
+MCC_3D_dragLook = {
+	if (!MCC_3D_drag || {isNil "MCC_3D_CAM"} || {count MCC_3D_dragStart < 4}) exitWith {};
+	getMousePosition params ["_mx", "_my"];
+	MCC_3D_dragStart params ["_sx", "_sy", "_y0", "_p0"];
+	MCC_3D_lookTo = [(_y0 + (((_mx - _sx) / safezoneW) * MCC_3D_turnSpd) + 360) mod 360, ((_p0 - (((_my - _sy) / safezoneH) * (MCC_3D_turnSpd / 2))) max -89) min 30];
+};
+//(MK) each frame the camera covers part of the way to MCC_3D_lookTo (most of it within about a tenth of a second)
+MCC_3D_lookEase = {
+	if (count MCC_3D_lookTo < 2 || {isNil "MCC_3D_CAM"}) exitWith {};
+	MCC_3D_lookTo params ["_ty", "_tp"];
+	MCC_3D_view params ["_y", "_p"];
+	private _k = (diag_deltaTime * 15) min 1;
+	private _dy = ((_ty - _y + 540) mod 360) - 180;
+	private _dp = _tp - _p;
+	if ((abs _dy) < 0.05 && {(abs _dp) < 0.05}) exitWith {MCC_3D_view = [_ty, _tp]; MCC_3D_lookTo = []; [] call MCC_3D_look};
+	MCC_3D_view = [(_y + (_dy * _k) + 360) mod 360, _p + (_dp * _k)];
+	[] call MCC_3D_look;
+};
+MCC_3D_dragStop = {
+	MCC_3D_drag = false;
+	MCC_3D_rmbEv = false;
+};
+//(MK) every frame with the menu or free pointer open: the right button counts as held if the window reported it down
+// (MCC_3D_rmbEv) or Arma's button state says so (inputMouse) - the window's event alone never seemed to arrive; the
+// drag starts only over the 3D view, not over the menu
+MCC_3D_rmbFrame = {
+	private _held = MCC_3D_rmbEv || {(inputMouse 1) > 0};
+	if (_held && {!MCC_3D_drag} && {MCC_3D_rmbEv || {!([] call MCC_3D_overUI)}}) then {
+		getMousePosition params ["_mx", "_my"];
+		MCC_3D_dragStart = [_mx, _my, MCC_3D_view select 0, MCC_3D_view select 1];
+		MCC_3D_drag = true;
+	};
+	if (!_held && {MCC_3D_drag}) then {MCC_3D_drag = false};
+	if (MCC_3D_drag) then {call MCC_3D_dragLook};
+	call MCC_3D_lookEase;
+};
+
+//(MK) takes the keyboard off the menu's text boxes (Search, Name, Init), so W A S D / Q Z move the camera again: the focus
+// goes to a hidden button made for this, off the screen (it takes no letters and does nothing)
+MCC_3D_focusOff = {
+	params ["_d"];
+	if (isNull _d) exitWith {};
+	private _s = _d getVariable ["MCC_3D_focusSink", controlNull];
+	if (isNull _s) then {
+		_s = _d ctrlCreate ["RscButton", -1];
+		_s ctrlSetPosition [safezoneX - 1, safezoneY - 1, 0.01, 0.01];
+		_s ctrlSetText "";
+		_s ctrlCommit 0;
+		_d setVariable ["MCC_3D_focusSink", _s];
+	};
+	ctrlSetFocus _s;
+};
 
 MCC_3D_overUI = {
 	private _d = [] call MCC_3D_menuDisp;
 	if (isNull _d) exitWith {false};
 	getMousePosition params ["_mx", "_my"];
+	//(MK) a dropdown with the keyboard may have its list open over the 3D view (Arma can't tell): the whole view counts as
+	// the menu then - the wheel, the pointer and a press go to the list (MCC_3D_menuOpen decides what a press was)
+	private _f = focusedCtrl _d;
+	if (!isNull _f && {ctrlType _f == 4}) exitWith {true};
 	private _over = false;
 	{
 		if (ctrlShown _x) then {
@@ -642,10 +938,14 @@ MCC_3D_overUI = {
 MCC_3D_look = {
 	if (isNil "MCC_3D_CAM") exitWith {};
 	MCC_3D_view params ["_y", "_p"];
-	private _c = getPosASL MCC_3D_CAM;
-	private _t = _c vectorAdd [100 * (sin _y) * (cos _p), 100 * (cos _y) * (cos _p), 100 * (sin _p)];
-	MCC_3D_CAM camSetTarget (ASLToAGL _t);
+	//(MK) the construction camera ignores a look target (point or object) while a window is open, so it is turned
+	// directly - its facing and tilt, as when the editor starts; the target is cleared first so it can't pull it back
+	MCC_3D_CAM camSetTarget objNull;
 	MCC_3D_CAM camCommit 0;
+	MCC_3D_CAM setVectorDirAndUp [
+		[(sin _y) * (cos _p), (cos _y) * (cos _p), sin _p],
+		[-(sin _y) * (sin _p), -(cos _y) * (sin _p), cos _p]
+	];
 };
 
 MCC_3D_menuOpen = {
@@ -655,36 +955,48 @@ MCC_3D_menuOpen = {
 	MCC_3D_keys = [];
 	MCC_3D_moveEH = -1;
 	MCC_3D_drag = false;
+	MCC_3D_ptrMode = false;	//(MK) the X menu opens with the ball at the screen centre
+	MCC_3D_lookTo = [];
 	private _v = vectorDir MCC_3D_CAM;
 	MCC_3D_view = [getDir MCC_3D_CAM, asin ((_v select 2) max -1 min 1)];
 	[] call MCC_3D_look;
+	[_d] call MCC_3D_focusOff;	//(MK) no text box has the keyboard when the menu opens
+	//(MK) a row picked from a dropdown gives the keyboard back to the camera keys (only the list the user picked from)
+	{
+		_x ctrlAddEventHandler ["LBSelChanged", {
+			params ["_c"];
+			if ((focusedCtrl (ctrlParent _c)) isEqualTo _c) then {[] spawn {sleep 0.1; [[] call MCC_3D_menuDisp] call MCC_3D_focusOff}};
+		}];
+		//(MK) a press the dropdown itself reports (its open list: rows, scroll bar, arrows) - see MouseButtonDown below
+		_x ctrlAddEventHandler ["MouseButtonDown", {MCC_3D_listClick = diag_frameNo}];
+	} forEach ((allControls _d) select {ctrlType _x == 4});
 	_d displayAddEventHandler ["KeyDown", {_this call MCC_3D_menuKeyDown}];
 	_d displayAddEventHandler ["KeyUp", {_this call MCC_3D_menuKeyUp}];
 	_d displayAddEventHandler ["MouseButtonDown", {
-		params ["", "_b"];
+		params ["_md", "_b"];
+		//(MK) a dropdown has the keyboard: a press its open list reported (a frame later at most) is left to it; any other
+		// press only closes the list and gives the keys back - nothing is placed, the next click works as usual
+		private _fc = focusedCtrl _md;
+		if (!isNull _fc && {ctrlType _fc == 4}) exitWith {
+			[diag_frameNo] spawn {
+				params ["_fr"];
+				private _t = diag_tickTime;
+				waitUntil {diag_frameNo > _fr + 1 || {diag_tickTime > _t + 0.5}};
+				if ((missionNamespace getVariable ["MCC_3D_listClick", -10]) >= _fr) exitWith {};
+				[[] call MCC_3D_menuDisp] call MCC_3D_focusOff;
+			};
+		};
 		if ([] call MCC_3D_overUI) exitWith {};
-		if (_b == 0) then {[] call MCC_3D_mouseToWorld; [] call MCC_3D_place};
-		if (_b == 1) then {MCC_3D_drag = true; MCC_3D_rmbTime = diag_tickTime; MCC_3D_dragDist = 0};
+		[_md] call MCC_3D_focusOff;	//(MK) a click or right-drag on the 3D view takes the keyboard off the text boxes
+		if (_b == 0) then {
+			if ([] call MCC_3D_isPointer) then {[] call MCC_3D_mouseToWorld};	//(MK) free pointer: where you click; X menu: at the ball
+			[] call MCC_3D_place;
+		};
+		if (_b == 1) then {MCC_3D_rmbEv = true};	//(MK) the drag itself runs in MCC_3D_rmbFrame
 	}];
 	_d displayAddEventHandler ["MouseButtonUp", {
 		params ["", "_b"];
-		if (_b == 1 && {MCC_3D_drag}) then {
-			MCC_3D_drag = false;
-			if ((diag_tickTime - MCC_3D_rmbTime) < 0.3 && {MCC_3D_dragDist < 0.02} && {count MCC_3D_previewParts > 0}) then {
-				[] call MCC_3D_makePreview;
-				MCC_3D_msg = "Object released";
-				[] call MCC_3D_panel;
-			};
-		};
-	}];
-	_d displayAddEventHandler ["MouseMoving", {
-		params ["", "_dx", "_dy"];
-		if (MCC_3D_drag) then {
-			MCC_3D_dragDist = MCC_3D_dragDist + (abs _dx) + (abs _dy);
-			MCC_3D_view set [0, ((MCC_3D_view select 0) + _dx * 4 + 360) mod 360];
-			MCC_3D_view set [1, (((MCC_3D_view select 1) - _dy * 3) max -89) min 30];
-			[] call MCC_3D_look;
-		};
+		if (_b == 1) then {MCC_3D_rmbEv = false};
 	}];
 	_d displayAddEventHandler ["MouseZChanged", {
 		params ["", "_z"];
@@ -697,7 +1009,7 @@ MCC_3D_menuClose = {
 	if (isNil "MCC_3D_menu" || {!MCC_3D_menu}) exitWith {};
 	MCC_3D_menu = false;
 	MCC_3D_keys = [];
-	MCC_3D_drag = false;
+	[] call MCC_3D_dragStop;
 	if (MCC_3D_moveEH >= 0) then {removeMissionEventHandler ["EachFrame", MCC_3D_moveEH]; MCC_3D_moveEH = -1};
 	if (isNil "MCC_3D_CAM" || {isNil "MCC_dummyObject"} || {isNull MCC_dummyObject}) exitWith {};
 	private _c = screenToWorld [0.5, 0.5];
@@ -718,13 +1030,41 @@ MCC_3D_menuKeyDown = {
 	if (_key in [42, 54]) then {MCC_3D_shift = true};
 	if (_key in [29, 157]) then {MCC_3D_ctrl = true};
 	private _f = focusedCtrl _disp;
-	if (!isNull _f && {ctrlType _f == 2}) exitWith {false};
-	if (_key == 57) exitWith {[] call MCC_3D_mouseToWorld; [] call MCC_3D_place; true};
+	if (!isNull _f && {ctrlType _f == 2}) exitWith {
+		if (_key == 1) exitWith {[_disp] call MCC_3D_focusOff; true};	//(MK) Esc in a text box: back to the camera keys, the menu stays open
+		false
+	};
+	if (_key == 57) exitWith {[] call MCC_3D_release; true};	//(MK) Space lets go of the object (left-click places)
+	//(MK) [ / ]: right-drag turn speed, a quarter slower / faster each press (45 to 1400), kept in the profile
+	if (_key in [26, 27]) exitWith {
+		MCC_3D_turnSpd = round (((MCC_3D_turnSpd * ([0.8, 1.25] select (_key == 27))) max 45) min 1400);
+		profileNamespace setVariable ["MCCMK_3DTurnSpeed", MCC_3D_turnSpd];
+		MCC_3D_msg = format ["Turn speed: %1", MCC_3D_turnSpd];
+		[] call MCC_3D_panel;
+		true
+	};
+	//(MK) F: free pointer window - closes it; X menu - the ball follows the pointer or stays at the centre
+	if (_key == 33) exitWith {
+		if (_disp isEqualTo ([] call MCC_3D_pointerDisp)) then {closeDialog 0} else {
+			MCC_3D_ptrMode = !MCC_3D_ptrMode;
+			MCC_3D_msg = ["Free pointer off", "Free pointer on"] select MCC_3D_ptrMode;
+			[] call MCC_3D_panel;
+		};
+		true
+	};
 	if (_key == 45) exitWith {
-		if (_ctrl) then {[1] execVM (MCC_path + "mcc\general_scripts\delete\undo.sqf")} else {closeDialog 0};
+		if (_ctrl) then {[1] execVM (MCC_path + "mcc\general_scripts\delete\undo.sqf")} else {
+			private _ptr = _disp isEqualTo ([] call MCC_3D_pointerDisp);
+			closeDialog 0;
+			//(MK) X in free pointer mode opens the menu
+			if (_ptr && {missionNamespace getVariable ["MCC_3dEditorAllowDialog", true]}) then {createDialog ("MCC3D_Dialog" call MCC_fnc_dialogName)};
+		};
 		true
 	};
 	if (_key == 20) exitWith {MCC_align3D = !MCC_align3D; [] call MCC_3D_panel; true};
+	if (_key == 19) exitWith {[] call MCC_3D_repeatToggle; true};	//(MK) R: Repeat
+	if (_key == 34) exitWith {if (_ctrl) then {[] call MCC_3D_copy} else {[_shift] call MCC_3D_grab}; true};	//(MK) G / Shift+G / Ctrl+G (by this key press's own Ctrl and Shift)
+	if (_key == 38) exitWith {[] call MCC_3D_freezeToggle; true};	//(MK) L: Freeze
 	if (_key == 44 && {_ctrl}) exitWith {[] call MCC_3D_undoDelete; true};
 	if (_key == 211) exitWith {[_shift || MCC_3D_shift] call MCC_3D_delete; true};
 	if (_key == 35) exitWith {[] call MCC_3D_toggleGUI; true};
@@ -777,7 +1117,12 @@ MCC_3D_menuMove = {
 MCC_3D_cleanup = {
 	params [["_reopen", true]];
 	disableSerialization;
+	if (count (missionNamespace getVariable ["MCC_3D_carry", []]) > 0) then {[] call MCC_3D_carryEnd};	//(MK) carried objects go back
+	MCCMK_3DFromConsole = [];
 	private _d = findDisplay 46;
+	{if (!isNull (_x select 0)) then {(_x select 0) allowDamage (_x select 1)}} forEach (missionNamespace getVariable ["MCC_3D_safe", []]);	//(MK) damage back as it was
+	MCC_3D_safe = [];
+	[] call MCC_3D_dragStop;
 	if (MCC_3D_moveEH >= 0) then {removeMissionEventHandler ["EachFrame", MCC_3D_moveEH]; MCC_3D_moveEH = -1};
 	MCC_3D_menu = false;
 	{_d displayRemoveEventHandler [_x select 0, _x select 1]} forEach (missionNamespace getVariable ["MCC_3D_ehs", []]);
@@ -819,6 +1164,15 @@ showCinemaBorder false;
 
 MCC_dummyObject = "Sign_Sphere25cm_F" createVehicleLocal (screenToWorld [0.5, 0.5]);
 MCC_dummyObject allowDamage false;
+//(MK) opened by Alt-click on the MCC console map: the ball where the map was clicked, the camera 25 m back (the way your
+// soldier faces) and 15 m up, looking at it
+if (missionNamespace getVariable ["MCCMK_3DFocusClick", false]) then {
+	MCCMK_3DFocusClick = false;
+	MCC_dummyObject setPosATL [_pos select 0, _pos select 1, 0];
+	private _fd = getDir player;
+	MCC_3D_CAM camSetPos [(_pos select 0) - ((sin _fd) * 25), (_pos select 1) - ((cos _fd) * 25), 15];
+	MCC_3D_CAM camCommit 0;
+};
 MCC_3D_CAM camSetTarget MCC_dummyObject;
 MCC_3D_CAM camCommit 0;
 

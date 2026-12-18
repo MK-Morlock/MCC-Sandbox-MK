@@ -343,7 +343,7 @@ if (_task == "clear_area") then {
 
     if (!(isNull _obj) && _preciseMarker && {_task != "Logistics"}) then {
       _vehicle setvariable ["showMarker",[_obj,true],true];
-       _vehicle setvariable ["show3d",true,true];
+       _vehicle setvariable ["show3d",!(missionNamespace getVariable ["MCCMK_MWIconsFade", false]),true];	//(MK) "Fading": the 3D icon follows the difficulty's waypoint setting
     } else {
       _vehicle setvariable ["showMarker",_pos,true];
        _vehicle setvariable ["show3d",false,true];

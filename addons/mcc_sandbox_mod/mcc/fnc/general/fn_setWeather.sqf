@@ -20,7 +20,8 @@ skipTime -24;
 86400 setOvercast (_weather select 0);
 skipTime 24;
 */
-if (MCC_isACE) then {
+//(MK) with a time given the overcast changes over it too, ACE or not (it changed at once with ACE)
+if (MCC_isACE && {_time <= 0}) then {
 	(_weather select 0) call bis_fnc_setovercast
 } else {
 	_time setOvercast (_weather select 0);
@@ -37,7 +38,7 @@ if ((count _weather) > 3) then {_time setRain (_weather select 3)};
 if ((count _weather) > 4) then {_time setLightnings	(_weather select 4)};
 if ((count _weather) > 5) then {_time setfog [(_weather select 5), 0.03,5]};
 
-forceweatherchange;
+if (_time <= 0) then {forceweatherchange};	//(MK) not with a time given: it made the change at once whatever the time
 
 0 = [] spawn
 {

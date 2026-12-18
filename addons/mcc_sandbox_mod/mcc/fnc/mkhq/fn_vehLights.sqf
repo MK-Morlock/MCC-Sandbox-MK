@@ -21,7 +21,7 @@ private _fnSet = {
 };
 private _fnDrl = {
 	params ["_v"];
-	sunOrMoon > 0 && {(behaviour (driver _v)) in ["SAFE", "AWARE"]}
+	sunOrMoon > 0 && {(behaviour (driver _v)) in ["SAFE", "AWARE", "CARELESS"]}
 };
 private _fnWait = { ((missionNamespace getVariable ["MCCMK_vehLightsDelay", 2]) max 0) * 60 };
 private _fnOurs = {
@@ -62,7 +62,6 @@ switch (_mode) do {
 				["tick", _v] call MCCMK_fnc_vehLights;
 			};
 		};
-		["DEBUG", "vehLights", "%1 - spawn lights %2", [typeOf _v, _v getVariable ["MCCMK_lights", ""]]] call MCC_fnc_log;
 	};
 
 	case "remove": {
@@ -76,7 +75,6 @@ switch (_mode) do {
 		_v setVariable ["MCCMK_lights", "", true];
 		_v enableAI "LIGHTS";
 		if (!isNull (driver _v)) then { (driver _v) enableAI "LIGHTS"; };
-		["DEBUG", "vehLights", "%1 - spawn lights handed over (Zeus lights)", [typeOf _v]] call MCC_fnc_log;
 	};
 
 	case "engine": {
@@ -111,7 +109,6 @@ switch (_mode) do {
 			if (_since < 0) then { _v setVariable ["MCCMK_lightsStop", time]; _since = time; };
 			if ((time - _since) >= (call _fnWait) && {_cur != "off"}) then {
 				[_v, "off"] call _fnSet;
-				["DEBUG", "vehLights", "%1 stopped with its engine running for %2 s - lights off", [typeOf _v, round (time - _since)]] call MCC_fnc_log;
 			};
 		} else {
 			_v setVariable ["MCCMK_lightsStop", -1];
@@ -119,7 +116,6 @@ switch (_mode) do {
 			private _want = ["ai", "on"] select (_drl && {[_v] call _fnDrl});
 			if (_cur != _want) then {
 				[_v, _want] call _fnSet;
-				if (_drl) then { ["DEBUG", "vehLights", "%1 DRL - %2 (driver %3)", [typeOf _v, ["Arma's driver decides", "lights on"] select (_want == "on"), behaviour (driver _v)]] call MCC_fnc_log; };
 			};
 		};
 	};

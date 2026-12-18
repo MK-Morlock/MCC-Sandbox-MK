@@ -1,9 +1,10 @@
 /*
 	MCCMK_fnc_garageOpen - (client, spawned) the Virtual Garage for ONE class, from the MCC console's Spawn or Evac panel:
-	[class]. Arma's own garage, opened
-	on that vehicle, with only its own tab shown and its list trimmed to that one vehicle - Random, Load, Import and the crew
-	tabs hidden (kept hidden while it is open) - so only its paint and parts can be changed, never the vehicle. The MCC
+	[class]. MCC MK's garage (MCCMK_fnc_zgOpen, based on the Zeus Enhanced garage), opened on a
+	local copy of that vehicle stood nearby - only its paint and parts can be changed. Its button chooses who gets them:
+	this spawn only, future spawns, or existing and future. The MCC
 	console is closed while it is open and opened again after (it reopens on the panel that was open).
+	It opens showing the look already saved for that class.
 	What it is left with is kept in the profile for that class (MCCMK_garage - between missions) and sent to the server
 	(MCCMK_fnc_garageSync): every time that class is spawned from these panels it has that paint and those parts
 	(MCCMK_fnc_garageApply).
@@ -49,6 +50,13 @@ private _v = _cls createVehicleLocal [_best select 0, _best select 1, 0];
 _v setPos [_best select 0, _best select 1, 0];
 _v allowDamage false;
 _v lock 2;
+//(MK) the look already saved for this class (paint and parts) is put on first, so the garage opens showing it - it
+// opened on the default look and, closed again, saved that over the old one
+private _saved = (profileNamespace getVariable ["MCCMK_garage", createHashMap]);
+if (_saved isEqualType createHashMap) then {
+	private _lk = _saved getOrDefault [toLower _cls, []];
+	if (_lk isEqualType [] && {count _lk >= 2}) then {[_v, _lk select 0, _lk select 1] call BIS_fnc_initVehicle};
+};
 uiSleep 0.5;
 MCCMK_garageOpen = true;
 private _out = [];
@@ -72,6 +80,9 @@ if (_out isNotEqualTo []) then {
 	if !(_mode isEqualType 0) then {_mode = 1};
 	if (_mode == 0) then {
 		[[[toLower _cls, _out]], "next"] remoteExec ["MCCMK_fnc_garageSync", 2];
+		//(MK) a copy here too, for the 3D editor's preview (used up when that class is next spawned from here - MCCMK_fnc_garageNextUsed)
+		if (isNil "MCCMK_garageNextLocal") then {MCCMK_garageNextLocal = createHashMap};
+		MCCMK_garageNextLocal set [toLower _cls, _out];
 		[format ["Garage: %1 - this spawn only", _name]] call MCCMK_fnc_hint;
 	} else {
 		private _store = profileNamespace getVariable ["MCCMK_garage", createHashMap];

@@ -22,7 +22,12 @@
 #define BON_ARTY_MISSIONTYPE 999921
 disableSerialization;
 
+//(MK) the boxes' typing handler (MCCMK_fnc_mapMarks "boxes") is kept off while they are written here - it moved the cross onto you
+MCCMK_rulerSetting = true;
 ctrlSetText [BON_ARTY_XRAYEDIT, format["%1",round (getPos player select 0)]];
 ctrlSetText [BON_ARTY_YANKEEEDIT, format["%1",round (getPos player select 1)]];
+MCCMK_rulerSetting = false;
+//(MK) a map ruler line drawn: its start moves to you, its cross (the target) stays, Direction / Distance follow
+["myPos"] call MCCMK_fnc_mapMarks;
 
 if(true) exitWith{};

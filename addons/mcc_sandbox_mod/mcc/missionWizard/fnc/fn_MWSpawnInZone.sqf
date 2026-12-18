@@ -172,6 +172,9 @@ _ar =	[ 		  _spawnType
 				, _safe_pos
 				, false
 				, false
+				, false
+				, ""
+				, (if (isNil "_MCCMK_gen") then {""} else {_MCCMK_gen})	//(MK) the generated mission's ID: what is spawned is marked as its own
 				];
 
 // Send data over the network, or when on server, execute directly

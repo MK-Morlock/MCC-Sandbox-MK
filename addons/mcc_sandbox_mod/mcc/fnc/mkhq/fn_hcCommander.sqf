@@ -191,7 +191,6 @@ if (!isServer) exitWith {};
 		if (!isNull _old) then {{if (!_orig || {_x getVariable ["MCCMK_hcAdded", false]}) then {_old hcRemoveGroup _x; _x setVariable ["MCCMK_hcAdded", nil, true]}} forEach (hcAllGroups _old)};
 		private _sub = if (isNull _mod) then {objNull} else {_mod getVariable ["MCCMK_hcSub", objNull]};
 		if (!isNull _mod && {!isNull _old} && {(hcAllGroups _old) isNotEqualTo []}) then {
-			["INFO", "MCCMK_fnc_hcCommander", "%1: its High Command module is left in place - %2 still commands other groups with it: %3", [_key, name _old, (hcAllGroups _old) apply {groupId _x}]] call MCC_fnc_log;
 			_mod = objNull;
 		};
 		if (!isNull _mod) then {_mod synchronizeObjectsRemove (synchronizedObjects _mod); private _g = group _mod; if (!isNull _sub) then {deleteVehicle _sub}; deleteVehicle _mod; deleteGroup _g};
@@ -212,7 +211,6 @@ if (!isServer) exitWith {};
 						private _ex = _cmd getVariable ["BIS_HC_scope", objNull];
 						if (!isNull _ex) exitWith {
 							MCCMK_hcModules set [_key, [objNull, _cmd, true]];
-							["INFO", "MCCMK_fnc_hcCommander", "%1 commander %2: High Command of the side's commandable groups - with the High Command module he already has (%3), none made", [_sd, name _cmd, _ex]] call MCC_fnc_log;
 						};
 						private _lg = createGroup [sideLogic, true];
 						private _m = _lg createUnit ["HighCommand", getPosATL _cmd, [], 0, "NONE"];
@@ -253,11 +251,6 @@ if (!isServer) exitWith {};
 					private _modSub = (MCCMK_hcModules getOrDefault [_key, [objNull, objNull]]) select 0;
 					if (!isNull _modSub && {!isNull (_modSub getVariable ["MCCMK_hcSub", objNull])}) then {_orig = true};
 					if ((MCCMK_hcModules getOrDefault [_key, []]) param [2, false]) then {_orig = true};
-					private _kept = _have select {!(_x in _want) && {!(_x getVariable ["MCCMK_hcAdded", false])}};
-					if (_orig && {(_cmd getVariable ["MCCMK_hcKeptLogged", ""]) != str _kept}) then {
-						_cmd setVariable ["MCCMK_hcKeptLogged", str _kept];
-						if (_kept isNotEqualTo []) then {["INFO", "MCCMK_fnc_hcCommander", "%1: left in High Command - put there by another script, not by MCC: %2", [_sd, (_kept apply {format ["%1 (%2)", groupId _x, typeOf (vehicle (leader _x))]}) joinString ", "]] call MCC_fnc_log;};
-					};
 					private _out = _have select {!(_x in _want) && {!_orig || {_x getVariable ["MCCMK_hcAdded", false]}}};
 					{
 						_cmd hcRemoveGroup _x; _x setVariable ["MCCMK_hcAdded", nil, true];

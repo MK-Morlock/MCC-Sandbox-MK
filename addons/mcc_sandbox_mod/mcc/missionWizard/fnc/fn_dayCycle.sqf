@@ -46,6 +46,57 @@ _dayCounter = dateToNumber date;
 _hourCounter = dateToNumber date;
 _sideRep = 0;
 
+//(MK) the weather a step better or worse (worse more often from November to April), over 60 s: once a day with the daily
+// report as before, or more often ("Campaign / RTS weather change", CBA). Not while a weather effect runs. -> worse?
+private _wxCounter = dateToNumber date;
+private _fnWeather = {
+	_goingUp =  if ((date select 1) in [11,12,1,2,3,4]) then {random 1 > 0.3} else {random 1 > 0.7};
+	if !((missionNamespace getVariable ["MCC_ppEffect", "clear"]) in ["", "clear"]) exitWith {_goingUp};
+	_time = 60;
+	if (_goingUp) then {
+		_overcast = (overcast +0.2) min 1;
+		_WindForce = (windStr +0.2) min 1;
+		_Waves = (Waves +0.2) min 1;
+		_Rain = (Rain +0.2) min 1;
+		_Lightnings = (Lightnings +0.2) min 1;
+		_fog = (fog +0.2) min 0.6;
+	} else {
+		_overcast = (overcast -0.2) max 0;
+		_WindForce = (windStr -0.2) max 0;
+		_Waves = (Waves -0.2) max 0;
+		_Rain = (Rain -0.2) max 0;
+		_Lightnings = (Lightnings -0.2) max 0;
+		_fog = (fog -0.2) max 0;
+	};
+	[[_overcast, _WindForce, _Waves, _Rain, _Lightnings,_fog,_time]] remoteExec ["MCC_fnc_setWeather", 0,false];
+	_goingUp
+};
+//(MK) one rise of a side's Infamous Level (by a fifth; at 90% the enemy attacks and it starts again - MCCMK_fnc_baseAttack
+// says what is attacked): once a day with the daily report as before, or in real time ("Campaign base attacks", CBA).
+// [side] -> [the level shown, the line for the report]
+private _repLast = time;
+private _fnRep = {
+	params ["_rs"];
+	private _rep = (missionNamespace getvariable [format ["campaignRep_%1",_rs],(10 + (floor random 20))])*1.2; //rep increase by 20% every day
+	private _shown = floor (_rep min 100);
+	private _line = "";
+	//we really pissed them off lets start a war
+	if (_rep >= 90) then {
+		_rep = 10 + (floor random 20);
+		_line = format ["<t color='#FF0000'>%1 <br/></t>", [_rs, _factionEnemy] call MCCMK_fnc_baseAttack];
+	} else {
+		if (random 100 < _rep) then {
+			_line = "<t color='#FF0000'>Your actions did not go unnoticed, enemy forces are more likely to attack. <br/></t>";
+			_rep = _rep *2;
+		} else {
+			_line = "Enemy forces are not searching for your forces<br/>";
+		};
+	};
+	missionNamespace setvariable [format ["campaignRep_%1",_rs],_rep];
+	publicVariable format ["campaignRep_%1",_rs];
+	[_shown, _line]
+};
+
 while {true} do {
 
 	//find enemy faction
@@ -195,54 +246,24 @@ while {true} do {
 
 			//War effort
 			if !(_x in [sideLogic,_sidePlayer2]) then {
-				_sideRep = (missionNamespace getvariable [format ["campaignRep_%1",_x],(10 + (floor random 20))])*1.2; //rep increase by 20% every day
-
-				_CompleteText = _CompleteText 	+  "<t align='center' size='1.2' color='#FFCF11'> Infamous Level</t><br/>"
-												+	str floor ((_sideRep) min 100) + "%<br/>";
-				//we really pissed them off lets start a war
-				if (_sideRep >= 90) then {
-					_sideRep = 10 + (floor random 20);
-
-					_CompleteText = _CompleteText 	+ "<t color='#FF0000'>Warning, enemy forces are moving to attack your base. <br/></t>";
-
-					//Attack base
-					[_x,_factionEnemy] spawn MCC_fnc_MWattackBase
+				//(MK) with the in-game day: the level rises now; on a real-time pace (or off) it is only shown here
+				if ((missionNamespace getVariable ["MCCMK_campaignAttackPace", 0]) == 0) then {
+					([_x] call _fnRep) params ["_repShown", "_repLine"];
+					_CompleteText = _CompleteText 	+  "<t align='center' size='1.2' color='#FFCF11'> Infamous Level</t><br/>"
+													+	str _repShown + "%<br/>" + _repLine;
 				} else {
-					if (random 100 < _sideRep) then {
-						_CompleteText = _CompleteText 	+ "<t color='#FF0000'>Your actions did not go unnoticed, enemy forces are more likely to attack. <br/></t>";
-						_sideRep = _sideRep *2;
-					} else {
-						_CompleteText = _CompleteText 	+ "Enemy forces are not searching for your forces<br/>";
-					};
+					_sideRep = missionNamespace getvariable [format ["campaignRep_%1",_x],0];
+					_CompleteText = _CompleteText 	+  "<t align='center' size='1.2' color='#FFCF11'> Infamous Level</t><br/>"
+													+	(if ((missionNamespace getVariable ["MCCMK_campaignAttackPace", 0]) < 0) then {"Base attacks are off<br/>"} else {str floor (_sideRep min 100) + "%<br/>"});
 				};
 
-				missionNamespace setvariable [format ["campaignRep_%1",_x],_sideRep];
-				publicVariable format ["campaignRep_%1",_x];
-
-				//Change weather
-				_goingUp =  if ((date select 1) in [11,12,1,2,3,4]) then {random 1 > 0.3} else {random 1 > 0.7};
-
-				_time = 60;
-				if (_goingUp) then {
-					_overcast = (overcast +0.2) min 1;
-					_WindForce = (windStr +0.2) min 1;
-					_Waves = (Waves +0.2) min 1;
-					_Rain = (Rain +0.2) min 1;
-					_Lightnings = (Lightnings +0.2) min 1;
-					_fog = (fog +0.2) min 0.6;
-				} else {
-					_overcast = (overcast -0.2) max 0;
-					_WindForce = (windStr -0.2) max 0;
-					_Waves = (Waves -0.2) max 0;
-					_Rain = (Rain -0.2) max 0;
-					_Lightnings = (Lightnings -0.2) max 0;
-					_fog = (fog -0.2) max 0;
+				//Change weather (MK: with the daily report only when it changes once a day)
+				if ((missionNamespace getVariable ["MCCMK_campaignWeatherHours", 24]) >= 24) then {
+					call _fnWeather;
+					_wxCounter = dateToNumber date;
+					_CompleteText = _CompleteText 	+  "<t align='center' size='1.2' color='#FFCF11'> Weather</t><br/>"
+														+ format ["It seems today's weather is going to get %1<br/>", if (_goingUp) then {"worse"} else {"better"}];
 				};
-				[[_overcast, _WindForce, _Waves, _Rain, _Lightnings,_fog,_time]] remoteExec ["MCC_fnc_setWeather", 0,false];
-
-
-				_CompleteText = _CompleteText 	+  "<t align='center' size='1.2' color='#FFCF11'> Weather</t><br/>"
-													+ format ["It seems today's weather is going to get %1<br/>", if (_goingUp) then {"worse"} else {"better"}];
 			};
 
 
@@ -250,5 +271,25 @@ while {true} do {
 			[_CompleteText,true] remoteExec ["MCC_fnc_globalHint",_x];
 		} forEach _sides;
 	};
+	//(MK) the weather more often than once a day ("Campaign / RTS weather change", in-game hours)
+	private _wxH = missionNamespace getVariable ["MCCMK_campaignWeatherHours", 24];
+	if (_wxH < 24 && {abs ((dateToNumber date) - _wxCounter) > ((0.00273973/24) * _wxH)}) then {
+		_wxCounter = dateToNumber date;
+		call _fnWeather;
+	};
+	//(MK) the Infamous Level on a real-time pace ("Campaign base attacks"): a rise per step; an attack gets its own warning
+	private _pace = missionNamespace getVariable ["MCCMK_campaignAttackPace", 0];
+	if (_pace > 0 && {(time - _repLast) >= _pace}) then {
+		_repLast = time;
+		{
+			if !(_x in [sideLogic,_sidePlayer2]) then {
+				([_x] call _fnRep) params ["_repShown", "_repLine"];
+				if (_repShown >= 90) then {
+					[format ["<t align='center' size='1.8' color='#FFCF11'> Warning </t><br/>____________________<br/>%1", _repLine], true] remoteExec ["MCC_fnc_globalHint", _x];
+				};
+			};
+		} forEach _sides;
+	};
+	if (_pace <= 0) then {_repLast = time};
 	sleep 1;
 };

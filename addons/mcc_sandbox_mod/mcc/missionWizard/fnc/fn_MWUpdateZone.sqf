@@ -19,8 +19,8 @@ _dir = if (typeName _radius == typeName []) then {
 		} else {0};
 
 //safe the zone size in the array for later use
-_zones = (missionNamespace getVariable ["MCC_zones_numbers",[]]);
-_zones set [(_zoneNumber-1), _zoneNumber];
+_zones = (missionNamespace getVariable ["MCC_zones_numbers",[]]) select {!isNil "_x" && {_x isEqualType 0}};	//(MK) a plain list of the zones: no gaps, each once
+_zones pushBackUnique _zoneNumber;
 missionNamespace setVariable ["MCC_zones_numbers",_zones];
 
 mcc_zone_pos  set [_zoneNumber, _pos];

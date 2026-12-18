@@ -93,7 +93,7 @@ _comboBox ctrlSetChecked [(profileNamespace getVariable ["MCC_MWStealthIndex",2]
 
 //Objective markers
 _comboBox = _mccdialog displayCtrl MCC_MWPreciseMarkersComboIDC;
-_comboBox ctrlSetChecked [(profileNamespace getVariable ["MCC_MWPreciseMarkersIndex",0]),true];
+_comboBox ctrlSetChecked [(profileNamespace getVariable ["MCCMK_MWMarkersIndex", [0, 2] select ((profileNamespace getVariable ["MCC_MWPreciseMarkersIndex", 0]) == 1)]), true];	//(MK) 3 choices now (an older saved "Area" kept)
 
 //General Markers
 _comboBox = _mccdialog displayCtrl MCC_MWDebugComboIDC;
@@ -208,3 +208,73 @@ _comboBox = _mccdialog displayCtrl MCC_MCC_MWAreaComboIDC;
 _comboBox ctrlSetChecked [(profileNamespace getVariable ["MCC_MWAreaIndex",0]),true];
 
 ["init", "mw"] call MCC_fnc_consoleMapLayers;
+//(MK) the zones shown as in the MCC console (they kept whatever they were), the chosen zone's number at full strength
+{str _x setMarkerAlphaLocal 0.4; (format ["LABEL_%1", _x]) setMarkerAlphaLocal 0.3} forEach (missionNamespace getVariable ["MCC_zones_numbers", []]);
+(format ["LABEL_%1", missionNamespace getVariable ["mcc_active_zone", 0]]) setMarkerAlphaLocal 1;
+//(MK) Shift + right-click on a unit's icon: the 3D view on him, back here after (MCCMK_fnc_mwView3D)
+{
+	(_mccdialog displayCtrl _x) ctrlAddEventHandler ["MouseButtonDown", {
+		params ["_c", "_b", "_cx", "_cy", "_shift"];
+		if (_b == 1 && {_shift}) then {[_c, _cx, _cy] spawn MCCMK_fnc_mwView3D};
+	}];
+} forEach [9000, 9010];
+//(MK) 4 times a second while the window is open: Delete Selected greyed out while nothing is selected on the map, and
+// the tooltips of the toggle rows (Precise / Fading / Area and the like - the game shows none for that kind of control):
+// a box by the pointer while it is over the row, with the row's help text
+(_this select 0) spawn {
+	disableSerialization;
+	private _d = _this;
+	private _tips = createHashMapFromArray [
+		[6006, "Harder difficulty means more enemies"],
+		[6004, "If set to Yes and the change weather is also set to yes will generate a night time mission with alarms triggers"],
+		[6020, "Precise: the marker exactly on the objective (it follows it if it moves), its 3D icon always shown<br/>Fading: as Precise, but its 3D icon follows the difficulty's waypoint setting (fades if set)<br/>Area: the marker is placed near the objective, so it must be searched for, its 3D icon follows the difficulty's setting"],
+		[6019, "Enable general markers such as artillery markers"],
+		[6010, "Will there be vehicles patrolling the area"],
+		[6011, "Will there be armored vehicles patrolling the area"],
+		[6024, "Play music on start"],
+		[6012, "Spawn random IEDs charges and ambushes in the mission area"],
+		[6013, "Spawn some random suicide bombers in the mission area"],
+		[6014, "Spawn some random hostile civilians in the mission area"],
+		[6016, "Generates random roadblock on the way to the mission objectives"],
+		[6023, "Spawn animals on the battlefield"],
+		[6018, "Will randomly generate the mission in the specific zone area or the entire map (Choose zone option for ArmA2 maps)"],
+		[6040, "Enemy UAV operators may launch the drones in their backpacks (needs the AI Drones setting in MCC GAIA)"]
+	];
+	private _ids = keys _tips;
+	private _tip = _d ctrlCreate ["RscStructuredText", -1];
+	_tip ctrlSetBackgroundColor [0, 0, 0, 0.9];
+	_tip ctrlEnable false;
+	_tip ctrlShow false;
+	private _shown = -1;
+	private _maxW = 0.3 * safezoneW;
+	while {!isNull _d} do {
+		private _b = _d displayCtrl 9030;
+		_b ctrlEnable (((missionNamespace getVariable ["MCC_GroupGenGroupSelected", []]) findIf {!isNull _x}) >= 0 || {((missionNamespace getVariable ["MCCMK_emptySel", []]) findIf {!isNull _x}) >= 0});
+		getMousePosition params ["_mx", "_my"];
+		private _i = _ids findIf {
+			private _c = _d displayCtrl _x;
+			if (isNull _c || {!ctrlShown _c}) then {false} else {
+				(ctrlPosition _c) params ["_cx", "_cy", "_cw", "_ch"];
+				private _g = ctrlParentControlsGroup _c;
+				if (!isNull _g) then {(ctrlPosition _g) params ["_gx", "_gy"]; _cx = _cx + _gx; _cy = _cy + _gy};
+				_mx >= _cx && {_mx <= _cx + _cw} && {_my >= _cy} && {_my <= _cy + _ch}
+			}
+		};
+		private _over = if (_i < 0) then {-1} else {_ids select _i};
+		if (_over != _shown) then {
+			_shown = _over;
+			if (_over < 0) then {_tip ctrlShow false} else {
+				_tip ctrlSetPosition [0, 0, _maxW, 0.5];
+				_tip ctrlCommit 0;
+				_tip ctrlSetStructuredText parseText format ["<t size='0.72'>%1</t>", _tips get _over];
+				private _w = ctrlTextWidth _tip;
+				_w = if (_w <= 0) then {_maxW} else {(_w + 0.01) min _maxW};
+				private _h = (ctrlTextHeight _tip) + 0.004;
+				_tip ctrlSetPosition [(_mx + 0.012) min (safezoneX + safezoneW - _w), (_my + 0.03) min (safezoneY + safezoneH - _h), _w, _h];
+				_tip ctrlCommit 0;
+				_tip ctrlShow true;
+			};
+		};
+		uiSleep 0.25;
+	};
+};

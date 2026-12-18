@@ -31,6 +31,7 @@ _type = typeOf _object;														//Find turrets
 _entry = configFile >> "CfgVehicles" >> _type;
 _pilotClass = getText (configFile >> "CfgVehicles" >> _type >> "crew");
 // A Taru (a CSAT design): flown by the faction's own helicopter pilots, the side's vanilla pilot as a last resort.
+// (MK) A spawned evac's whole crew is then set from the faction of a player on its side, further down.
 if (((toLower _type) find "heli_transport_04") >= 0) then {_pilotClass = [_object getVariable ["MCCMK_evacFaction", ""], _side] call MCCMK_fnc_factionPilot};
 _turrets = [_entry >> "turrets"] call BIS_fnc_returnVehicleTurrets;			//All turrets were found, now spawn crew for them
 _path = [];
@@ -75,9 +76,25 @@ if (_addGunners) then {
 };
 
 [_object, _gunnersGroup] call MCC_fnc_evacGunners;
+//(MK) a spawned evac is crewed from the faction pools, by the faction of a player on its side (MCCMK_fnc_crewFix) - as
+// the Spawn panel's vehicles and the supports are; it kept the crew its class names (a CSAT aircraft: CSAT pilots).
+// Each man then joins his own group again: a soldier made in another side's group keeps his own side until he does -
+// the aircraft counted as an enemy's and could not be boarded.
+if (_object getVariable ["MCCMK_evacSpawned", false]) then {[_object, _side] call MCCMK_fnc_crewFix};
+{if (!isPlayer _x) then {[_x] joinSilent (group _x)}} forEach (crew _object);
+//(MK) the co-pilot and gunner seats that have an AI in them now - the seats Res. Crew refills (MCC_fnc_evacDelete)
+_object setVariable ["MCCMK_evacCrewSeats", (allTurrets [_object, false]) select {private _tu = _object turretUnit _x; alive _tu && {!isPlayer _tu}}, true];
+//(MK) a landed evac helicopter's doors follow its passengers (MCCMK_fnc_heliDoorSeats)
+if (isServer && {[_object] call MCCMK_fnc_evacFlies}) then {
+	_object addEventHandler ["GetOut", {[_this select 0, false] call MCCMK_fnc_heliDoorSeats}];
+	_object addEventHandler ["GetIn", {[_this select 0, true] call MCCMK_fnc_heliDoorSeats}];
+};
 _object setVariable ["MCC_evacStartPos", getposATL _object, true];
 _object setVariable ["MCC_evacSide", _side, true];
-if (_object isKindOf "Helicopter") then {["add", _object] remoteExec ["MCCMK_fnc_evacMenu", 0, _object]};
+//(MK) its name and ground control (MCCMK_fnc_evacGround) - from the MCC evac panel's Name box and tick if they came with it
+// (every evac vehicle: cars and boats have a ground menu too)
+["init", _object, _side] call MCCMK_fnc_evacGround;
+if ([_object] call MCCMK_fnc_evacFlies) then {["add", _object] remoteExec ["MCCMK_fnc_evacMenu", 0, _object]} else {["refresh"] remoteExec ["MCCMK_fnc_evacGround", 0, _object]};	//(MK) a car's or boat's ground menu
 
 _evacVehicles = missionNamespace getvariable [format ["MCC_evacVehicles_%1",_side],[]];
 _evacVehicles pushBack _object;

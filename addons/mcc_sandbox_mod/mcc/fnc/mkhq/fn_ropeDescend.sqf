@@ -1,5 +1,5 @@
 /*
-	MCCMK_fnc_ropeDescend - (server) MCC's fast-rope, with "Rope animation": Harness - each man down an Advanced
+	MCCMK_fnc_ropeDescend - (server) MCC's fast-rope, by the harness (always, with Advanced Rappelling loaded) - each man down an Advanced
 	Rappelling rope (ARMK_Rappel_From_Heli: a rope per man from its rope points, swinging; players hold S - Shift faster -
 	AI go by themselves), in seat order as rope points come free. [helicopter, men] -> true once they're all down (or 3
 	minutes, a player who hasn't come down included); false if not used (Ladder, or Advanced Rappelling not there) - the
@@ -15,7 +15,7 @@ private _t = time + 180;
 		// (MK) only once one of its rope points is free: asked while they are all in use, Advanced Rappelling tells a waiting
 		// player "All rappel anchors in use. Please try again." once a second
 		private _free = false;
-		{if (isNull (_h getVariable ["ARMK_Rappelling_Player_" + str _forEachIndex, objNull])) exitWith {_free = true}} forEach ([_h] call ARMK_Get_Heli_Rappel_Points);
+		{if (isNull (_h getVariable ["ARMK_Rappelling_Player_" + str _forEachIndex, objNull])) exitWith {_free = true}} forEach ([_h, missionNamespace getVariable ["MCCMK_rappelRopes", 4]] call ARMK_Get_Heli_Rappel_Points);
 		if (_free) then {[_u, _h] call ARMK_Rappel_From_Heli};
 		sleep 1;
 	};

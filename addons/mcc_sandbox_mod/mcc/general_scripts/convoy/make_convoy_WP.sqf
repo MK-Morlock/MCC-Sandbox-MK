@@ -24,19 +24,20 @@ if !mcc_isloading then {
 		deletemarkerlocal "marker5";
 		MCC_convoyPlacing = true;
 
-		convoy_car1 = [(U_GEN_CAR select (lbCurSel MCC_CONVOY_CAR1)) select 1];	//first lets read the cars
-		convoy_car2 = [(U_GEN_CAR select (lbCurSel MCC_CONVOY_CAR2)) select 1];
-		convoy_car3 = [(U_GEN_CAR select (lbCurSel MCC_CONVOY_CAR3)) select 1];
-		convoy_car4 = [(U_GEN_CAR select (lbCurSel MCC_CONVOY_CAR4)) select 1];
-		convoy_car5 = [(U_GEN_CAR select (lbCurSel MCC_CONVOY_CAR5)) select 1];
+		//(MK) each car row's value is its place in U_GEN_CAR (the lists are A to Z)
+		convoy_car1 = [(U_GEN_CAR select (lbValue [MCC_CONVOY_CAR1, lbCurSel MCC_CONVOY_CAR1])) select 1];	//first lets read the cars
+		convoy_car2 = [(U_GEN_CAR select (lbValue [MCC_CONVOY_CAR2, lbCurSel MCC_CONVOY_CAR2])) select 1];
+		convoy_car3 = [(U_GEN_CAR select (lbValue [MCC_CONVOY_CAR3, lbCurSel MCC_CONVOY_CAR3])) select 1];
+		convoy_car4 = [(U_GEN_CAR select (lbValue [MCC_CONVOY_CAR4, lbCurSel MCC_CONVOY_CAR4])) select 1];
+		convoy_car5 = [(U_GEN_CAR select (lbValue [MCC_CONVOY_CAR5, lbCurSel MCC_CONVOY_CAR5])) select 1];
 		vip = [(MCC_convoyHVT select (lbCurSel MCC_CONVOY_HVT)) select 1];
 		vipCar = [(MCC_convoyHVTcar select (lbCurSel MCC_CONVOY_HVTCAR)) select 1];
 
-		MCC_convoyCar1Index = lbCurSel MCC_CONVOY_CAR1;					//Save the indexes
-		MCC_convoyCar2Index = lbCurSel MCC_CONVOY_CAR2;
-		MCC_convoyCar3Index = lbCurSel MCC_CONVOY_CAR3;
-		MCC_convoyCar4Index = lbCurSel MCC_CONVOY_CAR4;
-		MCC_convoyCar5Index = lbCurSel MCC_CONVOY_CAR5;
+		MCC_convoyCar1Index = lbValue [MCC_CONVOY_CAR1, lbCurSel MCC_CONVOY_CAR1];					//Save the indexes
+		MCC_convoyCar2Index = lbValue [MCC_CONVOY_CAR2, lbCurSel MCC_CONVOY_CAR2];
+		MCC_convoyCar3Index = lbValue [MCC_CONVOY_CAR3, lbCurSel MCC_CONVOY_CAR3];
+		MCC_convoyCar4Index = lbValue [MCC_CONVOY_CAR4, lbCurSel MCC_CONVOY_CAR4];
+		MCC_convoyCar5Index = lbValue [MCC_CONVOY_CAR5, lbCurSel MCC_CONVOY_CAR5];
 		MCC_convoyHVTIndex = lbCurSel MCC_CONVOY_HVT;
 		MCC_convoyHVTCarIndex = lbCurSel MCC_CONVOY_HVTCAR;
 

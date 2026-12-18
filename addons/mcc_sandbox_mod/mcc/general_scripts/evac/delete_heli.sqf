@@ -16,8 +16,9 @@ switch (_type) do
 	};
 	case 1:
 	{
-		if (alive driver _evac) exitWith {};
-		["pilot respawned"] call MCCMK_fnc_hint;
+		//(MK) Res. Crew: the driver and every seat MCC crewed (MCCMK_evacCrewSeats) whose man is dead or gone
+		private _n = ([0, 1] select (!alive driver _evac)) + ({private _tu = _evac turretUnit _x; !alive _tu && {!isPlayer _tu}} count (_evac getVariable ["MCCMK_evacCrewSeats", []]));
+		[["The crew are all alive", format ["%1 crew revived", _n]] select (_n > 0)] call MCCMK_fnc_hint;
 	};
 	case 2:
 	{

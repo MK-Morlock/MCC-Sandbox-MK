@@ -2,7 +2,7 @@ disableSerialization;
 params [["_mode", "restore", [""]]];
 private _d = uiNamespace getVariable ["MCC_groupGen_Dialog", displayNull];
 if (isNull _d) exitWith {};
-private _skip = [25, 26, 40, 41, 42, 43, 44, 45, 1038, 1044, 1045, 1054, 1055, 1058, 1061, 1064];
+private _skip = [25, 26, 40, 41, 42, 43, 44, 45, 94903, 1038, 1044, 1045, 1054, 1055, 1058, 1061, 1064];
 private _mem = uiNamespace getVariable ["MCCMK_panelMem", createHashMap];
 uiNamespace setVariable ["MCCMK_panelMem", _mem];
 private _inSpawn = {

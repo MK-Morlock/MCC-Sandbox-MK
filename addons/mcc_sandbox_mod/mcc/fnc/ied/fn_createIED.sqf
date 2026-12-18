@@ -60,6 +60,7 @@ _fnc_iedHandle = {
 	private _fakeIed = objNull;
 	private _arrayTargets = false;
 	private _arrayECM = [];
+	private _mkBy = [];	//(MK) who set it off by coming near (for the log)
 
 	params [
 		["_dummy",objNull,[objNull]],
@@ -108,10 +109,10 @@ _fnc_iedHandle = {
 
 				if (count _arrayTargets > 0) then {
 					if (!_IEDJammable) then {
-						_dummy setvariable ["iedTrigered",true,true]
+						_mkBy = +_arrayTargets; _dummy setvariable ["iedTrigered",true,true]
 					} else {
 						if (count _arrayECM <= 0) then {
-							_dummy setvariable ["iedTrigered",true,true];
+							_mkBy = +_arrayTargets; _dummy setvariable ["iedTrigered",true,true];
 						};
 					};
 				};
@@ -156,6 +157,18 @@ _fnc_iedHandle = {
 
 	//If triger epxplosion or destroyed
 	if ((_armed && _triggered) || (!alive _fakeIed && _armed )) then{
+		//(MK) debug: where this IED went off, and why
+		["INFO", "ied", "IED at grid %1 went off - %2 | kind %3 (0 deadly, 1 disabling, 2 fake), %4, hidden in %5, %6 s after it was placed | within 30 m: %7", [
+			mapGridPosition _pos,
+			switch (true) do {
+				case (_triggered && {_mkBy isNotEqualTo []}): {format ["set off by someone near: %1", _mkBy apply {format ["%1 (%2, %3 km/h)", typeOf _x, side _x, round (speed _x)]}]};
+				case (_triggered): {"set off, but not by someone near - it was hit or shot, or set off by hand"};
+				case (isNull _fakeIed): {"its object was deleted while it was armed"};
+				default {"its object was destroyed while it was armed"};
+			},
+			_IEDExplosionType, _trapvolume, typeOf _fakeIed, round (time - (_dummy getVariable ["MCCMK_iedMadeAt", time])),
+			((_pos nearEntities [["CAManBase", "LandVehicle", "Air", "Ship"], 30]) select [0, 5]) apply {format ["%1 (%2) %3 m", typeOf _x, side _x, round (_x distance2D _pos)]}
+		]] call MCC_fnc_log;
 		[_pos,_trapvolume] spawn _IedExplosion;
 		_explode = true;
 	};
@@ -168,6 +181,7 @@ _fnc_iedHandle = {
 			waituntil {(_dummy getvariable ["iedTrigered",false]) || time > _time};
 
 			if (_dummy getvariable ["iedTrigered",false]) then {
+				["INFO", "ied", "IED at grid %1 went off - a failed disarm | kind %2, %3, hidden in %4", [mapGridPosition _pos, _IEDExplosionType, _trapvolume, typeOf _fakeIed]] call MCC_fnc_log;	//(MK) debug
 				[_pos,_trapvolume] spawn _IedExplosion;
 				_explode = true;
 			};
@@ -226,6 +240,7 @@ _pos 	= getposatl _fakeIed;
 _iedDir =  getdir _fakeIed;
 
 _dummy = createVehicle [MCC_dummy, _pos, [], 0, "NONE"]; [_dummy] call MCCMK_fnc_genTag;
+_dummy setVariable ["MCCMK_iedMadeAt", time];	//(MK) when it was placed (for the log)
 
 //If it is a mini-game
 if (_IEDTriggerType >=3) then {

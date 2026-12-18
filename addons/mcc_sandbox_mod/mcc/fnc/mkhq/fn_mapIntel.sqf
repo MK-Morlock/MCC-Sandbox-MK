@@ -6,6 +6,7 @@
 	  Commander Console  - the same (not on the groups the console shows itself); a checkbox bottom right of its map.
 	  MCC console        - gunfire only: Map Intel's icons are taken off and its "?" markers hidden while it's open (it
 	                       shows every group itself); a checkbox bottom right of its map (gunfire).
+	  Mission Generator  - (MK) as the MCC console it opens over, with a checkbox of its own bottom right of its map.
 	Each checkbox is unticked until the player ticks it (remembered in his profile). The "?" markers, as in the original,
 	are not switched by the checkbox.
 	"Map Intel: Arma's map content": Show all (default) / Difficulty's own / Hide units (the original script's).
@@ -39,7 +40,7 @@ if (!hasInterface) exitWith {};
 		(call MCCMK_miOn) && {
 			(visibleMap && {!MCCMK_miAside} && {profileNamespace getVariable ["MCCMK_mi_main", false]})
 			|| {(call MCCMK_miCCOpen) && {profileNamespace getVariable ["MCCMK_mi_cc", false]}}
-			|| {(call MCCMK_miMCCOpen) && {profileNamespace getVariable ["MCCMK_mi_mcc", false]}}
+			|| {(call MCCMK_miMCCOpen) && {profileNamespace getVariable [["MCCMK_mi_mcc", "MCCMK_mi_mw"] select (!isNull (findDisplay 2989)), false]}}	//(MK) the Mission Generator (open over the console): its own checkbox
 			|| {visibleGPS && {!MCCMK_miAside} && {profileNamespace getVariable ["MCCMK_mi_main", false]} && {missionNamespace getVariable ["MCCMK_mapIntelGpsTrails", true]}}
 		}
 	};
@@ -414,7 +415,7 @@ if (!hasInterface) exitWith {};
 		call MCCMK_miHideTooltip;
 	}];
 
-	// the checkbox (RKAG_fnc_createMapHideMarkersCheckbox: its size and green background; unticked, no tooltip): the main
+	// the checkbox (RKAG_fnc_createMapHideMarkersCheckbox: its size and green background; unticked; a tooltip on the MCC console's only): the main
 	// map's at the original's place, a console's bottom right of its map
 	MCCMK_miBox = {
 		params ["_d", "_m", "_key"];
@@ -427,6 +428,7 @@ if (!hasInterface) exitWith {};
 			_c ctrlSetPosition [_x + _w - 0.0110375 * safezoneW, _y + _h - 0.0188333 * safezoneH, 0.0090625 * safezoneW, 0.0168333 * safezoneH];
 		};
 		_c cbSetChecked (profileNamespace getVariable [_key, false]);
+		if (_key in ["MCCMK_mi_mcc", "MCCMK_mi_mw"]) then {_c ctrlSetTooltip "Map Intel"};
 		_c ctrlSetBackgroundColor [0, 0.5, 0, 1];
 		_c setVariable ["MCCMK_miKey", _key];
 		_c ctrlCommit 0;
@@ -482,7 +484,7 @@ if (!hasInterface) exitWith {};
 			private _a = [1, 0] select ((call MCCMK_miMCCOpen) || {MCCMK_miAside && {!(call MCCMK_miCCOpen)}});
 			{_x setMarkerAlphaLocal _a} forEach MCCMK_miLostMarkers;
 			// the checkboxes (only while on)
-			{_x params ["_mkK", "_mkP"]; private _c = uiNamespace getVariable [_mkK, controlNull]; if (!isNull _c) then {_c ctrlShow (_on && {!(MCCMK_miAside && {_mkK == "MCCMK_miBoxMain"})} && {_mkP < 0 || {!(ctrlShown ((ctrlParent _c) displayCtrl _mkP))}})}} forEach [["MCCMK_miBoxMain", -1], ["MCCMK_miBoxCC", 9157], ["MCCMK_miBoxMCC", 510]];
+			{_x params ["_mkK", "_mkP"]; private _c = uiNamespace getVariable [_mkK, controlNull]; if (!isNull _c) then {_c ctrlShow (_on && {!(MCCMK_miAside && {_mkK == "MCCMK_miBoxMain"})} && {_mkP < 0 || {!(ctrlShown ((ctrlParent _c) displayCtrl _mkP))}})}} forEach [["MCCMK_miBoxMain", -1], ["MCCMK_miBoxCC", 9157], ["MCCMK_miBoxMCC", 510], ["MCCMK_miBoxMW", -1]];
 			private _cd = findDisplay 2993;
 			if (!isNull _cd && {!(_cd getVariable ["MCCMK_miHooked", false])}) then {
 				private _cm = _cd displayCtrl 9120;
@@ -502,6 +504,17 @@ if (!hasInterface) exitWith {};
 					private _b = [_md, _mm, "MCCMK_mi_mcc"] call MCCMK_miBox;
 					_b ctrlShow _on;
 					uiNamespace setVariable ["MCCMK_miBoxMCC", _b];
+				};
+			};
+			//(MK) the Mission Generator's own checkbox
+			private _wd = findDisplay 2989;
+			if (!isNull _wd && {!(_wd getVariable ["MCCMK_miHooked", false])}) then {
+				private _wm = _wd displayCtrl 9000;
+				if (!isNull _wm) then {
+					_wd setVariable ["MCCMK_miHooked", true];
+					private _b = [_wd, _wm, "MCCMK_mi_mw"] call MCCMK_miBox;
+					_b ctrlShow _on;
+					uiNamespace setVariable ["MCCMK_miBoxMW", _b];
 				};
 			};
 			// Arma's own map content ("Map Intel: Arma's map content"): 0 Show all (whatever the difficulty), 1 the difficulty's

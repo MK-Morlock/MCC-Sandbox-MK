@@ -85,7 +85,12 @@ _vehicles 			= [false,true,([true,false] call BIS_fnc_selectRandom)] select (pro
 _animals 			= [false,true,([true,false] call BIS_fnc_selectRandom)] select (profileNamespace getVariable ["MCC_MWAnimalsIndex",2]);
 _wholeMap 			= [true,false] select (profileNamespace getVariable ["MCC_MWAreaIndex",0]);
 _markers 			= [false,true] select (profileNamespace getVariable ["MCC_MWDebugIndex",0]);
-_preciseMarkers 	= [true,false] select (profileNamespace getVariable ["MCC_MWPreciseMarkersIndex",0]);
+//(MK) Objectives Markers: Precise / Fading / Area (an older saved "Area" kept). Fading: precise, the 3D task icon
+// follows the difficulty's waypoint setting - sent to the server for MCC_fnc_MWCreateTask
+private _mkIdx = (profileNamespace getVariable ["MCCMK_MWMarkersIndex", [0, 2] select ((profileNamespace getVariable ["MCC_MWPreciseMarkersIndex", 0]) == 1)]);
+_preciseMarkers 	= _mkIdx < 2;
+MCCMK_MWIconsFade = _mkIdx == 1;
+publicVariableServer "MCCMK_MWIconsFade";
 
 _weatherChange		= lbCurSel MCC_MWWeatherComboIDC;
 _reinforcement		= (lbCurSel MCC_MWReinforcementIDC);
@@ -189,9 +194,25 @@ MCC_customGroupsSaveMW = [];
 } foreach MCC_customGroupsSave;
 
 publicVariableServer "MCC_customGroupsSaveMW";
+//(MK) "Current zone" uses the zone chosen in this window's Zone list (before, the last zone drawn or updated was sent). If no
+// zone that exists is chosen, the last drawn one is sent as before. This client's own values are put back after sending
+// (not on the host).
+private _mkZn = ["number"] call MCC_fnc_zoneList;
+private _mkKeep = [mcc_zone_markposition, mcc_zone_marker_X, mcc_zone_marker_Y];
+if (_mkZn > 0 && {_mkZn in ([] call MCCMK_fnc_zoneNumbers)}) then {
+	private _mkSize = (missionNamespace getVariable ["mcc_zone_size", []]) param [_mkZn, [mcc_zone_marker_X, mcc_zone_marker_Y]];
+	mcc_zone_markposition = mcc_zone_pos select _mkZn;
+	mcc_zone_marker_X = _mkSize select 0;
+	mcc_zone_marker_Y = _mkSize select 1;
+};
 publicVariableServer "mcc_zone_markposition";
 publicVariableServer "mcc_zone_marker_X";
 publicVariableServer "mcc_zone_marker_Y";
+if (!isServer) then {	//(MK) on the host the server reads these same values later, so they stay set there
+	mcc_zone_markposition = _mkKeep select 0;
+	mcc_zone_marker_X = _mkKeep select 1;
+	mcc_zone_marker_Y = _mkKeep select 2;
+};
 
 if (MCC_debug) then {systemchat format ["Total enemy units: %1", _totalEnemyUnits]};
 if (missionNamespace getVariable ["MCC_debug", false]) then {diag_log format ["MCC Mission Wizard total enemy Count = %1", _totalEnemyUnits]};

@@ -54,6 +54,8 @@ MCC_ConsoleMouseButtonDown = true;	//Mouse state
 MCC_ConsoleMouseButtonUp = false;
 
 missionNamespace setVariable ["MCCConsoleDispPosXYScreen",[_posX,_posY]];
+//(MK) a left click on the ruler line's red cross: drag the cross (MCCMK_fnc_mapMarks)
+if (_pressed == 0 && {(["MCC_ConsoleRuler", "MCC_CASrequestMarker"] findIf {(missionNamespace getVariable [_x, false]) isEqualTo true}) < 0} && {["hit", _ctrl, [_posX, _posY]] call MCCMK_fnc_mapMarks}) exitWith {["drag"] call MCCMK_fnc_mapMarks};
 
 if (isnil "MCC_doubleClicked") then {MCC_doubleClicked =false};
 
@@ -233,19 +235,17 @@ if (MCC_CASrequestMarker && _pressed==0) exitWith {
 //Ruler drawing select
 if (_pressed==0 && MCC_ConsoleRuler) exitWith
 {
-	MCC_pointA = _ctrl ctrlmapscreentoworld [_posX,_posY];									//Base of the arrow
-	_marker = [MCC_pointA,MCC_pointA,1,"mil_arrow",20,"ColorBlue",1000000] call MCC_fnc_drawArrow;	//Drow it first
-	sleep 0.25;
-
-	while {MCC_ConsoleMouseButtonDown} do
-		{														//While mouse pressed
-			deleteMarkerLocal _marker;
-			_marker = [MCC_pointA, MCCConsoleDispPosXY,1,"mil_arrow",20,"ColorBlue",1000000] call MCC_fnc_drawArrow;
-			sleep 0.25;
+	MCC_pointA = _ctrl ctrlmapscreentoworld [_posX,_posY];
+	//(MK) the thin red line and its cross drawn as it is dragged (MCCMK_fnc_mapMarks), instead of a thick blue arrow marker
+	MCCMK_rulerLine = [[MCC_pointA select 0, MCC_pointA select 1], [MCC_pointA select 0, MCC_pointA select 1]];
+	while {MCC_ConsoleMouseButtonDown && {dialog}} do
+		{
+			MCCMK_rulerLine set [1, [MCCConsoleDispPosXY select 0, MCCConsoleDispPosXY select 1]];
+			["texts"] call MCCMK_fnc_mapMarks;
+			uiSleep 0.03;
 		};
 
 	sleep 0.01;
-	deletemarkerLocal _marker;
 
 	//get distance and directio
 	_dir = [MCC_pointA, MCCConsoleDispPosXY] call BIS_fnc_dirTo;
@@ -255,10 +255,9 @@ if (_pressed==0 && MCC_ConsoleRuler) exitWith
 	MCC_ConsoleRulerData set [1,floor (MCC_pointA distance MCCConsoleDispPosXY)];
 
 	//Set control
-	ctrlSetText [MCC_ConsoleMapRulerDir,format ["Dir: %1",MCC_ConsoleRulerData select 0]];
-	ctrlSetText [MCC_ConsoleMapRulerDis,format ["Dis: %1m",MCC_ConsoleRulerData select 1]];
-	ctrlSetText [BON_ARTY_DIRECTION,format["%1",MCC_ConsoleRulerData select 0]]; //degrees
-	ctrlSetText [BON_ARTY_DISTANCE,format["%1",MCC_ConsoleRulerData select 1]]; //distance
+	//(MK) the line stays on the maps, with a red cross on the end that can be dragged (MCCMK_fnc_mapMarks)
+	MCCMK_rulerLine = [[MCC_pointA select 0, MCC_pointA select 1], [MCCConsoleDispPosXY select 0, MCCConsoleDispPosXY select 1]];
+	["texts"] call MCCMK_fnc_mapMarks;
 
 	MCC_ConsoleRuler = false;
 

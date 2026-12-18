@@ -129,15 +129,6 @@ if (count (allMissionObjects "MCC_Module_inGameUI") == 0) then {
     ] call CBA_Settings_fnc_init;
 
     [
-        "MCCMK_squadRearm",
-        "CHECKBOX",
-        ["Squad rearm and unstick","Rearm and Unstick actions for your squad: ""Rearm"" on\nammo boxes, and Rearm - Default Loadout, Rearm - Last\nVA Loadout and Unstick AI in the 6 menu. Free."],
-        ["MCCMK User Interface", "Squad"],
-        true,
-        true
-    ] call CBA_Settings_fnc_init;
-
-    [
         "MCCMK_squadTeamSwitch",
         "CHECKBOX",
         ["Team Switch into squad AI","Singleplayer: lets you Team Switch into the AI in your squad.\nMultiplayer: Arma allows it only into units the mission has\nplaced as Playable - use Switch to unit (Ctrl+U) instead.\nOff: rearm still works without it."],

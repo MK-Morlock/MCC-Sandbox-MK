@@ -27,6 +27,7 @@ _sb					= param [0,objNull];
 _iedside			= param [1,west];
 _trapvolume			= param [2,"medium"];
 _IEDExplosionType	= param [3,1];
+private _mkT0 = time;	//(MK) when he was made (for the log)
 
 if !(_iedside isEqualType []) then {_iedside = [_iedside]};
 _iedside = _iedside apply {
@@ -149,6 +150,17 @@ switch (_IEDExplosionType) do
 			};
 		};
 
+//(MK) debug: where this suicide bomber went off, and why (he also goes off when he dies or is deleted)
+["INFO", "ied", "suicide bomber at grid %1 went off - %2 | kind %3 (0 deadly, 1 disabling, 2 fake), %4, %5 s after he was made | within 30 m: %6", [
+	mapGridPosition (getPos _sb),
+	switch (true) do {
+		case (!_check): {format ["he reached his target (%1)", if (isNull _enemy) then {"gone"} else {typeOf _enemy}]};
+		case (isNull _sb): {"he was deleted - the explosion is at the map corner [0,0]"};
+		default {"he died before reaching a target"};
+	},
+	_IEDExplosionType, _trapvolume, round (time - _mkT0),
+	((((getPos _sb) nearEntities [["CAManBase", "LandVehicle", "Air", "Ship"], 30]) - [_sb]) select [0, 5]) apply {format ["%1 (%2) %3 m", typeOf _x, side _x, round (_x distance2D _sb)]}
+]] call MCC_fnc_log;
 [getpos _sb,_trapvolume] spawn _IedExplosion;
 
 _sb setdamage 1;

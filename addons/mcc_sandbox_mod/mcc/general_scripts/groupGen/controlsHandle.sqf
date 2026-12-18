@@ -62,6 +62,7 @@ if (_action == 0) exitWith
 	(_mccdialog displayCtrl 12) sliderSetPosition overcast;
 	(_mccdialog displayCtrl 13) sliderSetPosition waves;
 	(_mccdialog displayCtrl 14) sliderSetPosition windStr;
+	["open"] call MCCMK_fnc_weatherPanel;	//(MK) its two drop-downs
 };
 
 //-------------------------------------------------------------------------------------Time----------------------------------------------------------------------------------------------
@@ -272,7 +273,7 @@ if (_action == 6) exitWith
 	["panel"] spawn MCCMK_fnc_spawnStartRefresh;
 	_comboBox = _mccdialog displayCtrl 3097;
 	lbClear _comboBox;
-	{_comboBox lbAdd _x} forEach ["Arma default", "Off when parked", "DRL"];
+	{_comboBox lbAdd _x} forEach ["Default", "Off when parked", "DRL"];
 	_comboBox lbSetCurSel ((["", "parked", "drl"] find (missionNamespace getVariable ["MCCMK_spawnLights", ""])) max 0);
 	[_comboBox, "MCCMK_spawnLights"] call _fnc_mem;
 	MCCMK_memBusy = false;
@@ -316,14 +317,14 @@ if (_action == 7) exitWith
 	_control ctrlShow true;
 
 	//--------------------------------------------------------EVAC Settings---------------------------------------------------------
-	_comboBox =  (_mccdialog displayCtrl 40);		//EVAC type
-	lbClear _comboBox;
-	{
-		_displayname = _x;
-		_index = _comboBox lbAdd _displayname;
-	} foreach ["Helicopters", "Vehicles","Tracked", "Ships"];
+	//(MK) the evac panel's own scope list (the bar's choices), on the one chosen last (profile)
+	_comboBox = _mccdialog displayCtrl 94903;
+	if ((lbSize _comboBox) == 0) then {
+		{_comboBox lbAdd _x} forEach ["Faction only", "Faction + DLC", "Faction + mods", "Faction + DLC + mods", "Whole side", "All sides"];
+	};
+	_comboBox lbSetCurSel (((profileNamespace getVariable ["MCCMK_evacScope", 2]) max 0) min 5);
+	//(MK) EVAC type: filled with the faction's editor categories by MCC_fnc_evacFillClass
 	[] call MCC_fnc_evacFillFactions;
-	_comboBox lbSetCurSel (((missionNamespace getVariable ["MCCMK_evacType", 0]) max 0) min 3);
 	[] call MCC_fnc_evacFillClass;
 
 	_comboBox = (_mccdialog displayCtrl 44);		//fill combobox Fly in Hight
@@ -332,7 +333,19 @@ if (_action == 7) exitWith
 		_displayname = format ["%1",_x  select 0];
 		_index = _comboBox lbAdd _displayname;
 	} foreach MCC_evacFlyInHight_array;
-	_comboBox lbSetCurSel MCC_evacFlyInHight_index;
+	uiNamespace setVariable ["MCCMK_ehsQuiet", true];
+	//(MK) the Flight Height chosen last, kept in the profile
+	_comboBox lbSetCurSel (profileNamespace getVariable ["MCCMK_evacFlyIdx", MCC_evacFlyInHight_index]);
+	if !(_comboBox getVariable ["MCCMK_flyMem", false]) then {
+		_comboBox setVariable ["MCCMK_flyMem", true];
+		_comboBox ctrlAddEventHandler ["LBSelChanged", {
+			params ["_c", "_i"];
+			if (_i >= 0 && {!(uiNamespace getVariable ["MCCMK_ehsQuiet", false])}) then {MCC_evacFlyInHight_index = _i; profileNamespace setVariable ["MCCMK_evacFlyIdx", _i]};
+		}];
+	};
+	uiNamespace setVariable ["MCCMK_ehsQuiet", false];
+	["hook", [_comboBox, "fly", 44]] call MCCMK_fnc_evacHeightSet;
+	["show", [_mccdialog, 44]] call MCCMK_fnc_evacHeightSet;
 
 	_evacVehicles = missionNamespace getvariable [format ["MCC_evacVehicles_%1", call MCC_fnc_evacSide],[]];
 	[] call MCC_fnc_evacPanelRefresh;
@@ -355,16 +368,16 @@ if (_action == 7) exitWith
 	if (count _evacVehicles > (missionNameSpace getvariable ["MCC_evacVehicles_index",0])-1 && ((missionNameSpace getvariable ["MCC_evacVehicles_index",0]) >= 0)) then {
 		private _insetionArray = [];
 		private _type = nil;
-		_insetionArray = ["Move (engine on)","Move (engine off)","RTB"];
-		(_mccdialog displayCtrl 44) ctrlShow false;
+		_insetionArray = ["Move","RTB"];	//(MK) a car or boat: the plain move order, and RTB
+		(_mccdialog displayCtrl 44) ctrlShow (missionNamespace getVariable ["MCCMK_evacCatFlies", true]);	//(MK) shown while the Type chosen flies - Spawn uses it
 		_type = _evacVehicles select (missionNameSpace getvariable ["MCC_evacVehicles_index",0]);
 
 		if (isnil "_type") exitWith {};
 
 		//Case we choose aircrft
-		if (_type iskindof "helicopter") then
+		if ([_type] call MCCMK_fnc_evacFlies) then
 		{
-			_insetionArray = ["Free Landing (engine on)","Free Landing (engine off)","Infil","Exfil","Hover","Helocasting(Water)","Smoke Signal","Fast-Rope","Precise Landing","Paradrop","Water landing (engine on)","Water landing (engine off)","Sling load","Sling load drop","RTB"];
+			_insetionArray = ["Infil","Exfil","Move","Precise Move","Land","Land (engine on)","Sling load","Sling load drop","RTB","Fast-Rope","Rope extraction","Paradrop","Smoke Signal","Helocasting(Water)","Water landing (engine on)","Water landing (engine off)"];
 			(_mccdialog displayCtrl 44) ctrlShow true;
 		};
 
@@ -373,9 +386,12 @@ if (_action == 7) exitWith
 		{
 			_displayname = _x;
 			_index = _comboBox lbAdd _displayname;
-		} foreach _insetionArray;
+		} foreach ([_insetionArray, _type] call MCCMK_fnc_evacVtolList);	//(MK) a VTOL plane: no hover orders
 		[_comboBox] call MCCMK_fnc_evacInfilTips;
-		[_comboBox, 0] call MCC_fnc_comboRemember;
+		//(MK) back on the insertion chosen last (a refill is not a choice)
+		uiNamespace setVariable ["MCCMK_evacInsQuiet", true];
+		[_comboBox, "MCC_mccEvacInsertion"] call MCC_fnc_consoleListMemory;
+		uiNamespace setVariable ["MCCMK_evacInsQuiet", false];
 	};
 };
 
@@ -482,55 +498,37 @@ if (_action == 9) exitWith
 	_control ctrlShow true;
 
 	//------------------------------------------Convoy Generator--------------------------------------------------------
+	//(MK) the cars A to Z, "None" last; each row's value is its place in U_GEN_CAR ("None": one past the end, as before),
+	// read by make_convoy_WP and the Garage buttons; the remembered choice (MCC_convoyCar<n>Index) is that place
+	private _fnConvoyCars = {
+		params ["_cb", "_want"];
+		lbClear _cb;
+		private _rows = [];
+		{_rows pushBack [_x, _forEachIndex]} forEach U_GEN_CAR;
+		{
+			private _i = _cb lbAdd format ["%1", ((_x select 0) select 3) select 0];
+			_cb lbSetPicture [_i, ((_x select 0) select 3) select 1];
+			_cb lbSetValue [_i, _x select 1];
+		} forEach ([_rows, [], {toLower format ["%1", ((_x select 0) select 3) select 0]}] call BIS_fnc_sortBy);
+		_cb lbSetValue [_cb lbAdd "None", count U_GEN_CAR];
+		private _s = 0;
+		for "_r" from 0 to ((lbSize _cb) - 1) do {if ((_cb lbValue _r) == _want) exitWith {_s = _r}};
+		_cb lbSetCurSel _s;
+	};
 	_comboBox = (_mccdialog displayCtrl 50);		//fill combobox Car1
-	lbClear _comboBox;
-	{
-		_displayname = format ["%1",(_x select 3) select 0];
-		_index = _comboBox lbAdd _displayname;
-		_comboBox lbsetpicture [_index, (_x select 3) select 1];
-	} foreach U_GEN_CAR;
-	_index = _comboBox lbAdd "None";
-	_comboBox lbSetCurSel MCC_convoyCar1Index;
+	[_comboBox, MCC_convoyCar1Index] call _fnConvoyCars;
 
 	_comboBox =  (_mccdialog displayCtrl 51);		//fill combobox Car2
-	lbClear _comboBox;
-	{
-		_displayname = format ["%1",(_x select 3) select 0];
-		_index = _comboBox lbAdd _displayname;
-		_comboBox lbsetpicture [_index, (_x select 3) select 1];
-	} foreach U_GEN_CAR;
-	_index = _comboBox lbAdd "None";
-	_comboBox lbSetCurSel MCC_convoyCar2Index;
+	[_comboBox, MCC_convoyCar2Index] call _fnConvoyCars;
 
 	_comboBox =  (_mccdialog displayCtrl 52);		//fill combobox Car3
-	lbClear _comboBox;
-	{
-		_displayname = format ["%1",(_x select 3) select 0];
-		_index = _comboBox lbAdd _displayname;
-		_comboBox lbsetpicture [_index, (_x select 3) select 1];
-	} foreach U_GEN_CAR;
-	_index = _comboBox lbAdd "None";
-	_comboBox lbSetCurSel MCC_convoyCar3Index;
+	[_comboBox, MCC_convoyCar3Index] call _fnConvoyCars;
 
 	_comboBox =  (_mccdialog displayCtrl 53);		//fill combobox Car4
-	lbClear _comboBox;
-	{
-		_displayname = format ["%1",(_x select 3) select 0];
-		_index = _comboBox lbAdd _displayname;
-		_comboBox lbsetpicture [_index, (_x select 3) select 1];
-	} foreach U_GEN_CAR;
-	_index = _comboBox lbAdd "None";
-	_comboBox lbSetCurSel MCC_convoyCar4Index;
+	[_comboBox, MCC_convoyCar4Index] call _fnConvoyCars;
 
 	_comboBox =  (_mccdialog displayCtrl 54);		//fill combobox Car5
-	lbClear _comboBox;
-	{
-		_displayname = format ["%1",(_x select 3) select 0];
-		_index = _comboBox lbAdd _displayname;
-		_comboBox lbsetpicture [_index, (_x select 3) select 1];
-	} foreach U_GEN_CAR;
-	_index = _comboBox lbAdd "None";
-	_comboBox lbSetCurSel MCC_convoyCar5Index;
+	[_comboBox, MCC_convoyCar5Index] call _fnConvoyCars;
 
 	_comboBox =  (_mccdialog displayCtrl 55);;		//fill combobox HVT
 	lbClear _comboBox;
@@ -812,18 +810,13 @@ if (_action == 16) exitWith
 	} else {[false] call MCCMK_fnc_airdropPodMode};
 
 	_comboBox = _mccdialog displayCtrl MCC_AIRDROPTYPE;		//Airdrop Type
-	lbClear _comboBox;
-	{
-		_displayname = _x;
-		_comboBox lbAdd _displayname;
-	} foreach (["Vehicles", "Tracked", "Motorcycles", "Ships", "Ammo"] + (["", "Taru Pods"] select (_mode == 1) splitString "|"));	//(MK) Taru Pods: Slingload only
 	if !(_comboBox getVariable ["MCC_airdropListEH", false]) then {
 		_comboBox setVariable ["MCC_airdropListEH", true];
 		_comboBox ctrlAddEventHandler ["LBSelChanged", {
 			[_this select 1] call MCCMK_fnc_airdropList;
 		}];
 	};
-	_comboBox lbSetCurSel ((MCCMK_adMem getOrDefault ["type", 0]) min ((lbSize _comboBox) - 1));
+	[-1, true] call MCCMK_fnc_airdropList;	//(MK) Type: editor categories, Ammo and (Slingload) Taru Pods, A to Z
 	{
 		private _c = _mccdialog displayCtrl _x;
 		if !(_c getVariable ["MCC_airdropSyncEH", false]) then {

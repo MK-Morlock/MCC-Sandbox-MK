@@ -38,15 +38,15 @@ class MCC_zoneControls: MCC_RscControlsGroup
 			onButtonClick = "if (mcc_missionmaker == (name player)) then {MCC_zone_drawing= true;} else {player globalchat 'Access Denied'};";
 
 			x = 0.094000 * safezoneW;
-			y = 0.000000 * safezoneH;
+			y = 0.002000 * safezoneH;
 			w = 0.058000 * safezoneW;
-			h = 0.026000 * safezoneH;
+			h = 0.0219914 * safezoneH;
 		};
 
 
 		class MCC_gaiaBehaviorCombo: MCC_RscCombo
 		{
-			tooltip = "Behaviour";
+			tooltip = "Behaviour for Give to Gaia: the selected groups get the chosen zone and this behaviour\n(Occupy Zone doesn't use it)";	//(MK) says what uses it
 			idc = 1;
 			onLBSelChanged = "MCC_behavior_index = (lbcurSel (_this select 0))";
 

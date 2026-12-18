@@ -9,7 +9,7 @@ uiNamespace setVariable ["CP_ticketsWestText", _disp displayCtrl 1];
 uiNamespace setVariable ["CP_ticketsEastText", _disp displayCtrl 2];
 uiNamespace setVariable ["CP_deployPanelMiniMap", _disp displayCtrl 4];
 
-uiNamespace setVariable ["CP_flag", _disp displayCtrl 20];
+uiNamespace setVariable ["CP_flag", _disp displayCtrl ([20, 94882] select (player getVariable ["cpReady", true]))];	//(MK) squad / commander window: the flag in the Forces panel
 uiNamespace setVariable ["CP_side1", _disp displayCtrl 21];
 uiNamespace setVariable ["CP_side1Score", _disp displayCtrl 22];
 uiNamespace setVariable ["CP_side2", _disp displayCtrl 23];
@@ -56,10 +56,27 @@ if (player getVariable ["cpReady",true]) then {
 	CP_deployPanelMiniMap ctrlAddEventHandler ["Draw","_this call MCC_fnc_mapDrawPlayersWPConsole"];
 	{
 		private _cp = ctrlPosition (_disp displayCtrl _x);
+		_cp set [0, 0.36 * safezoneW];	//(MK) inside the bar under the map (as wide as the map)
 		_cp set [2, 0.27 * safezoneW];
 		(_disp displayCtrl _x) ctrlSetPosition _cp;
 		(_disp displayCtrl _x) ctrlCommit 0;
 	} forEach [9999,104,102];
+	//(MK) the panels lined up: the top bar and the bar under the map as wide as the map, the same gap all round; the
+	// Forces panel (with the flag) the full height on the right
+	{
+		_x params ["_idc", "_pos"];
+		(_disp displayCtrl _idc) ctrlSetPosition _pos;
+		(_disp displayCtrl _idc) ctrlCommit 0;
+	} forEach [
+		[2300, [0.1595 * safezoneW + safezoneX, 0.005 * safezoneH + safezoneY, 0.6355 * safezoneW, 0.105 * safezoneH]],
+		[94886, [0, 0, 0.6355 * safezoneW, 0.105 * safezoneH]],
+		[2301, [0.1595 * safezoneW + safezoneX, 0.895 * safezoneH + safezoneY, 0.6355 * safezoneW, 0.1 * safezoneH]],
+		[103, [0.33 * safezoneW, 0.049 * safezoneH, 0.0257812 * safezoneW, 0.033 * safezoneH]],
+		[1919, [0.01 * safezoneW, 0.035 * safezoneH, 0.15 * safezoneW, 0.03 * safezoneH]]
+	];
+	{(_disp displayCtrl _x) ctrlShow false} forEach [20, 94885];	// (the flag in the top bar; the bar's own background - the panel is under it)
+	//(MK) the Map Layers button bottom right of the map: the contour map set up, shown if it was chosen last time
+	["init", "cp"] call MCC_fnc_consoleMapLayers;
 
 	(_disp displayCtrl 94864) ctrlAddEventHandler ["LBSelChanged", {
 		params ["_c","_i"];
@@ -67,9 +84,11 @@ if (player getVariable ["cpReady",true]) then {
 		private _p = ((_c getVariable ["MCCMK_taskPos",[]]) param [_c lbValue _i, [0,0,0]]);
 		_c lbSetCurSel -1;
 		if ((_p distance2D [0,0,0]) > 1) then {
-			private _m = (ctrlParent _c) displayCtrl 4;
-			_m ctrlMapAnimAdd [0.3, ctrlMapScale _m, _p];
-			ctrlMapAnimCommit _m;
+			//(MK) both maps (normal and contour)
+			{
+				private _m = (ctrlParent _c) displayCtrl _x;
+				if (!isNull _m) then {_m ctrlMapAnimAdd [0.3, ctrlMapScale _m, _p]; ctrlMapAnimCommit _m};
+			} forEach [4, 94887];
 		};
 	}];
 } else {
@@ -524,9 +543,11 @@ if (missionNamespace getvariable ["CP_activated",false]) then {
 					private _u = objectFromNetId (_c lbData _i);
 					_c lbSetCurSel -1;
 					if (!isNull _u) then {
-						private _m = (ctrlParent _c) displayCtrl 4;
-						_m ctrlMapAnimAdd [0.3, ctrlMapScale _m, getPosVisual (vehicle _u)];
-						ctrlMapAnimCommit _m;
+						//(MK) both maps (normal and contour)
+						{
+							private _m = (ctrlParent _c) displayCtrl _x;
+							if (!isNull _m) then {_m ctrlMapAnimAdd [0.3, ctrlMapScale _m, getPosVisual (vehicle _u)]; ctrlMapAnimCommit _m};
+						} forEach [4, 94887];
 					};
 				}];
 			};
@@ -540,7 +561,7 @@ if (missionNamespace getvariable ["CP_activated",false]) then {
 					if (_x == leader _x) then {_tip = _tip + ", squad leader"};
 					if (_veh != _x) then {_tip = _tip + ", in " + getText (configFile >> "CfgVehicles" >> typeOf _veh >> "displayName")};
 					_rows pushBack [
-						if (_x == player) then {name _x + " (you)"} else {name _x},
+						name _x,
 						if ((lifeState _x) == "INCAPACITATED") then {"Down"} else {str (round ((1 - damage _x) * 100)) + "%"},
 						_ic, _tip, netId _x
 					];

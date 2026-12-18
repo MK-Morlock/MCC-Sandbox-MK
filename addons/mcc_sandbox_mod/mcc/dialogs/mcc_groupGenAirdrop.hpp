@@ -423,7 +423,7 @@ class MCC_airdropDialogControls:MCC_RscControlsGroup
 			w = 0.057300* safezoneW;
 			h = 0.022000* safezoneH;
 			onButtonClick = __EVAL("[3] execVM '"+MCCPATH+"mcc\general_scripts\cas\cas_request.sqf'");
-			tooltip = "Add the current airdrop to the player's console"; //--- ToDo: Localize;
+			tooltip = "Add the current airdrop to the Commander Console's airdrop list"; //--- ToDo: Localize;
 		};
 		class MCC_CSClose: MCCBTN_S
 		{

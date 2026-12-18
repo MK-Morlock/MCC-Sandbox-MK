@@ -1,5 +1,7 @@
-if !(call MCCMK_fnc_mccActive) exitWith {_this spawn {waitUntil {sleep 2; call MCCMK_fnc_mccActive}; _this call MCCMK_fnc_squadRearmInit}};
+if !(["MCCMK_squadRearmMode", 1] call MCCMK_fnc_featureOn) exitWith {[_this, "MCCMK_squadRearmMode", 1, "MCCMK_fnc_squadRearmInit"] spawn MCCMK_fnc_featureWait};
 if (!hasInterface) exitWith {};
+if (!isNil "MCCMK_srStarted") exitWith {};
+MCCMK_srStarted = true;
 
 MCCMK_srHasIDs = (supportInfo "u:actionIDs*") isNotEqualTo [];
 MCCMK_srHeld = {
@@ -9,7 +11,7 @@ MCCMK_srHeld = {
 };
 MCCMK_srUseAce = {isClass (configFile >> "CfgPatches" >> "ace_arsenal") && {(missionNamespace getVariable ["MCCMK_squadArsenalType", 0]) == 0}};
 MCCMK_srVATitle = {["Virtual Arsenal", "ACE Arsenal"] select (call MCCMK_srUseAce)};
-MCCMK_srOn = {(missionNamespace getVariable ["MCCMK_squadRearm", true]) && {(call MCCMK_fnc_trgmMode) != 1}};
+MCCMK_srOn = {(["MCCMK_squadRearmMode", 1] call MCCMK_fnc_featureOn) && {(call MCCMK_fnc_trgmMode) != 1}};
 MCCMK_srBoxTypes = ["ReammoBox_F", "ReammoBox", "Cargo_base_F"];
 MCCMK_srAmmoTypes = ["MCC_ammoBox", "MCC_crateAmmo", "MCC_crateAmmoBigWest", "MCC_crateAmmoBigEast", "MCC_crateAmmoBigEast_black"];
 MCCMK_srNoTypes = ["MCC_crateSupply", "MCC_crateFuel", "MCC_crateSupplyBigWest", "MCC_crateFuelBigWest", "MCC_crateSupplyBigEast", "MCC_crateFuelBigEast", "MCC_crateSupplyBigEast_black", "MCC_crateFuelBigEast_black"];
@@ -116,7 +118,7 @@ MCCMK_srAddUnitActions = {
 			"Unstick AI",
 			{[_this select 0] call MCCMK_srUnstick},
 			nil, -100, false, true, "",
-			"(call MCCMK_srOn) && {[_this, _target] call MCCMK_srSel}",
+			"(call MCCMK_srOn) && {['MCCMK_unitSwitchMode', 1] call MCCMK_fnc_featureOn} && {[_this, _target] call MCCMK_srSel}",
 			12
 		]];
 	};
@@ -199,7 +201,6 @@ MCCMK_srEnsure = {
 		private _u = _x;
 		if (alive _u && {local _u} && {isNil {_u getVariable "MCCMK_defaultLoadout"}}) then {
 			_u setVariable ["MCCMK_defaultLoadout", getUnitLoadout _u, true];
-			["INFO", "squad rearm", "default loadout saved for %1 (as he started)", [name _u]] call MCC_fnc_log;
 		};
 		if (_u != player) then {[_u] call MCCMK_srAddUnitActions};
 	} forEach _us;
@@ -239,11 +240,8 @@ MCCMK_srNoteClose = {
 		private _u = _rec param [0, player];
 		if (isNull _u || {!alive _u}) exitWith {};
 		private _now = getUnitLoadout _u;
-		if ((count _rec) > 1 && {(_rec select 1) isEqualTo _now}) exitWith {
-			["INFO", "squad rearm", "%1 closed with no change for %2 - not saved", [_label, name _u]] call MCC_fnc_log;
-		};
+		if ((count _rec) > 1 && {(_rec select 1) isEqualTo _now}) exitWith {};
 		_u setVariable [_var, _now, true];
-		["INFO", "squad rearm", "%1 saved for %2 - %3", [["last VA loadout", "default loadout"] select (_var == "MCCMK_defaultLoadout"), name _u, _label]] call MCC_fnc_log;
 	};
 };
 

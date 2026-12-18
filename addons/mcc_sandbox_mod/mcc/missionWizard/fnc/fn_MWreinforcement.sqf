@@ -69,6 +69,7 @@ private _qrfZone = if (_zoneNumber isEqualType "") then {_zoneNumber} else {str 
 private _qrfMission = "";
 private _missionOver = {
 	private _reg = missionNamespace getVariable ["MCC_generatedMissions", createHashMap];
+	if (_qrfMission == "") then {_qrfMission = _trigger getVariable ["MCCMK_genId", ""]};	//(MK) its trigger is marked as the mission's
 	if (_qrfMission == "") then {
 		{if (_qrfZone in (_y getOrDefault ["zones", []])) exitWith {_qrfMission = _x}} forEach _reg;
 	};
@@ -102,8 +103,11 @@ for "_i" from 0 to ((count _cond) - 1) step 1 do	//(MK) one pass per wave (there
 	//(MK) a faction without cars: the motorised QRF uses the side's vanilla trucks (MCC_fnc_reinforcement), as the
 	// helicopter QRF uses the side's vanilla helicopter
 
-	while {!_found} do
+	//(MK) at most 200 tries (no road in range, or players all around): then this wave is skipped
+	private _mkTries = 0;
+	while {!_found && {_mkTries < 200}} do
 	{
+		_mkTries = _mkTries + 1;
 		_dir = if (_fromDir >= 0) then {_fromDir - 45 + random 90} else {floor random 360};
 		_distance = (floor (random 1000)) + (if (_rfc == 0) then {2000} else {1000});
 		_newPos = [_missionCenterTriggerPos, _distance, _dir] call BIS_fnc_relPos;
@@ -116,6 +120,7 @@ for "_i" from 0 to ((count _cond) - 1) step 1 do	//(MK) one pass per wave (there
 			} forEach allUnits;
 		};
 	};
+	if (!_found) then {continue};
 
 	while {((1-(_side countSide (list _trigger))/_tlist) < (_cond select _i)) && {!(call _missionOver)}} do {sleep 10};
 	if (call _missionOver) exitWith {};	//(MK) the mission is over: no more waves
@@ -175,6 +180,16 @@ for "_i" from 0 to ((count _cond) - 1) step 1 do	//(MK) one pass per wave (there
 
 		};
 	};
+
+	//(MK) its zone deleted (Delete Zones): the wave goes to another of the mission's zones that still exists - none left,
+	// no more waves (a missing zone marker would send GAIA to the map's corner)
+	private _live = (call MCCMK_fnc_zoneNumbers) apply {str _x};
+	if !((if (_zoneNumber isEqualType "") then {_zoneNumber} else {str _zoneNumber}) in _live) then {
+		call _missionOver;
+		private _left = (((missionNamespace getVariable ["MCC_generatedMissions", createHashMap]) getOrDefault [_qrfMission, createHashMap]) getOrDefault ["zones", []]) select {_x in _live};
+		_zoneNumber = if (_left isEqualTo []) then {-1} else {parseNumber (_left select 0)};
+	};
+	if (_zoneNumber isEqualTo -1) exitWith {};
 
 	//spawn
 	_ar =	[ "Reinforcement"

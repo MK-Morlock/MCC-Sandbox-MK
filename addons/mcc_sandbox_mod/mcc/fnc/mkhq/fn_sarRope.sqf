@@ -40,13 +40,13 @@ private _all = +_who;
 private _deck = if (_deckOn) then {((getPosASL _tgt) select 2) + 1} else {0};
 private _c = if (_deckOn) then {getPos _tgt} else {[_who] call _centre};
 // (MK) MCCMK_fnc_heliHoverAt: the pilot's own approach, then carried over the boat - following it as
-// it drifts - or the middle of the swimmers, and held there, 15 m up. (MK) the ropes drop once it is HELD over the boat
+// it drifts - or the middle of the swimmers, and held there, 25 m up. (MK) the ropes drop once it is HELD over the boat
 // - or, if it hasn't settled but is within 6 m of it, anyway (the hold goes on keeping it there). Over 6 m off: another
 // try (30 s each), 6 minutes at most, then the ropes drop wherever it is.
 private _tHold = time + 360;
 private _ready = false;
 while {!_ready && {alive _heli} && {alive (driver _heli)} && {time < _tHold}} do {
-	_ready = [_heli, [[_c select 0, _c select 1, 0], _tgt] select _deckOn, 15, {alive _heli}] call MCCMK_fnc_heliHoverAt;
+	_ready = [_heli, [[_c select 0, _c select 1, 0], _tgt] select _deckOn, 25, {alive _heli}] call MCCMK_fnc_heliHoverAt;	//(MK) 25 m (was 15): AI pilots hold it steadily
 	if (!_ready) then {_ready = (_heli distance2D ([_c, getPos _tgt] select _deckOn)) < 6};
 };
 // (MK) the ropes are measured from where it is NOW, so the hold keeps this height from here
@@ -56,7 +56,7 @@ if (_hsp isNotEqualTo []) then {
 	private _baseZ = if (_spt isEqualType objNull) then {((getPosASL _spt) select 2) + 1} else {_spt select 2};
 	_heli setVariable ["MCCMK_holdSpot", [_spt, (((getPosASL _heli) select 2) - _baseZ) max 5], true];
 };
-[_heli, true] call MCCMK_fnc_heliDoorsAll;	// (MK) doors open while the ropes are down
+[_heli, true] call MCCMK_fnc_heliRopeDoors;	// (MK) the ramp (doors, with no ramp) open while the ropes are down
 // (MK) each rope MEASURED: from its point on the helicopter straight down to whatever is under it - the boat's deck, or
 // the sea - so its end is at the deck / the water
 private _ropeLen = {
@@ -202,7 +202,7 @@ while {alive _heli && {alive (driver _heli)}} do {
 		private _sw = _who select {vehicle _x == _x};
 		if (_sw isNotEqualTo [] && {_up == 0}) then {
 			private _c2 = [_sw] call _centre;
-			if ((_c2 distance2D (getPos _heli)) > 10) then {[_heli, [_c2 select 0, _c2 select 1, 0], 15] remoteExec ["MCCMK_fnc_heliHold", _heli]};
+			if ((_c2 distance2D (getPos _heli)) > 10) then {[_heli, [_c2 select 0, _c2 select 1, 0], 25] remoteExec ["MCCMK_fnc_heliHold", _heli]};
 		};
 	};
 	sleep 1;

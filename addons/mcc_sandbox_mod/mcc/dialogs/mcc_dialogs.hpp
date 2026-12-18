@@ -927,7 +927,7 @@ class MCC_RscMapControl : RscMapControl
 	scaleMax = 1;
 	scaleMin = 0.001;
 	moveOnEdges = 1;
-	colorOutside[] = {0.439,0.514,0.620,1};
+	colorOutside[] = {0.439,0.514,0.620,1};	//(MK) the colour of the open sea on the map, so its edge doesn't show
 };
 
 class MCC_RscSlider

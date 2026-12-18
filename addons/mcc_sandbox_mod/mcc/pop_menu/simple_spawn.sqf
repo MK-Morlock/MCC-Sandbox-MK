@@ -1,8 +1,11 @@
 private _unitspawned = grpNull;
 private _dummy = nil;
+private _grp = grpNull;	//(MK) a crewed vehicle's crew group - declared here so the Behaviour / Commandable step at the end can see it
 private _vehicleClass = "";
 private "_tempInit";
-params ["_pos", "_dir", "_class", "_type", "_faction", "_notEmpty", "_init", "_name", "_loc", ["_align", false, [false]], ["_beh", "hold", [""]], ["_cmd", false, [false]], ["_landed", true, [true, 0]], ["_lights", "", [""]]];
+params ["_pos", "_dir", "_class", "_type", "_faction", "_notEmpty", "_init", "_name", "_loc", ["_align", false, [false]], ["_beh", "hold", [""]], ["_cmd", false, [false]], ["_landed", true, [true, 0]], ["_lights", "", [""]], ["_cache", false, [false]], ["_myFac", "", [""]], ["_freeze", false, [false]]];
+//(MK) _cache: GAIA caches the placed soldier's / crew's group (the 3D Editor's Cache tick); _myFac: "Spawn on my side" -
+// a crewed vehicle goes to that faction's side, crewed by its soldiers (MCCMK_fnc_crewFix); _freeze: the 3D Editor's Freeze (L)
 //(MK) Start as a number too: 0 flying, 1 landed, 2 on the water (afloat)
 private _start3D = if (_landed isEqualType 0) then {_landed} else {[0, 1] select _landed};
 _landed = _start3D > 0;
@@ -18,6 +21,7 @@ if ( ( (isServer) && ( (_loc == 0) || !(MCC_isHC) ) ) || ( (MCC_isLocalHC) && (_
 				case "MAN":
 				{
 					_unitspawned = createGroup (((getNumber (configFile >> "CfgVehicles" >> _class >> "side")) call BIS_fnc_sideType));
+					if (_cache) then {_unitspawned setVariable ["mcc_gaia_cache", true, true]};
 					_dummy = _unitspawned createUnit [_class, _pos, [], 0, "NONE"];
 					_dummy setpos _pos;
 					_dummy setdir _dir;
@@ -89,6 +93,7 @@ if ( ( (isServer) && ( (_loc == 0) || !(MCC_isHC) ) ) || ( (MCC_isLocalHC) && (_
 						private _veh = objNull;
 						private _crew = [];
 						_side = (((getNumber (configFile >> "CfgVehicles" >> _class >> "side")) call BIS_fnc_sideType));
+						if (_myFac != "") then {_side = [east, west, resistance, civilian] param [getNumber (configFile >> "CfgFactionClasses" >> _myFac >> "side"), _side]};
 
 						private _fly = (_class isKindOf "Air") && {!_landed};
 						if (_fly) then {
@@ -122,6 +127,8 @@ if ( ( (isServer) && ( (_loc == 0) || !(MCC_isHC) ) ) || ( (MCC_isLocalHC) && (_
 						};
 
 						_crew = [_veh, _grp] call BIS_fnc_spawnCrew;
+						if (_myFac != "") then {[_veh, _myFac] call MCCMK_fnc_crewFix};
+						if (_cache) then {_grp setVariable ["mcc_gaia_cache", true, true]};
 						_dummy = [_veh,_crew,_grp];
 
 						(_dummy select 0) setSkill ["aimingspeed", (missionNamespace getVariable ["MCC_AI_Aim",0.1])];
@@ -191,6 +198,11 @@ if ( ( (isServer) && ( (_loc == 0) || !(MCC_isHC) ) ) || ( (MCC_isLocalHC) && (_
 					_dummy setpos _pos;
 					_dummy setdir _dir;
 					if (_align) then {_dummy setVectorUp (surfaceNormal _pos)};
+					//(MK) 3D editor Freeze (L): a prop - not a vehicle or an ammo box - placed with physics off, so it stays as
+					// placed (trees and bushes don't fall over); simulation is switched off by the server
+					if (_freeze && {!(_dummy isKindOf "AllVehicles")} && {!(_dummy isKindOf "ReammoBox_F")} && {!(_dummy isKindOf "ReammoBox")}) then {
+						if (isServer) then {_dummy enableSimulationGlobal false} else {[_dummy, false] remoteExec ["enableSimulationGlobal", 2]};
+					};
 					sleep 0.01;
 
 					_tempInit = _init;
@@ -237,8 +249,16 @@ if ( ( (isServer) && ( (_loc == 0) || !(MCC_isHC) ) ) || ( (MCC_isLocalHC) && (_
 	{
 		private _placeGrp = grpNull;
 		if (_type == "MAN" && {!isNil "_unitspawned"} && {_unitspawned isEqualType grpNull}) then {_placeGrp = _unitspawned};
-		if (_type == "VEHICLE" && {_notEmpty} && {!isNil "_grp"} && {_grp isEqualType grpNull}) then {_placeGrp = _grp};
-		if (!isNull _placeGrp) then {[_placeGrp, _beh, _cmd] call MCC_fnc_applyPlaceBehaviour};
+		private _mkBeh = _beh;
+		if (_type == "VEHICLE" && {_notEmpty} && {!isNull _grp}) then {
+			_placeGrp = _grp;
+			//(MK) a drone's crew is in the group the game made for it, not this one
+			private _mkCrew = crew (_dummy select 0);
+			if ((units _grp) isEqualTo [] && {_mkCrew isNotEqualTo []}) then {_placeGrp = group (_mkCrew select 0)};
+			//(MK) an aircraft placed flying is not held - Hold position would switch its engine off in the air
+			if ((toLower _beh) == "hold" && {(_dummy select 0) isKindOf "Air"} && {!_landed}) then {_mkBeh = "bis"};
+		};
+		if (!isNull _placeGrp) then {[_placeGrp, _mkBeh, _cmd] call MCC_fnc_applyPlaceBehaviour};
 		MCC_lastSpawn set [count MCC_lastSpawn,_dummy];
 		publicVariable "MCC_lastSpawn";
 	};

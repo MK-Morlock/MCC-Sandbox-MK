@@ -70,6 +70,8 @@ class MCCDLG_NAME {
   mcc_consoleF5,
   mcc_consoleF6,
   MCC_ConsoleExitButton,
+  MCC_ConsoleMapRulerDirLabel,
+  MCC_ConsoleMapRulerDisLabel,
   MCC_ConsoleMapRulerDir,
   MCC_ConsoleMapRulerDis,
   MCC_ConsoleMapRulerButton,
@@ -106,7 +108,8 @@ class MCCDLG_NAME {
   MCC_ConsoleResFolderOut,
   MCC_ConsoleHelpRound,
   MCC_ConsoleHelpLabel,
-  MCC_ConsoleHelp
+  MCC_ConsoleHelp,
+  MCCMK_ccHelpPanel
   };
 
  //========================================= Background========================================
@@ -217,7 +220,7 @@ class mcc_consoleZoomHold: MCC_RscButtonConsoleKey
 	y = 0.829871 * safezoneH + safezoneY;
 	w = 0.0229167 * safezoneW;
 	h = 0.0329871 * safezoneH;
-	tooltip = "Zoom hold - light on: the map keeps your zoom and position, and opens where you left it. Light off: the map follows the evac helicopter you send.";
+	tooltip = "Zoom hold - light on: the map keeps your zoom and position, and opens where you left it. Light off: the map follows the evac vehicle you send.";
 	onButtonClick = "['toggle'] call MCCMK_fnc_ccMapView";
 };
 class mcc_consoleZoomLight: MCC_RscPicture
@@ -528,9 +531,9 @@ class mcc_consoleZoomLight: MCC_RscPicture
 	{
 		idc = 2030;
 		x = 0.205 * safezoneW + safezoneX;
-		y = 0.5675 * safezoneH + safezoneY;
+		y = 0.5015 * safezoneH + safezoneY;	//(MK) two rows taller, upwards (name, ground control and smoke at the bottom): 0.5675 before
 		w = 0 * safezoneW;
-		h = 0.154 * safezoneH;
+		h = 0.220 * safezoneH;
 		class controls
 		{
 			class MCC_ConsoleEvacBkcg: MCC_RscText
@@ -543,7 +546,7 @@ class mcc_consoleZoomLight: MCC_RscPicture
 				x = 0 * safezoneW;
 				y = 0 * safezoneH;
 				w = 0.257813 * safezoneW;
-				h = 0.154 * safezoneH;
+				h = 0.220 * safezoneH;
 			};
 
 			class MCC_ConsoleEvacText: MCC_RscText
@@ -572,6 +575,27 @@ class mcc_consoleZoomLight: MCC_RscPicture
 				colorBackground[] = {1,1,1,0};
 				sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
 				font = "RobotoCondensed";
+			};
+			class MCCMK_ConsoleEvacLock: MCC_RscCheckbox
+			{
+				idc = 94815;
+				tooltip = "Ticked: the Evac tab stays open - after Evac 1WP / Evac 3WP and the map click,\nand when the Commander console is opened again";
+				x = 0.174800 * safezoneW;
+				y = 0.015722 * safezoneH;
+				w = 0.010500 * safezoneW;
+				h = 0.018000 * safezoneH;
+				onCheckedChanged = "profileNamespace setVariable ['MCCMK_ccEvacLock', (_this select 1) == 1]";
+			};
+			class MCCMK_ConsoleEvacLockText: MCC_RscText
+			{
+				idc = -1;
+				text = "Lock tab";
+				x = 0.186000 * safezoneW;
+				y = 0.008222 * safezoneH;
+				w = 0.050000 * safezoneW;
+				h = 0.033 * safezoneH;
+				colorText[] = {0.62,0.65,0.68,1};
+				sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
 			};
 			class MCC_ConsoleEvacTypeText: MCC_RscText
 			{
@@ -664,7 +688,7 @@ class mcc_consoleZoomLight: MCC_RscPicture
 				idc = -1;
 				onButtonClick = __EVAL("[0] execVM '"+MCCPATH+"mcc\general_scripts\console\evacwp.sqf'");
 
-				text = "Send EVAC";
+				text = "Evac 1WP";
 				x = 0.174800 * safezoneW;
 				y = 0.052222 * safezoneH;
 				w = 0.060000 * safezoneW;
@@ -676,7 +700,7 @@ class mcc_consoleZoomLight: MCC_RscPicture
 				idc = -1;
 				onButtonClick = __EVAL("nul=[1] execVM '"+MCCPATH+"mcc\general_scripts\console\evacwp.sqf'");
 
-				text = "Send EVAC 3 WP";
+				text = "Evac 3WP";
 				x = 0.174800 * safezoneW;
 				y = 0.118222 * safezoneH;	//(MK) level with Flight Height
 				w = 0.060000 * safezoneW;
@@ -684,13 +708,104 @@ class mcc_consoleZoomLight: MCC_RscPicture
 				tooltip = "Send the selected EVAC - click 3 waypoints on the mini-map";
 			};
 
+			//(MK) the selected evac's name (Rename), ground control and the sling load smoke (MCCMK_fnc_evacGround)
+			class MCCMK_ConsoleEvacNameText: MCC_RscText
+			{
+				idc = -1;
+				text = "Name";
+				x = 0.004635 * safezoneW;
+				y = 0.151222 * safezoneH;
+				w = 0.0567187 * safezoneW;
+				h = 0.022 * safezoneH;
+				colorText[] = {0.62,0.65,0.68,1};
+				colorBackground[] = {1,1,1,0};
+				sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
+				font = "RobotoCondensed";
+			};
+			class MCCMK_ConsoleEvacName: MCC_RscText
+			{
+				idc = 94894;
+				type = 2;
+				style = 0;
+				text = "";
+				tooltip = "The selected evac's name - change it and press Rename";
+				x = 0.06651 * safezoneW;
+				y = 0.151222 * safezoneH;
+				w = 0.103125 * safezoneW;
+				h = 0.022 * safezoneH;
+				sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
+			};
+			class MCCMK_ConsoleEvacRename: MCCBTN_S
+			{
+				idc = -1;
+				text = "Rename";
+				tooltip = "Rename the selected evac to the name in the box";
+				x = 0.174800 * safezoneW;
+				y = 0.151222 * safezoneH;
+				w = 0.060000 * safezoneW;
+				h = 0.022000 * safezoneH;
+				onButtonClick = "['rename', 'cc'] call MCCMK_fnc_evacGround";
+			};
+			class MCCMK_ConsoleEvacGroundText: MCCMK_ConsoleEvacNameText
+			{
+				text = "Ground Control";
+				y = 0.184222 * safezoneH;
+			};
+			class MCCMK_ConsoleEvacGround: MCC_RscCheckbox
+			{
+				idc = 94895;
+				tooltip = "Ground control for the selected evac: its orders in the scroll menu (or ACE menu) of players out of\nthe vehicle, from anywhere. Unticked: taken away; it carries on with its order.";
+				x = 0.06651 * safezoneW;
+				y = 0.188222 * safezoneH;
+				w = 0.010500 * safezoneW;
+				h = 0.018000 * safezoneH;
+				onCheckedChanged = "['tick', 'cc', (_this select 1) == 1] call MCCMK_fnc_evacGround";
+			};
+			class MCCMK_ConsoleEvacSmokeText: MCCMK_ConsoleEvacNameText
+			{
+				text = "Smoke";
+				x = 0.135 * safezoneW;
+				y = 0.184222 * safezoneH;
+				w = 0.023 * safezoneW;
+			};
+			class MCCMK_ConsoleEvacLights: MCC_RscCombo
+			{
+				idc = 94901;
+				tooltip = "Headlights of the selected evac car or boat (not helicopters):\nDefault: left to Arma - the driver decides.\nParked: off once parked for the time in Addon Options, MCCMK General.\nDRL: on in daylight while it drives relaxed, off when parked.";
+				onLoad = "['lightsCombo', _this select 0] call MCCMK_fnc_evacGround";
+				onLBSelChanged = "['lightsSet', _this select 0, _this select 1, 'cc'] call MCCMK_fnc_evacGround";
+				x = 0.082 * safezoneW;
+				y = 0.184222 * safezoneH;
+				w = 0.05 * safezoneW;
+				h = 0.022 * safezoneH;
+				sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
+			};
+			class MCCMK_ConsoleEvacSmoke: MCCMK_ConsoleEvacGround
+			{
+				idc = 94897;
+				tooltip = "Sling loads: smoke marks the load when it is set down - on the load once it is down, or at the\ndrop point as the vehicle comes in when a player is aboard. The same setting as the Smoke tick\nin the sling load vehicle list and the scroll / ACE menus.";
+				x = 0.1585 * safezoneW;
+				onCheckedChanged = "profileNamespace setVariable ['MCCMK_slingSmoke', (_this select 1) == 1]";
+			};
+			class MCCMK_ConsoleEvacSmokeCol: MCC_RscCombo
+			{
+				idc = 94898;
+				tooltip = "The sling load smoke's colour";
+				onLoad = "['smokeCombo', _this select 0] call MCCMK_fnc_evacGround";
+				onLBSelChanged = "['smokeSet', _this select 0, _this select 1] call MCCMK_fnc_evacGround";
+				x = 0.174800 * safezoneW;
+				y = 0.184222 * safezoneH;
+				w = 0.060000 * safezoneW;
+				h = 0.022 * safezoneH;
+				sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
+			};
 			class MCC_ConsoleEvacFolderIn: MCC_RscButtonMenu
 			{
 				idc = 1030;
 				x = 0.237813 * safezoneW;
 				y = 0 * safezoneH;
 				w = 0.02 * safezoneW;
-				h = 0.154 * safezoneH;
+				h = 0.220 * safezoneH;
 				text = "<<";
 			};
 		};
@@ -1146,33 +1261,42 @@ class mcc_consoleZoomLight: MCC_RscPicture
 	class MCC_ConsoleMapRulerButton: MCCBTN_S {
 		idc = MCC_ConsoleMapRulerButton;
 		text = "Ruler";
-		tooltip = "Activate the map ruler - left click on the map and drag from\none point to another to measure distance and direction";
+		tooltip = "Map ruler - click, then drag on the map from one point to another to measure direction and distance.\nThe line stays, with a red cross on the end: drag the cross to move it.\nClick Ruler again to clear it and draw a new one.";
 		x = 0.517188 * safezoneW + safezoneX;
 		y = 0.7698 * safezoneH + safezoneY;
-		w = 0.0630208 * safezoneW;
+		w = 0.045 * safezoneW;
 		h = 0.022 * safezoneH;
-		onButtonClick =  "MCC_ConsoleRuler = true";
+		onButtonClick =  "['button'] call MCCMK_fnc_mapMarks";
 	};
 
-	class MCC_ConsoleMapRulerDir: MCC_RscText {
+	class MCC_ConsoleMapRulerDirLabel: MCC_RscText {
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
 			colorText[] = {0.62,0.65,0.68,1};
-		idc = MCC_ConsoleMapRulerDir;
+		idc = -1;
 		text = "Direction";
-		x = 0.586 * safezoneW + safezoneX;
+		x = 0.567188 * safezoneW + safezoneX;
 		y = 0.7698 * safezoneH + safezoneY;
-		w = 0.07 * safezoneW;
+		w = 0.035 * safezoneW;
 		h = 0.022 * safezoneH;
 	};
-	class MCC_ConsoleMapRulerDis: MCC_RscText {
-			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
-			colorText[] = {0.62,0.65,0.68,1};
-		idc = MCC_ConsoleMapRulerDis;
+	class MCC_ConsoleMapRulerDisLabel: MCC_ConsoleMapRulerDirLabel {
 		text = "Distance";
-		x = 0.66 * safezoneW + safezoneX;
+		x = 0.654188 * safezoneW + safezoneX;
+		w = 0.038 * safezoneW;
+	};
+	class MCC_ConsoleMapRulerDir: MCC_RscText {
+			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.8)";
+			colorText[] = {1,1,1,1};
+		idc = MCC_ConsoleMapRulerDir;
+		text = "";
+		x = 0.602188 * safezoneW + safezoneX;
 		y = 0.7698 * safezoneH + safezoneY;
-		w = 0.08 * safezoneW;
+		w = 0.045 * safezoneW;
 		h = 0.022 * safezoneH;
+	};
+	class MCC_ConsoleMapRulerDis: MCC_ConsoleMapRulerDir {
+		idc = MCC_ConsoleMapRulerDis;
+		x = 0.692188 * safezoneW + safezoneX;
 	};
 	class MCC_ConsoleInfoLiveFeedNormal: MCCBTN_R {
 		idc = MCC_CONSOLEINFOLIVEFEEDNORMAL;
@@ -1275,14 +1399,28 @@ class mcc_consoleZoomLight: MCC_RscPicture
 	class MCC_ConsoleHelp: MCC_RscStructuredText
 	{
 		idc = -1;
-		text = "";	//(?) is the label under it; this control only opens the help
+		text = "";	//(?) is the label under it; this control only shows the help
 		colorBackground[] = {0,0,0,0};	//the rounded button under it is MCC_ConsoleHelpRound
-		onMouseEnter = "[_this, true,[12,12],'console'] spawn MCC_fnc_help";
+		onMouseEnter = "[true, 'cc'] spawn MCCMK_fnc_consoleHelp";
+		onMouseExit = "[false, 'cc'] spawn MCCMK_fnc_consoleHelp";
 
 		x = 0.20775 * safezoneW + safezoneX;
 		y = 0.7295 * safezoneH + safezoneY;
 		w = 0.0145 * safezoneW;
 		h = 0.022 * safezoneH;
+	};
+	//(MK) the help text's own panel: beside the support tabs, its top in line with the first tab's (MCCMK_fnc_consoleHelp) -
+	// the (?) used to grow upwards from the map's bottom left, too short for its six tips
+	class MCCMK_ccHelpPanel: MCC_RscStructuredText
+	{
+		idc = 94908;
+		text = "";
+		colorBackground[] = {0.11,0.12,0.13,0.96};
+		onLoad = "(_this select 0) ctrlShow false";
+		x = 0.229 * safezoneW + safezoneX;
+		y = 0.2435 * safezoneH + safezoneY;
+		w = 0.2 * safezoneW;
+		h = 0.36 * safezoneH;
 	};
 	//=================================Buttons=============================================
 	class MCC_ConsoleExitButton: MCC_RscButtonConsoleKey {

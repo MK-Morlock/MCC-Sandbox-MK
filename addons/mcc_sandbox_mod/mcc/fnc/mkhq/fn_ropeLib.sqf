@@ -3,21 +3,70 @@
 	addon ships with MCC MK unchanged: animations, sounds, rope points and its rappelling code) and Advanced Pickup Rope
 	(Dash; the STABO adaptation's code, below as it is - MK_APR_Pickup_Rope, MK_APR_Client_Pickup_Rope; not its own player
 	action loop, MCC MK has its own actions).
-	"Rope animation" (MCCMK Commander Console > Ropes): Harness - descents (MCC's fast-rope) by Advanced Rappelling, one rope
+	Always the harness (the "Rope animation" option is gone): descents (MCC's fast-rope) by Advanced Rappelling, one rope
 	per man, swinging with the rotor wash, the wind and the helicopter; players hold S (Shift: faster), AI go by themselves.
 	Ascents by Advanced Pickup Rope: players W up / S down; AI winched up by themselves (MCCMK_fnc_ropeAIUp - the same loop
-	with "up" held). Ladder: MCC's own (the vanilla ladder pose). Advanced Rappelling not loaded: Ladder.
+	with "up" held). Only with Advanced Rappelling not loaded (it ships with MCC MK): MCC's own ladder (the vanilla ladder pose).
 */
-MCCMK_ropeHarness = {(missionNamespace getVariable ["MCCMK_ropeAnim", 0]) == 0 && {!isNil "ARMK_Rappel_From_Heli"} && {!isNil "ARMK_Get_Heli_Rappel_Points"}};
+MCCMK_ropeHarness = {!isNil "ARMK_Rappel_From_Heli" && {!isNil "ARMK_Get_Heli_Rappel_Points"}};
 MCCMK_ropeOverBoat = {
 	params [["_h", objNull], ["_b", objNull]];
 	if (!isServer || {isNull _h} || {isNull _b} || {isNull (driver _h)} || {isPlayer (driver _h)} || {isNil {_h getVariable "MCC_evacStartPos"}}) exitWith {false};
-	if ((_h getVariable ["MCCMK_ropeBoat", objNull]) isEqualTo _b && {!isNil {_h getVariable "MCCMK_holdState"} || {time < (_h getVariable ["MCCMK_ropeBoatT", 0])}}) exitWith {true};
+	if ((_h getVariable ["MCCMK_ropeBoat", objNull]) isEqualTo _b && {!isNil {_h getVariable "MCCMK_holdState"} || {time < (_h getVariable ["MCCMK_ropeBoatT", 0])} || {_h getVariable ["MCCMK_ropeBoatOn", false]}}) exitWith {true};
+	//(MK) the hold over a spot it may be on (Precise Move, sling load) lets go first - it pinned it there, against the boat hover
+	_h setVariable ["MCCMK_glideId", -1];
+	_h setVariable ["MCCMK_ropePosId", (_h getVariable ["MCCMK_ropePosId", 0]) + 1, true];
+	[_h] remoteExec ["MCCMK_fnc_heliRopeHold", _h];
 	_h setVariable ["MCCMK_ropeBoat", _b];
-	_h setVariable ["MCCMK_ropeBoatT", time + 60];
-	[_h, _b] spawn {
-		params ["_h", "_b"];
-		[_h, _b, 15, {alive _b && {(_h getVariable ["MCCMK_ropeBoat", objNull]) isEqualTo _b}}] call MCCMK_fnc_heliHoverAt;
+	_h setVariable ["MCCMK_ropeBoatT", time + 90];	//(MK) 90 s: it may be flown to the boat first (below)
+	private _run = (_h getVariable ["MCCMK_ropeBoatRun", 0]) + 1;
+	_h setVariable ["MCCMK_ropeBoatRun", _run];
+	_h setVariable ["MCCMK_ropeBoatOn", true];
+	[_h, _b, _run, _h getVariable ["MCC_evacOrder", 0]] spawn {
+		params ["_h", "_b", "_run", "_ord"];
+		//(MK) still this pickup: not a later request's, and no new order to the Evac since
+		private _fnOn = {alive _b && {(_h getVariable ["MCCMK_ropeBoat", objNull]) isEqualTo _b} && {(_h getVariable ["MCCMK_ropeBoatRun", 0]) == _run} && {(_h getVariable ["MCC_evacOrder", 0]) == _ord}};
+		//(MK) THE PILOT FLIES TO THE BOAT HIMSELF, the script only holds it over the boat once there. Carried to a boat
+		// behind or beside him he leans against the carry (a stopped pilot too) and it crawls. So whenever the boat is over
+		// 10 m from it at the start, or gets over 15 m from it for 3 s later (driven out from under it), the hold lets go
+		// and a Precise Move (MCCMK_fnc_heliMoveHold, as the menu order) takes it to where the boat is, 25 m up, nose
+		// first - ended within 10 m of the boat, where the hold over the boat starts again. 5 flights at most.
+		// A flight is cut short when the boat has moved over 15 m from where it is flying to, and the next starts at once
+		// to where the boat is now (not settled over the old spot first); 20 of those at most.
+		private _n = 0;
+		private _e = 0;
+		private _let = false;
+		while {alive _h && {!isNull (driver _h)} && {call _fnOn}} do {
+			if (_n < 5 && {_e < 20} && {(_h distance2D _b) > 10}) then {
+				if ((currentCommand (driver _h)) == "STOP") then {_h doMove (getPos _h)};
+				private _bp = getPos _b;
+				[_h, [_bp select 0, _bp select 1, 0], 25, {(call _fnOn) && {(_h distance2D _b) > 10} && {(_b distance2D _bp) <= 15}}] call MCCMK_fnc_heliMoveHold;
+				if (alive _h && {call _fnOn} && {(_h distance2D _b) > 10} && {(_b distance2D _bp) > 15}) then {_e = _e + 1; continue};
+				_n = _n + 1;
+				if (alive _h && {call _fnOn}) then {
+					_h setVariable ["MCCMK_glideId", -1];
+					_h setVariable ["MCCMK_ropePosId", (_h getVariable ["MCCMK_ropePosId", 0]) + 1, true];
+					[_h] remoteExec ["MCCMK_fnc_heliRopeHold", _h];
+				};
+			};
+			if (!alive _h || {isNull (driver _h)} || {!(call _fnOn)}) exitWith {};
+			//(MK) the hold over the boat: 25 m - the height AI pilots hold steadily (lower, they fight the hold), and the
+			// height is all his - the hold only keeps it over the boat
+			private _g = group (driver _h);
+			for "_w" from ((count (waypoints _g)) - 1) to 0 step -1 do {deleteWaypoint [_g, _w]};
+			_h flyInHeight 25;
+			[_h, _b, 25, true] remoteExec ["MCCMK_fnc_heliHold", _h];
+			sleep 1;
+			private _off = -1;
+			waitUntil {
+				sleep 0.25;
+				if ((_h distance2D _b) > 15) then {if (_off < 0) then {_off = time}} else {_off = -1};
+				_let = isNil {_h getVariable "MCCMK_holdState"};	//(MK) the hold let go by something else: no longer this pickup's
+				!alive _h || {isNull (driver _h)} || {!(call _fnOn)} || {_let} || {_n < 5 && {_e < 20} && {_off >= 0} && {(time - _off) > 3}}
+			};
+			if (_let) exitWith {};
+		};
+		if ((_h getVariable ["MCCMK_ropeBoatRun", 0]) == _run) then {_h setVariable ["MCCMK_ropeBoatOn", false]};
 	};
 	true
 };
@@ -26,21 +75,45 @@ MCCMK_ropeBoatReady = {
 ((_h getVariable ["MCCMK_holdState", ""]) isEqualTo "hold") && {(_h distance2D _b) < 6} && {(abs ((velocity _h) select 2)) < 1}
 };
 MCCMK_ropeChooseMenu = {
+	// (MK) a scroll list straight under its entry: Everyone, then each man, on whole-number priorities 1 apart (a fraction
+	// apart, the game put rows out of order). A man picked goes up and leaves the list; Everyone closes it; so do a right
+	// click, the entry again, or 20 s
+	private _old = player getVariable ["MCCMK_ropeChooseActs", []];
+	{player removeAction _x} forEach _old;
+	player setVariable ["MCCMK_ropeChooseActs", []];
+	if (_old isNotEqualTo []) exitWith {};
 	private _h = [player] call MCCMK_ropeHeliNear;
 	if (isNull _h) exitWith {};
 	private _ai = (units group player) select {!isPlayer _x && {alive _x} && {!((vehicle _x) isEqualTo _h)} && {!(_x getVariable ["ARMK_Is_Rappelling", false])} && {vehicle _x == _x || {(vehicle _x) isKindOf "Ship"}} && {(_x distance2D _h) < 100}};
 	if (_ai isEqualTo []) exitWith {};
-	if (isNil "ANC_fnc_listMenu") exitWith {[_ai, _h, player] remoteExec ["MCCMK_fnc_ropeSquadUp", 2]};
-	MCCMK_ropeChooseList = _ai select [0, 8];
-	MCCMK_ropeChooseHeli = _h;
-	["Who goes up?", ["Everyone"] + (MCCMK_ropeChooseList apply {name _x}), {
-		params ["_i"];
-		if (_i == 0) then {[MCCMK_ropeChooseList, MCCMK_ropeChooseHeli, player] remoteExec ["MCCMK_fnc_ropeSquadUp", 2]} else {
-			private _u = MCCMK_ropeChooseList param [_i - 1, objNull];
-			if (!isNull _u) then {[[_u], MCCMK_ropeChooseHeli, player] remoteExec ["MCCMK_fnc_ropeSquadUp", 2]};
-			[] spawn {sleep 0.3; [] call MCCMK_ropeChooseMenu};
-		};
-	}] call ANC_fnc_listMenu;
+	private _acts = [];
+	_acts pushBack (player addAction ["<t>&#160;&#160;&#160;Everyone</t>", {
+		params ["", "", "", "_a"];
+		{player removeAction _x} forEach (player getVariable ["MCCMK_ropeChooseActs", []]);
+		player setVariable ["MCCMK_ropeChooseActs", []];
+		_a remoteExec ["MCCMK_fnc_ropeSquadUp", 2];
+	}, [_ai, _h, player], -2001, false, false, "", "true"]);
+	{
+		_acts pushBack (player addAction [format ["<t>&#160;&#160;&#160;%1</t>", name _x], {
+			params ["", "", "_id", "_a"];
+			_a remoteExec ["MCCMK_fnc_ropeSquadUp", 2];
+			player removeAction _id;
+			player setVariable ["MCCMK_ropeChooseActs", (player getVariable ["MCCMK_ropeChooseActs", []]) - [_id]];
+		}, [[_x], _h, player], -2002 - _forEachIndex, false, false, "", "true"]);
+	} forEach _ai;
+	player setVariable ["MCCMK_ropeChooseActs", _acts];
+	private _d = findDisplay 46;
+	if (!isNull _d && {!(_d getVariable ["MCCMK_ropeChooseRc", false])}) then {
+		_d setVariable ["MCCMK_ropeChooseRc", true];
+		_d displayAddEventHandler ["MouseButtonDown", {if ((_this select 1) == 1) then {{player removeAction _x} forEach (player getVariable ["MCCMK_ropeChooseActs", []]); player setVariable ["MCCMK_ropeChooseActs", []]}}];
+	};
+	[_acts] spawn {
+		params ["_acts"];
+		sleep 20;
+		private _now = player getVariable ["MCCMK_ropeChooseActs", []];
+		{player removeAction _x} forEach (_acts arrayIntersect _now);
+		player setVariable ["MCCMK_ropeChooseActs", _now - _acts];
+	};
 };
 MCCMK_ropeSeated = {
 	params ["_player", "_heli"];
@@ -78,13 +151,34 @@ MCCMK_ropePosOn = {
 	private _b = getPosASL (_segs select _i1);
 	_a vectorAdd ((_b vectorDiff _a) vectorMultiply (_x - _i0))
 };
-// a friendly helicopter hovering over a unit - on foot or aboard a boat - for a rope pickup: 3-55 m up, nearly stopped
+// a friendly helicopter hovering over a unit - on foot or aboard a boat - for a rope pickup: 2-130 m up, nearly stopped
 // (under 10 km/h), within 30 m across, flown, with a free passenger seat - [unit] -> helicopter or objNull
+// (MK) a man on foot within 3 m of the bottom of a free shared pickup rope (Rope extraction - MCCMK_fnc_ropeSquadUp):
+// [unit] -> [helicopter, rope number] or [] - for the "Climb rope" action
+MCCMK_squadRopeNear = {
+	params ["_u"];
+	if (vehicle _u != _u || {_u getVariable ["ARMK_Is_Rappelling", false]}) exitWith {[]};
+	private _lowEnd = {
+		params ["_r"];
+		private _e = ropeEndPosition _r;
+		if ((count _e) < 2) exitWith {[-1e5, -1e5, 0]};
+		if (((_e select 0) select 2) < ((_e select 1) select 2)) then {_e select 0} else {_e select 1}
+	};
+	private _out = [];
+	{
+		private _h = _x;
+		{
+			if (!isNull _x && {isNull (_h getVariable ["ARMK_Rappelling_Player_" + str _forEachIndex, objNull])} && {(([_x] call _lowEnd) distance2D _u) < 3}) exitWith {_out = [_h, _forEachIndex]};
+		} forEach (_h getVariable ["MCCMK_squadRopes", []]);
+		if (_out isNotEqualTo []) exitWith {};
+	} forEach ((_u nearEntities ["Helicopter", 150]) select {alive _x && {(_x getVariable ["MCCMK_squadRopes", []]) isNotEqualTo []} && {[side group _u, side group (driver _x)] call BIS_fnc_sideIsFriendly}});
+	_out
+};
 MCCMK_ropeHeliNear = {
 	params ["_u"];
 	private _sd = side group _u;
-	private _h = (nearestObjects [_u, ["Helicopter"], 60]) select {
-		alive _x && {(_x distance2D _u) < 30} && {private _z = (getPos _x) select 2; _z > 3 && {_z < 65}} && {(speed _x) < 10}
+	private _h = (nearestObjects [_u, ["Helicopter"], 140]) select {
+		alive _x && {(_x distance2D _u) < 30} && {private _z = (getPos _x) select 2; _z > 2 && {_z < 130}} && {(speed _x) < 10}
 		&& {!isNull (driver _x)} && {alive (driver _x)} && {[_sd, side group (driver _x)] call BIS_fnc_sideIsFriendly} && {([_x] call MCCMK_seatsFree) > 0}
 		&& {isNil {_x getVariable "MCCMK_sarRope"}}	// (not a rescue helicopter with its ropes down)
 	};
@@ -100,7 +194,7 @@ MK_APR_Pickup_Rope = {
 		[_player, _heli] remoteExecCall ["MK_APR_Pickup_Rope", 2];
 	};
 	if (_player getVariable ["ARMK_Is_Rappelling", false]) exitWith {};
-	private _rappelPoints = [_heli] call ARMK_Get_Heli_Rappel_Points;
+	private _rappelPoints = [_heli, missionNamespace getVariable ["MCCMK_pickupRopes", 4]] call ARMK_Get_Heli_Rappel_Points;	//(MK) Addon Options: the number of ropes
 	private _rappelPointIndex = 0;
 	{
 		private _rappellingPlayer = _heli getVariable ["ARMK_Rappelling_Player_" + str _rappelPointIndex, objNull];
@@ -116,7 +210,7 @@ MK_APR_Pickup_Rope = {
 	};
 	_heli setVariable ["ARMK_Rappelling_Player_" + str _rappelPointIndex, _player, true];
 	_player setVariable ["ARMK_Is_Rappelling", true, true];
-	if !(_heli getVariable ["MCCMK_doorsOpen", false]) then {[_heli, true] call MCCMK_fnc_heliDoorsAll};	// (MK) doors and ramp open for him
+	if !(_heli getVariable ["MCCMK_doorsOpen", false]) then {[_heli, true] call MCCMK_fnc_heliRopeDoors};	// (MK) the ramp (doors, with no ramp) open for him
 	[
 		_player,
 		_heli,
@@ -171,6 +265,11 @@ MK_APR_Client_Pickup_Rope = {
 		private _arGround = if (_arHits isEqualTo []) then {(getTerrainHeightASL _rappelPointPosition) max 0} else {((((_arHits select 0) select 0) select 2)) max ((getTerrainHeightASL _rappelPointPosition) max 0)};
 		_startASL = [_rappelPointPosition select 0, _rappelPointPosition select 1, _arGround + 0.5];
 		_player setPosASL _startASL;
+		// (MK) over water: 0.5 m above the waves there - sea level is not the surface in a swell
+		if (surfaceIsWater _startASL) then {
+			private _wv = (getPosASLW _player) select 2;
+			if (_wv < 0.5) then {_startASL = _startASL vectorAdd [0, 0, 0.5 - _wv]; _player setPosASL _startASL};
+		};
 	};
 	_rappelDevice setPosASL _startASL;
 	_rappelDevice allowDamage false;
@@ -241,7 +340,11 @@ MK_APR_Client_Pickup_Rope = {
 		};
 	};
 	private _seatNow = false;
+	private _arKeyed = _quiet;	// (MK) he has climbed or lowered himself (see the waves, below)
 	while {true} do {
+		// (MK) got into a seat from the rope (Get in, Board Boat): off the rope here - moved on the rope again, he'd be put
+		// back out of the seat
+		if (vehicle _player != _player) exitWith {};
 		private _currentTime = diag_tickTime;
 		private _timeSinceLastUpdate = _currentTime - _lastTime;
 		_lastTime = _currentTime;
@@ -271,6 +374,26 @@ MK_APR_Client_Pickup_Rope = {
 			private _fd = vectorDir _player;
 			_newPosition = _onRope vectorAdd [-0.15 * (_fd select 0), -0.15 * (_fd select 1), 0];
 			_velocityVec = [0, 0, 0];
+		};
+		// (MK) put on the rope over water: kept 0.5 m above the waves until he first climbs or lowers himself (the helicopter
+		// dipping, or a wave, would put him under) - after that it's his to lower himself into the water
+		if (!_arKeyed) then {
+			if ((_player getVariable ["ARMK_DECEND_PRESSED", false]) || {_player getVariable ["ARMK_ASCEND_PRESSED", false]}) then {_arKeyed = true} else {
+				if (surfaceIsWater _newPosition) then {
+					private _wv = (getPosASLW _player) select 2;
+					if (_wv < 0.5) then {
+						_newPosition set [2, (_newPosition select 2) + (0.5 - _wv)];
+						if ((_velocityVec select 2) < 0) then {_velocityVec set [2, 0]};
+						private _newTop = (_newPosition distance _heliPos) max 2;
+						if (_newTop < _topRopeLength) then {
+							_bottomRopeLength = _bottomRopeLength + (_topRopeLength - _newTop);
+							_topRopeLength = _newTop;
+							if (!isNull _topRope) then {ropeUnwind [_topRope, 3.5, _topRopeLength]};
+							if (!isNull _bottomRope) then {ropeUnwind [_bottomRope, 3.5, _bottomRopeLength]};
+						};
+					};
+				};
+			};
 		};
 		_rappelDevice setPosWorld (_lastPosition vectorAdd ((_newPosition vectorDiff _lastPosition) vectorMultiply 6));
 		_rappelDevice setVectorDir (vectorDir _player);
@@ -303,32 +426,9 @@ MK_APR_Client_Pickup_Rope = {
 				if (!isNull _bottomRope) then {ropeUnwind [_bottomRope, _decendSpeedMetersPerSecond, _bottomRopeLength]};
 			};
 		};
-		_dir = _dir + ((360 / 1000) * _dirSpinFactor);
-		private _currentDir = getDir _player;
-		private _minDir = (_dir - (_lookDirFreedom / 2)) mod 360;
-		private _maxDir = (_dir + (_lookDirFreedom / 2)) mod 360;
-		private _minDegreesToMax = 0;
-		private _minDegreesToMin = 0;
-		if (_currentDir > _maxDir) then {
-			_minDegreesToMax = (_currentDir - _maxDir) min (360 - _currentDir + _maxDir);
-		};
-		if (_currentDir < _maxDir) then {
-			_minDegreesToMax = (_maxDir - _currentDir) min (360 - _maxDir + _currentDir);
-		};
-		if (_currentDir > _minDir) then {
-			_minDegreesToMin = (_currentDir - _minDir) min (360 - _currentDir + _minDir);
-		};
-		if (_currentDir < _minDir) then {
-			_minDegreesToMin = (_minDir - _currentDir) min (360 - _minDir + _currentDir);
-		};
-		if (_minDegreesToMin > _lookDirFreedom || {_minDegreesToMax > _lookDirFreedom}) then {
-			if (_minDegreesToMin < _minDegreesToMax) then {
-				_player setDir _minDir;
-			} else {
-				_player setDir _maxDir;
-			};
-		} else {
-			_player setDir (_currentDir + ((360 / 1000) * _dirSpinFactor));
+		if (_player == player) then {
+			private _rpTurn = ([0, 1] select ((inputAction "MoveRight") > 0)) - ([0, 1] select ((inputAction "MoveLeft") > 0));
+			if (_rpTurn != 0) then {_player setDir ((getDir _player) + (_rpTurn * 60 * _timeSinceLastUpdate))};
 		};
 		_lastPosition = _newPosition;
 		// (MK) seated at the top of the rope (within 3 m of the helicopter, or the rope at its shortest - it stops 2 m
@@ -350,9 +450,13 @@ MK_APR_Client_Pickup_Rope = {
 				};
 			};
 		};
+		//(MK) lowering himself (S held): off the rope where his feet reach a deck, a roof or the ground - the check rappelling
+		// uses (not while he's only hanging: put on the rope 0.5 m above the deck, that would drop him at once)
+		private _arDown = (_player getVariable ["ARMK_DECEND_PRESSED", false]) && {[_player, _rappelDevice, _heli] call ARMK_nearSurface};
 		if (
 			!alive _player ||
 			{vehicle _player != _player} ||
+			{_arDown} ||
 			{_seatNow} ||
 			{_bottomRopeLength <= 1} ||
 			{_player getVariable ["ARMK_Detach_Rope", false]}
@@ -434,11 +538,8 @@ MK_APR_Client_Pickup_Rope = {
 		[_player] spawn {sleep 3; (_this select 0) setVariable ["MCCMK_seating", nil]};
 		// (MK) the helicopter stays commanded by its own pilot. The last man up gets the last free seat, and if that
 		// isn't a passenger seat he is put in "any free seat" - a crew seat can make him the helicopter's commander, and
-		// an AI pilot then waits for his orders and stops. One call, and a line saying where he sat and who commanded
-		// it.
+		// an AI pilot then waits for his orders and stops. One call.
 		if (alive _heli && {!isNull (driver _heli)} && {!isPlayer (driver _heli)}) then {
-			private _seat = ((fullCrew [_heli, "", false]) select {(_x select 0) isEqualTo _player}) param [0, []];
-			["INFO", "sarBoard", "%1 seated: %2 - the helicopter was commanded by %3; handed back to its pilot", [name _player, if (_seat isEqualTo []) then {"not seated"} else {format ["%1%2", _seat select 1, ["", " (firing from vehicle)"] select (_seat param [4, false])]}, name (effectiveCommander _heli)]] call MCC_fnc_log;
 			if (local _heli) then {_heli setEffectiveCommander (driver _heli)} else {[_heli, driver _heli] remoteExec ["setEffectiveCommander", _heli]};
 			// (MK) and on its way home: the pilot given the order for where he is going again, now, as the rider sits down
 			private _going = _heli getVariable ["MCCMK_sarGoing", []];

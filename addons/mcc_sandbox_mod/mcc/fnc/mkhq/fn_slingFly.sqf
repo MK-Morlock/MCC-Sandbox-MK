@@ -1,4 +1,4 @@
-params [["_h", objNull], ["_spot", [0, 0, 0]], ["_fly", 20]];
+params [["_h", objNull], ["_spot", [0, 0, 0]], ["_fly", 25]];
 if (isNull _h || {!alive _h} || {isNull (driver _h)}) exitWith {false};
 _spot = [_spot select 0, _spot select 1, 0];
 _h setVariable ["MCCMK_glideId", -1];
@@ -49,6 +49,5 @@ if (!alive _h || {isNull (driver _h)} || {(_h getVariable ["MCCMK_ropePosId", 0]
 _g = group (driver _h);
 for "_w" from ((count (waypoints _g)) - 1) to 0 step -1 do {deleteWaypoint [_g, _w]};
 _h doMove _spot;
-["INFO", "evac", "sling load: %1 flight taken over by script - %2 m from the spot, %3 m up, %4 km/h", [typeOf _h, round (_h distance2D _spot), round ((getPos _h) select 2), round (speed _h)]] call MCC_fnc_log;
-[_h, _spot, [20, 0, 15, 2, 16, 4], _id] remoteExec ["MCCMK_fnc_heliRopeHold", _h];
+[_h, _spot, [25, 0, 15, 2, 16, 4], _id] remoteExec ["MCCMK_fnc_heliRopeHold", _h];
 true

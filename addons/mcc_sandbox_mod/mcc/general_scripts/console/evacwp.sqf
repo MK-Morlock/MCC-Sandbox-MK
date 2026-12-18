@@ -26,7 +26,7 @@ if (count _evacVehicles == 0) exitwith {["No Evac is under your command"] call M
 if ((lbCurSel MCC_ConsoleEvacTypeText_IDD) < 0 || {(lbCurSel MCC_ConsoleEvacTypeText_IDD) >= count _evacVehicles}) exitWith {};
 [2030] call MCC_fnc_consoleFolderClose;
 _evac = _evacVehicles select (lbCurSel MCC_ConsoleEvacTypeText_IDD);
-if (_evac iskindof "helicopter") then	{							//Incase we moving helicopter
+if ([_evac] call MCCMK_fnc_evacFlies) then	{							//Incase we moving helicopter
 		_flyInHight =  MCC_evacFlyInHight_array select (lbCurSel MCC_ConsoleEvacFlyHightComboBox_IDD) select 1;
 		MCC_evacFlyInHight_index = lbCurSel MCC_ConsoleEvacFlyHightComboBox_IDD;
 		} else {_flyInHight= 5000};
@@ -36,6 +36,7 @@ deletemarkerlocal "evac_marker2";
 deletemarkerlocal "evac_marker3";
 
 _landing = [MCC_ConsoleEvacApproachComboBox_IDD] call MCCMK_fnc_evacLandingIndex;	//(MK) by its text: the lists differ
+if (_flyInHight == 5000 && {_landing == 16}) then {_landing = 0};	//(MK) a car's or boat's Move: the plain move order, engine left alone
 [(findDisplay 2993) displayCtrl MCC_ConsoleEvacFlyHightComboBox_IDD, "MCC_ccEvacHeight", true] call MCC_fnc_consoleListMemory;
 [(findDisplay 2993) displayCtrl MCC_ConsoleEvacApproachComboBox_IDD, "MCC_ccEvacInsertion", true] call MCC_fnc_consoleListMemory;
 MCCMK_evacWpPress = (missionNamespace getVariable ["MCCMK_evacWpPress", 0]) + 1;
@@ -52,7 +53,7 @@ if (_landing == 15 && {isNull (getSlingLoad _evac)}) exitWith {
 };
 ["cancel"] call MCCMK_fnc_evacSlingPick;
 if (_landing == 7) exitWith {
-	if !(_evac isKindOf "Helicopter") exitWith {["Paradrop needs a helicopter"] call MCCMK_fnc_hint};
+	if !([_evac] call MCCMK_fnc_evacFlies) exitWith {["Paradrop needs a helicopter or a VTOL plane"] call MCCMK_fnc_hint};
 	private _line = ["wait"] call MCC_fnc_evacParaLine;
 	if (count _line < 2) exitWith {["No drop line drawn"] call MCCMK_fnc_hint};
 	[_line, _flyInHight, 7, [netid _evac,_evac], [[0, 0], [1, -1]] select ((lbCurSel 9195) == 1)] remoteExec ["MCC_fnc_evacMove", _evac, false];

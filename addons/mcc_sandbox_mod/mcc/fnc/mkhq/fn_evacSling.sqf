@@ -1,5 +1,5 @@
 params ["_heli", "_pos", "_height", "_landing", "_current", "_orderId", ["_sling", [], [[]]], ["_route", [], [[]]]];
-_sling params [["_cargo", objNull], ["_smoke", false], ["_who", objNull]];
+_sling params [["_cargo", objNull], ["_smoke", false], ["_who", objNull], ["_smokeCol", "SmokeShellGreen", [""]]];	//(MK) the smoke's colour
 private _say = {
 	params ["_t"];
 	_t = (_t splitString "()") joinString "";
@@ -39,17 +39,16 @@ if (_landing == 14) exitWith {
 	if (isNull _cargo || {!alive _cargo}) exitWith {["Sling load, that vehicle can no longer be lifted"] call _say};
 	if (!isNull (getSlingLoad _heli)) exitWith {["Sling load, this helicopter already carries a load"] call _say};
 	_cargo setVariable ["MCCMK_slingSmoke", _smoke, true];
+	_cargo setVariable ["MCCMK_slingSmokeCol", _smokeCol, true];
 	_cargo setVariable ["MCCMK_slingFrom", getPosATL _cargo, true];
 	private _name = getText (configOf _cargo >> "displayName");
 	if (_name == "") then {_name = typeOf _cargo};
 	private _over = (lineIntersectsSurfaces [(_cargo modelToWorldWorld [0, 0, ((boundingBoxReal _cargo) select 1) select 2]) vectorAdd [0, 0, 0.3], (_cargo modelToWorldWorld [0, 0, ((boundingBoxReal _cargo) select 1) select 2]) vectorAdd [0, 0, 50], _cargo, _heli, true, -1, "GEOM", "VIEW"]) select {!((_x select 2) isKindOf "Man")};
 	if (_over isNotEqualTo []) exitWith {
 		[format ["Cannot sling load the %1 - something above it is blocking the ropes.", _name]] call _say;
-		["INFO", "evac", "sling load: %1 not lifted - something above it", [typeOf _cargo]] call MCC_fnc_log;
 	};
 	if (!simulationEnabled _cargo) then {
 		[_cargo, true] remoteExec ["enableSimulationGlobal", 2];
-		["INFO", "evac", "sling load: %1 had its physics off - switched on for the lift", [typeOf _cargo]] call MCC_fnc_log;
 	};
 	_heli land "NONE";
 	_heli engineOn true;
@@ -62,7 +61,8 @@ if (_landing == 14) exitWith {
 	};
 	if (!(call _current) || {!alive _heli} || {!alive (driver _heli)} || {!alive _cargo}) exitWith {};
 	private _rpId = (_heli getVariable ["MCCMK_ropePosId", 0]) + 1;
-	[_heli, getPosATL _cargo, 20] spawn MCCMK_fnc_slingFly;
+	_heli setVariable ["MCCMK_evacPhase", [_orderId, "", _landing]];
+	[_heli, getPosATL _cargo, 25] spawn MCCMK_fnc_slingFly;
 	private _fnRpStop = {
 		if ((_heli getVariable ["MCCMK_ropePosId", 0]) == _rpId) then {
 			_heli setVariable ["MCCMK_ropePosId", _rpId + 1, true];
@@ -70,7 +70,6 @@ if (_landing == 14) exitWith {
 		};
 	};
 
-	private _tStart = time;
 	private _tUp = time + 30;
 	private _tOut = time + 900;
 	private _taken = -1;
@@ -92,7 +91,6 @@ if (_landing == 14) exitWith {
 						_heli land "NONE";
 						_heli engineOn true;
 						(driver _heli) doMove (_heli getPos [200, _heli getDir _cargo]);
-						["INFO", "evac", "sling load: %1 still on the ground %2 s after the order - told to take off again (%3)", [typeOf _heli, round (time - _tStart), _ups]] call MCC_fnc_log;
 					};
 				};
 			};
@@ -125,7 +123,6 @@ if (_landing == 14) exitWith {
 					sleep 0.2;
 				};
 				private _hooked = _heli setSlingLoad _cargo;
-				["INFO", "evac", "sling load: %1 hooked on by script: %2 | %3 m across, %4 m above its top, %5 km/h, %6 s after the script took over", [typeOf _cargo, _hooked, (round (_d2 * 10)) / 10, (round (_dzTop * 10)) / 10, round (speed _heli), round (time - _taken)]] call MCC_fnc_log;
 				if (!_hooked) then {
 					_fails = _fails + 1;
 					_tTry = time + 3;
@@ -142,9 +139,8 @@ if (_landing == 14) exitWith {
 	if (_noFly != "" && {(getSlingLoad _heli) != _cargo}) exitWith {
 		for "_i" from (count (waypoints _grp)) - 1 to 1 step -1 do {deleteWaypoint [_grp, _i]};
 		[_noFly] call _say;
-		["INFO", "evac", "sling load: %1 - %2 (can move %3, fuel %4, damage %5)", [typeOf _heli, _noFly, canMove _heli, (round ((fuel _heli) * 100)) / 100, (round ((damage _heli) * 100)) / 100]] call MCC_fnc_log;
 	};
-	_heli flyInHeight ([20, 40] select ((getSlingLoad _heli) == _cargo));
+	_heli flyInHeight ([25, 40] select ((getSlingLoad _heli) == _cargo));
 	if ((getSlingLoad _heli) != _cargo) exitWith {
 		if (_why != "") then {
 			[format ["Cannot sling load a boat when %1", _why]] call _say;
@@ -157,7 +153,6 @@ if (_landing == 14) exitWith {
 		if (_lim > 0 && {(getMass _cargo) > _lim}) then {
 			_cargo setVariable ["MCCMK_origMass", getMass _cargo, true];
 			if (local _cargo) then {_cargo setMass _lim} else {[_cargo, _lim] remoteExec ["setMass", _cargo]};
-			["INFO", "evac", "sling load: %1 lightened from %2 kg to %3 kg while %4 carries it", [typeOf _cargo, round (_cargo getVariable ["MCCMK_origMass", 0]), round _lim, typeOf _heli]] call MCC_fnc_log;
 			[_cargo, _heli] spawn {
 				params ["_c", "_h"];
 				waitUntil {sleep 1; isNull _c || {isNull _h} || {(getSlingLoad _h) != _c}};
@@ -169,12 +164,31 @@ if (_landing == 14) exitWith {
 				if (_m > 0) then {
 					if (local _c) then {_c setMass _m} else {[_c, _m] remoteExec ["setMass", _c]};
 					_c setVariable ["MCCMK_origMass", nil, true];
-					["INFO", "evac", "sling load: %1 back to its own weight, %2 kg", [typeOf _c, round _m]] call MCC_fnc_log;
 				};
 			};
 		};
 	};
 	[40] call _fnHold;
+	//(MK) the straight-up lift (an experiment): held over the pickup point while it climbs to 40 m with the load - the AI
+	// pilot climbing by himself tips the nose up and backs off 13-39 m, into whatever stands near the load. Then the
+	// pilot's hold above, as before. Lets go at 40 m, on a new order, if the load or the helicopter is lost, or after 30 s.
+	addMissionEventHandler ["EachFrame", {
+		_thisArgs params ["_h", "_id", "_p", "_t0"];
+		private _why = call {
+			if (isNull _h || {!alive _h} || {!alive (driver _h)}) exitWith {"helicopter lost"};
+			if ((_h getVariable ["MCC_evacOrder", 0]) != _id) exitWith {"a new order"};
+			if (isNull (getSlingLoad _h)) exitWith {"the load is off"};
+			if (((getPos _h) select 2) >= 40) exitWith {"40 m reached"};
+			if (time > _t0 + 30) exitWith {"30 s"};
+			""
+		};
+		if (_why != "") exitWith {
+			removeMissionEventHandler ["EachFrame", _thisEventHandler];
+		};
+		private _d = _p vectorDiff (getPosASL _h);
+		private _v = velocity _h;
+		_h setVelocity [((_d select 0) * 0.8) max -3 min 3, ((_d select 1) * 0.8) max -3 min 3, _v select 2];
+	}, [_heli, _orderId, getPosASL _heli, time]];
 	[format ["%1 hooked up - holding for orders", _name]] call _say;
 };
 
@@ -185,7 +199,7 @@ private _name = getText (configOf _load >> "displayName");
 if (_name == "") then {_name = typeOf _load};
 private _drop = [_pos select 0, _pos select 1, 0];
 _heli flyInHeight _hFly;
-[format ["Sling load drop, taking the %1 there", _name]] call _say;
+[format ["Sling load drop, taking the %1 to the LZ", _name]] call _say;
 if (_via isNotEqualTo [] && {(_heli distance2D _drop) > 300}) then {
 	call _fnVia;
 	_grp setCurrentWaypoint [_grp, 1];
@@ -195,6 +209,7 @@ if (_via isNotEqualTo [] && {(_heli distance2D _drop) > 300}) then {
 if !(call _current) exitWith {};
 if (!alive _heli || {!alive (driver _heli)} || {isNull (getSlingLoad _heli)}) exitWith {};
 private _rpId = (_heli getVariable ["MCCMK_ropePosId", 0]) + 1;
+_heli setVariable ["MCCMK_evacPhase", [_orderId, "", _landing]];
 [_heli, _drop, 40] spawn MCCMK_fnc_slingFly;
 private _fnRpStop = {
 	if ((_heli getVariable ["MCCMK_ropePosId", 0]) == _rpId) then {
@@ -222,13 +237,12 @@ if (!alive _heli || {!alive (driver _heli)} || {isNull (getSlingLoad _heli)}) ex
 private _appr = false;
 if (_smoke && {((crew _heli) findIf {isPlayer _x}) >= 0}) then {
 	_appr = true;
-	"SmokeShellGreen" createVehicle _drop;
+	(_load getVariable ["MCCMK_slingSmokeCol", "SmokeShellGreen"]) createVehicle _drop;	//(MK) in its chosen colour
 };
 private _down = false;
 if (_held) then {
 	[40] call _fnHold;
 	sleep 1;
-	["INFO", "evac", "sling load: setting %1 down - helicopter %2 m from the drop point, %3 m up", [typeOf _load, round (_heli distance2D _drop), round ((getPos _heli) select 2)]] call MCC_fnc_log;
 	[_heli, _orderId, _drop] call MCCMK_fnc_slingLower;
 	private _t3 = time + 95;
 	waitUntil {sleep 0.5; !(call _current) || {!alive _heli} || {!alive (driver _heli)} || {isNull (getSlingLoad _heli)} || {time > _t3}};
@@ -238,8 +252,7 @@ if !(call _current) exitWith {};
 if (!alive _heli || {!alive (driver _heli)}) exitWith {};
 if (!_down) exitWith {
 	[format ["Could not set the %1 down - holding with it.", _name]] call _say;
-	["INFO", "evac", "sling load: %1 not set down (%2 m from the drop point) - holding with it", [typeOf _load, round (_heli distance2D _drop)]] call MCC_fnc_log;
 };
-[20] call _fnHold;
+[25] call _fnHold;
 [_load, _heli, _smoke, _appr, _orderId, _drop, "by the script"] spawn MCCMK_fnc_evacSlingDone;
 [format ["%1 delivered - holding for orders", _name]] call _say;

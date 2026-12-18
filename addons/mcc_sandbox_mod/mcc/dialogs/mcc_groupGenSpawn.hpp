@@ -204,20 +204,20 @@ class MCC_spawnDialogControls:MCC_RscControlsGroup
 			colorText[] = {0.62,0.65,0.68,1};
 			idc = 3098;
 			text = "Lights";
-			x = 0.095469* safezoneW;
-			y = 0.238000* safezoneH;
-			w = 0.081000* safezoneW;
-			h = 0.018000* safezoneH;
+			x = 0.066800* safezoneW;	//(MK) on the Garage line, as on the evac panel: Garage, Lights, the list
+			y = 0.288000* safezoneH;
+			w = 0.028000* safezoneW;
+			h = 0.022000* safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
 		};
 		class MCCMK_spawnLights: MCC_RscCombo
 		{
 			idc = 3097;
-			tooltip = "Headlights of the ground vehicles and boats you spawn:\nArma default: left to Arma - the driver decides.\nOff when parked: off once parked (engine off, or stopped with\nthe engine running) for the time in Addon Options, MCCMK\nGeneral; the driver decides while it moves.\nDRL: as Off when parked, with the lights on in daylight while it\nmoves in Safe or Aware (in Stealth or Combat the driver keeps\nthem off). After dark the driver decides.\nPlayer drivers are never affected. A Zeus lights choice in the\nvehicle window takes over.";
+			tooltip = "Headlights of the ground vehicles and boats you spawn:\nDefault: left to Arma - the driver decides.\nOff when parked: off once parked (engine off, or stopped with\nthe engine running) for the time in Addon Options, MCCMK\nGeneral; the driver decides while it moves.\nDRL: as Off when parked, with the lights on in daylight while it\nmoves in Safe, Aware or Careless (in Stealth or Combat the\ndriver keeps them off). After dark the driver decides.\nPlayer drivers are never affected. A Zeus lights choice in the\nvehicle window takes over.";
 			onLBSelChanged = "MCCMK_spawnLights = ['', 'parked', 'drl'] select (_this select 1);";
-			x = 0.095469* safezoneW;
-			y = 0.256000* safezoneH;
-			w = 0.081000* safezoneW;
+			x = 0.096838* safezoneW;
+			y = 0.288000* safezoneH;
+			w = 0.079631* safezoneW;	//(MK) its arrow in line with the lists above
 			h = 0.022000* safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.8)";
 		};
@@ -295,12 +295,12 @@ class MCC_spawnDialogControls:MCC_RscControlsGroup
 			idc = MCC_GGVREATE_IDC;
 			onButtonClick = "MCCMK_emptyShown = ctrlShown ((uiNamespace getVariable 'MCC_groupGen_Dialog') displayCtrl 3016); [0] execVM ((missionNamespace getVariable ['MCC_path','\mcc_sandbox_mod\']) + 'mcc\general_scripts\groupGen\spawn_request.sqf'); ((uiNamespace getVariable 'MCC_groupGen_Dialog') displayCtrl 506) ctrlShow false";	//hides the panel so the map can be clicked
 
-			text = "Create"; //--- ToDo: Localize;
+			text = "Spawn"; //--- ToDo: Localize;
 			x = 0.295638* safezoneW;
 			y = 0.368000* safezoneH;
 			w = 0.057300* safezoneW;
 			h = 0.022000* safezoneH;
-			tooltip = "Click on the map to create the group/unit - hold Ctrl to spawn\nseveral"; //--- ToDo: Localize;
+			tooltip = "Click on the map to create the group/unit - hold Ctrl to spawn\nseveral\nAlt + click on the map: place it in the 3D editor instead"; //--- ToDo: Localize;
 		};
 		//(MK) the Virtual Garage for the chosen vehicle class: paint and parts only (MCCMK_fnc_garageButton) - greyed for infantry,
 		// groups and ammo (MCC_fnc_spawnLists); Ctrl + click: its own look again
@@ -310,8 +310,8 @@ class MCC_spawnDialogControls:MCC_RscControlsGroup
 			text = "Garage";
 			tooltip = "Paint and parts for the chosen vehicle.\nKept in your profile, used whenever it is spawned here.\nCtrl + click: back to its own look.";
 			onMouseButtonClick = "if ((_this select 1) == 0 && {ctrlEnabled (_this select 0)}) then {['spawn', _this select 5] call MCCMK_fnc_garageButton}";
-			x = 0.173038* safezoneW;
-			y = 0.368000* safezoneH;
+			x = 0.008000* safezoneW;	//(MK) under the Empty list, the Location list under it
+			y = 0.288000* safezoneH;
 			w = 0.057300* safezoneW;
 			h = 0.022000* safezoneH;
 		};
@@ -334,8 +334,8 @@ class MCC_spawnDialogControls:MCC_RscControlsGroup
 
 			text = "Location"; //--- ToDo: Localize;
 			x = 0.008000* safezoneW;
-			y = 0.286000* safezoneH;
-			w = 0.168469* safezoneW;
+			y = 0.316000* safezoneH;
+			w = 0.081000* safezoneW;
 			h = 0.018000* safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
 		};
@@ -345,8 +345,8 @@ class MCC_spawnDialogControls:MCC_RscControlsGroup
 			onLBSelChanged = "mcc_hc = (MCC_ZoneLocation select (lbCurSel (_this select 0))) select 1;";
 
 			x = 0.008000* safezoneW;
-			y = 0.304000* safezoneH;
-			w = 0.168469* safezoneW;
+			y = 0.334000* safezoneH;
+			w = 0.081000* safezoneW;	//(MK) as wide as the Empty list
 			h = 0.022000* safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.8)";
 		};
@@ -381,9 +381,9 @@ class MCC_spawnDialogControls:MCC_RscControlsGroup
 			idc = -1;
 
 			text = "Delayed"; //--- ToDo: Localize;
-			x = 0.008000* safezoneW;
-			y = 0.334000* safezoneH;
-			w = 0.045000* safezoneW;
+			x = 0.077000* safezoneW;	//(MK) the three ticks on the bottom row, centred between Close and Spawn in zone
+			y = 0.368000* safezoneH;
+			w = 0.027000* safezoneW;
 			h = 0.022000* safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
 		};
@@ -394,31 +394,49 @@ class MCC_spawnDialogControls:MCC_RscControlsGroup
 			idc = -1;
 
 			text = "Cache"; //--- ToDo: Localize;
-			x = 0.078000* safezoneW;
-			y = 0.334000* safezoneH;
-			w = 0.045000* safezoneW;
+			x = 0.121000* safezoneW;
+			y = 0.368000* safezoneH;
+			w = 0.020000* safezoneW;
 			h = 0.022000* safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
 		};
 		
+		//(MK) Spawn on my side: what is spawned by a map click is on the player's side, crewed / manned from his faction
+		class MCCMK_spawnMySideText: MCC_delayedSpawnText
+		{
+			text = "Spawn on my side";
+			x = 0.158000* safezoneW;
+			w = 0.053600* safezoneW;
+		};
+		class MCCMK_spawnMySide: MCC_RscCheckbox
+		{
+			idc = 94904;
+			tooltip = "By default the faction chosen on the top left bar is spawned. Spawn on my side\nis mainly meant for vehicles: for example, playing as NATO, you can select CSAT\nat the top left and tick Spawn on my side to spawn friendly CSAT vehicles with\nNATO crews.\nTo spawn enemies again, untick Spawn on my side.\n\nSpawn on my side (Create, by a map click): whatever you pick is spawned on your\nside - a vehicle with your faction's crew, a soldier or group as your faction's\nsoldiers for the same jobs. Off: on the side of the faction it belongs to.";
+			onLoad = "(_this select 0) cbSetChecked (profileNamespace getVariable ['MCCMK_spawnMySide', false])";
+			onCheckedChanged = "profileNamespace setVariable ['MCCMK_spawnMySide', (_this select 1) == 1]";
+			x = 0.212100* safezoneW;	//(MK) as close to its text as the other two
+			y = 0.370000* safezoneH;
+			w = 0.010500* safezoneW;
+			h = 0.018000* safezoneH;
+		};
 		class MCC_delayedSpawn: MCC_RscCheckbox
 		{
 			idc = 3022;
 			tooltip = "Units will not spawn until players are nearby";
-			x = 0.057000* safezoneW;
-			y = 0.334000* safezoneH;
-			w = 0.017000* safezoneW;
-			h = 0.022000* safezoneH;
+			x = 0.104500* safezoneW;	//(MK) the evac panel's tick size, close to its text
+			y = 0.370000* safezoneH;
+			w = 0.010500* safezoneW;
+			h = 0.018000* safezoneH;
 		};
 		
 		class MCC_CacheSpawn: MCC_RscCheckbox
 		{
 			idc = 3023;
 			tooltip = "Units will spawn and cache automatically";
-			x = 0.127000* safezoneW;
-			y = 0.334000* safezoneH;
-			w = 0.017000* safezoneW;
-			h = 0.022000* safezoneH;
+			x = 0.141500* safezoneW;	//(MK) the evac panel's tick size, close to its text
+			y = 0.370000* safezoneH;
+			w = 0.010500* safezoneW;
+			h = 0.018000* safezoneH;
 		};
 
 		class mcc_groupGen_spawnCloseButton: MCCBTN_S

@@ -183,6 +183,13 @@ class MCCDLG_NAME
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
 			text = "Shells left: 0815";
 		};
+		class MCCMK_ArtiRange : HW_ArtiShellsLeft
+		{
+			idc = 94848;
+			style = MCCST_RIGHT;
+			colorText[] = {0.62,0.65,0.68,1};
+			text = "";
+		};
 
 
 		class HW_ArtiCannonList : MCC_RscListbox
@@ -335,7 +342,7 @@ class MCCDLG_NAME
 			idc = BON_ARTY_TYPE;
 			style = MCCST_LEFT;
 			colorText[] = { 1, 1, 1, 1 };
-			colorSelect[] = { 1.0, 0.35, 0.3, 1 };
+			colorSelect[] = { 1, 1, 1, 1 };
 			colorSelectBackground[] = { 0, 0, 0, 1 };
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.8)";
 			onLBSelChanged = "_this call arti_dlgUpdate";
@@ -709,12 +716,12 @@ class MCCDLG_NAME
 		{
 			idc = MCC_ConsoleMapRulerButton;
 			text = "Ruler";
-			tooltip = "Activate the map ruler - left click on the map and drag from one point to another to measure distance and direction";
+			tooltip = "Map ruler - click, then drag on the map from one point to another to measure direction and distance.\nThe line stays, with a red cross on the end: drag the cross to move it.\nClick Ruler again to clear it and draw a new one.";
 			x = 0.517188 * safezoneW + safezoneX;
 			y = 0.318 * safezoneH + safezoneY;
 			w = 0.045 * safezoneW;
 			h = 0.022 * safezoneH;
-			onButtonClick =  "MCC_ConsoleRuler = true";
+			onButtonClick =  "['button'] call MCCMK_fnc_mapMarks";
 		};
 
 		class MCCMK_ArtiMsg: MCC_RscText
@@ -778,13 +785,21 @@ class MCCDLG_NAME
 		{
 			idc = 94844;
 			tooltip = "Night vision on / off";
-			x = 0.2275 * safezoneW + safezoneX;
+			x = 0.327 * safezoneW + safezoneX;
 		};
 		class MCCMK_ArtiProjCam: MCCMK_ArtiViewOn
 		{
 			idc = 94845;
-			tooltip = "Projectile camera on / off: the view follows each shell the selected artillery fires,\nstays on the impact for 15 seconds, then goes back to the artillery";
+			tooltip = "Projectile camera on / off: the view follows each shell the selected artillery fires, then stays on the impact\nfor 15 seconds (right-drag to look around, scroll to zoom) before the next shell or going back to the artillery.\nLeft click on the view goes back to the artillery.";
 			x = 0.327 * safezoneW + safezoneX;
+			y = 0.532 * safezoneH + safezoneY;
+		};
+		class MCCMK_ArtiChatter: MCCMK_ArtiViewOn
+		{
+			idc = 94847;
+			tooltip = "Radio chatter on / off for the off-map batteries' fire missions (off: no radio voices, same timings)";
+			x = 0.2155 * safezoneW + safezoneX;
+			y = 0.532 * safezoneH + safezoneY;
 		};
 		class mcc_consoleFn: MCC_RscButtonConsoleKey
 		{
@@ -805,7 +820,7 @@ class MCCDLG_NAME
 		class mcc_consoleZoomHold: mcc_consoleFn
 		{
 			x = 0.586927 * safezoneW + safezoneX;
-			tooltip = "Zoom hold - light on: the map keeps your zoom and position, and opens where you left it. Light off: the map follows the evac helicopter you send.";
+			tooltip = "Zoom hold - light on: the map keeps your zoom and position, and opens where you left it. Light off: the map follows the evac vehicle you send.";
 			onButtonClick = "['toggle', 999900] call MCCMK_fnc_ccMapView";
 		};
 		class mcc_consoleZoomLight: MCC_RscPicture

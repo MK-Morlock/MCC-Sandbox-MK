@@ -3,7 +3,8 @@ params [["_mode", "add", [""]], ["_heli", objNull, [objNull]], ["_entry", "", ["
 if (_mode == "list") exitWith {
 	private _maxMass = getNumber (configOf _heli >> "slingLoadMaxCargoMass");
 	private _side = side (group (driver _heli));
-	private _c = getPosATL _heli;
+	//(MK) round the helicopter, or round the object given (the ground menu: the player, when the helicopter is far)
+	private _c = getPosATL ([_heli, _arg] select (_arg isEqualType objNull && {!isNull _arg}));
 	_c = [_c select 0, _c select 1, 0];
 	((nearestObjects [_c, ["LandVehicle", "Ship", "Air", "StaticWeapon", "ReammoBox_F", "ThingX"], 250, true]) select {
 		private _v = _x;
@@ -18,32 +19,9 @@ if (_mode == "list") exitWith {
 if (_mode == "slingList") exitWith {
 	private _old = if (time < (_heli getVariable ["MCCMK_slRowsT", -1])) then {[0]} else {[]};
 	_heli setVariable ["MCCMK_slRowsT", -1];
-	["INFO", "evac", "Sling Load clicked (scroll menu) - %1 at grid %2, %3 m up, %4 km/h, engine %5 | ACE interaction %6, MCC actions with ACE %7 | player %8 in it %9 | list already open %10", [typeOf _heli, mapGridPosition _heli, round ((getPosATL _heli) select 2), round (speed _heli), isEngineOn _heli, !isNil "ace_interact_menu_fnc_createAction", call MCCMK_fnc_aceMode, name player, (vehicle player) == _heli, _old isNotEqualTo []]] call MCC_fnc_log;
-	if (_old isNotEqualTo []) exitWith {["INFO", "evac", "Sling Load: the open list closed (second click)", []] call MCC_fnc_log};
+	if (_old isNotEqualTo []) exitWith {};
 	private _list = ["list", _heli] call MCCMK_fnc_evacMenu;
-	if (missionNamespace getVariable ["MCC_debug", false]) then {
-		private _maxMass = getNumber (configOf _heli >> "slingLoadMaxCargoMass");
-		private _side = side (group (driver _heli));
-		private _c = getPosATL _heli;
-		private _all = (nearestObjects [[_c select 0, _c select 1, 0], ["LandVehicle", "Ship", "Air", "StaticWeapon", "ReammoBox_F", "ThingX"], 250, true]) select {_x != _heli};
-		["INFO", "evac", "Sling Load: %1 object(s) within 250 m, %2 listed, sling limit %3 kg", [count _all, count _list, _maxMass]] call MCC_fnc_log;
-		{
-			private _v = _x;
-			private _why = switch (true) do {
-				case (_v in _list): {"listed"};
-				case (!alive _v): {"destroyed"};
-				case (_v isKindOf "Man"): {"a man"};
-				case (!((_heli canSlingLoad _v) || {(_v isKindOf "Ship") && {(count (getArray (configOf _v >> "slingLoadCargoMemoryPoints")) > 0)} && {_maxMass > 0} && {(getMass _v) <= _maxMass}})): {format ["cannot be lifted (canSlingLoad %1, sling points %2, mass %3 kg)", _heli canSlingLoad _v, count (getArray (configOf _v >> "slingLoadCargoMemoryPoints")), round (getMass _v)]};
-				case (!isNull (ropeAttachedTo _v)): {"on a rope"};
-				case (!isNull (attachedTo _v)): {"attached to something"};
-				case (((crew _v) findIf {alive _x && {[_side, side (group _x)] call BIS_fnc_sideIsEnemy}}) >= 0): {"enemy crew"};
-				case (!isNil "ANC_fnc_slingBlock" && {([_v] call ANC_fnc_slingBlock) != ""}): {[_v] call ANC_fnc_slingBlock};
-				default {"left out - over the first 10"};
-			};
-			["INFO", "evac", "Sling Load: %1 %2 m - %3", [typeOf _v, round (_heli distance2D _v), _why]] call MCC_fnc_log;
-		} forEach (_all select [0, 15]);
-	};
-	if (_list isEqualTo []) exitWith {["Sling load: nothing within 250 m that this helicopter can lift"] call MCCMK_fnc_hint; ["INFO", "evac", "Sling Load: nothing listed - hint shown", []] call MCC_fnc_log};
+	if (_list isEqualTo []) exitWith {["Sling load: nothing within 250 m that this helicopter can lift"] call MCCMK_fnc_hint};
 	private _slP = if (_arg isEqualType 0) then {_arg} else {5.38};
 	{_heli removeAction _x} forEach (_heli getVariable ["MCCMK_slRowIds", []]);
 	private _ids = [];
@@ -56,7 +34,7 @@ if (_mode == "slingList") exitWith {
 				params ["_target", "_caller", "_id", "_i"];
 				["slingPick", _target, "", _i] call MCCMK_fnc_evacMenu;
 			},
-			_forEachIndex, _slP - 0.001 - (_forEachIndex * 0.001), false, true, "", "[_this, _target] call MCCMK_fnc_evacMenuCan && {isNull (getSlingLoad _target)} && {time < (_target getVariable ['MCCMK_slRowsT', -1])}", -1, false, ""
+			_forEachIndex, _slP - 1 - _forEachIndex, false, true, "", "[_this, _target] call MCCMK_fnc_evacMenuCan && {isNull (getSlingLoad _target)} && {time < (_target getVariable ['MCCMK_slRowsT', -1])}", -1, false, ""
 		]);
 	} forEach _list;
 	_heli setVariable ["MCCMK_slRowIds", _ids];
@@ -70,17 +48,6 @@ if (_mode == "slingList") exitWith {
 		{_h removeAction _x} forEach _ids;
 		if ((_h getVariable ["MCCMK_slRowIds", []]) isEqualTo _ids) then {_h setVariable ["MCCMK_slRowIds", []]};
 	};
-	if (missionNamespace getVariable ["MCC_debug", false]) then {
-		private _near = [];
-		{
-			private _o = _x;
-			{
-				private _pr = (_o actionParams _x) param [3, 0];
-				if (!(_x in _ids && {_o == _heli}) && {_pr < _slP} && {_pr > (_slP - 0.1)}) then {_near pushBack format ["%1 at %2 (%3)", (_o actionParams _x) param [0, ""], _pr, typeOf _o]};
-			} forEach (actionIDs _o);
-		} forEach ([_heli, player, vehicle player] arrayIntersect [_heli, player, vehicle player]);
-		["INFO", "evac", "Sling Load: rows made at %1 (Sling Load at %2) | other entries within 0.1 below Sling Load: %3", [_ids apply {(_heli actionParams _x) param [3, 0]}, _slP, _near]] call MCC_fnc_log;
-	};
 	private _d46 = findDisplay 46;
 	if (!isNull _d46 && {!(_d46 getVariable ["MCCMK_slRc", false])}) then {
 		_d46 setVariable ["MCCMK_slRc", true];
@@ -93,7 +60,6 @@ if (_mode == "slingList") exitWith {
 		}];
 	};
 	["Sling load: pick the vehicle under Sling Load"] call MCCMK_fnc_hint;
-	["INFO", "evac", "Sling Load: %1 vehicles listed in %2's scroll menu (for %3) in %4 rows made right under Sling Load", [count _list, typeOf _heli, name player, count _ids]] call MCC_fnc_log;
 };
 
 if (_mode == "slingPick") exitWith {
@@ -104,16 +70,17 @@ if (_mode == "slingPick") exitWith {
 
 if (_mode == "do") exitWith {
 	if (isNull _heli || {!alive _heli}) exitWith {};
-	["INFO", "evac", "menu order '%1' - %2%3, can order %4", [_entry, typeOf _heli, if (_arg isEqualType objNull && {!isNull _arg}) then {format [" - vehicle %1 %2 m away", typeOf _arg, round (_heli distance2D _arg)]} else {""}, [player, _heli] call MCCMK_fnc_evacMenuCan]] call MCC_fnc_log;
-	if !([player, _heli] call MCCMK_fnc_evacMenuCan) exitWith {["The evac helicopter cannot take that order now"] call MCCMK_fnc_hint};
-	private _h = _heli getVariable ["MCCMK_evacLastH", 50];
+	//(MK) aboard (this menu) or from the ground (MCCMK_fnc_evacGround)
+	if !(([player, _heli] call MCCMK_fnc_evacMenuCan) || {["can", player, _heli] call MCCMK_fnc_evacGround}) exitWith {["The evac vehicle cannot take that order now"] call MCCMK_fnc_hint};
+	private _h = _heli getVariable ["MCCMK_evacLastH", 25];
 	private _load = getSlingLoad _heli;
 	private _send = {
 		params ["_route", "_landing", ["_sl", [objNull, false, player]]];
 		[_route, _h, _landing, [netId _heli, _heli], [0, 0], _sl] remoteExec ["MCC_fnc_evacMove", _heli, false];
 		private _label = ["infil", "exfil", "move", "land", "slinglz", "sling", "rtb", "hold", "wave", "pmove"] find _entry;
 		if (_label >= 0) then {
-			private _to = allPlayers select {private _g = group _x; ((units _g) findIf {vehicle _x == _heli}) >= 0};
+			private _to = (allPlayers select {private _g = group _x; ((units _g) findIf {vehicle _x == _heli}) >= 0}) + [player];	//(MK) and the one who gave it (from the ground)
+			_to = _to arrayIntersect _to;
 			["show", _heli, _route select ((count _route) - 1), ["Infil", "Exfil", "Move", "Land", "Sling Load LZ", "Sling Load", "RTB", "Hold", "Wave Off", "Precise Move"] select _label] remoteExec ["MCCMK_fnc_evacMark", _to];
 		};
 	};
@@ -149,14 +116,14 @@ if (_mode == "do") exitWith {
 		case "sling": {
 			if (!isNull _load) exitWith {["Sling load: this helicopter already carries a load"] call MCCMK_fnc_hint};
 			if (isNull _arg || {!alive _arg}) exitWith {["Sling load: that vehicle can no longer be lifted"] call MCCMK_fnc_hint};
-			[[getPosATL _arg], 14, [_arg, profileNamespace getVariable ["MCCMK_slingSmoke", false], player]] call _send;
+			[[getPosATL _arg], 14, [_arg, profileNamespace getVariable ["MCCMK_slingSmoke", false], player, profileNamespace getVariable ["MCCMK_slingSmokeCol", "SmokeShellGreen"]]] call _send;	//(MK) and its colour
 		};
 		case "rtb": {
 			private _start = _heli getVariable ["MCC_evacStartPos", []];
 			if ((count _start) < 2) exitWith {["This evac has no start position"] call MCCMK_fnc_hint};
 			([_heli, _start] call MCCMK_fnc_evacLandPos) params ["_lp", "_onPad"];
 			[[_lp], 1] call _send;
-			[if (_onPad) then {"Evac returning to its start position"} else {format ["Evac will land at grid %1, %2 m from its start position - the start position is blocked.", mapGridPosition _lp, round (_lp distance2D _start)]}] call MCCMK_fnc_hint;
+			[if (_onPad) then {"Evac is RTB"} else {format ["Evac will land at grid %1, %2 m from its start position - the start position is blocked.", mapGridPosition _lp, round (_lp distance2D _start)]}] call MCCMK_fnc_hint;
 		};
 		case "hold": {
 			if (isTouchingGround _heli || {((getPosATL _heli) select 2) < 3}) exitWith {["Hold: the helicopter is on the ground"] call MCCMK_fnc_hint};
@@ -173,6 +140,8 @@ if (_mode == "do") exitWith {
 	};
 };
 
+//(MK) the ground menu (MCCMK_fnc_evacGround) made again on each player, with this helicopter in it
+if (hasInterface) then {["refresh"] spawn MCCMK_fnc_evacGround};
 if (!hasInterface || {isNull _heli} || {_heli getVariable ["MCCMK_evacMenuAdded", false]}) exitWith {};
 _heli setVariable ["MCCMK_evacMenuAdded", true];
 private _menu = call MCCMK_fnc_aceMode;
@@ -190,8 +159,10 @@ private _rows = [
 	["hold", "Hold", "#FFA500", {true}],
 	["wave", "Wave Off", "#FF0000", {true}]
 ];
+//(MK) a VTOL plane: no Precise Move and no sling orders (they need the aircraft held in a hover)
+if (_heli isKindOf "Plane") then {_rows = _rows select {!((_x select 0) in ["pmove", "slinglist", "slinglz", "slingdrop"])}};
 if (_ace && {_menu in [0, 2]}) then {
-	private _root = ["MCCMK_evacMenu", "Evac helicopter", "", {}, {!visibleMap && {[_player, _target] call MCCMK_fnc_evacMenuCan}}] call ace_interact_menu_fnc_createAction;
+	private _root = ["MCCMK_evacMenu", "Evac vehicle", "", {}, {!visibleMap && {[_player, _target] call MCCMK_fnc_evacMenuCan}}] call ace_interact_menu_fnc_createAction;
 	[_heli, 1, ["ACE_SelfActions"], _root] call ace_interact_menu_fnc_addActionToObject;
 	{
 		_x params ["_key", "_text", "_col", "_cond"];
@@ -228,13 +199,15 @@ if (!_ace || {_menu in [0, 1]}) then {
 			case "slinglz": {_c = _c + " && {!isNull (getSlingLoad _target)}"};
 			case "slingdrop": {_c = _c + " && {!isNull (getSlingLoad _target)} && {(speed _target) < 8}"};
 		};
+		//(MK) priorities: whole numbers, far apart (the vehicle rows 1 apart under Sling Load) - a fraction apart, entries changed places;
+		// below zero, so Get Out and Inventory stay on top (Space is Get Out)
 		_heli addAction [
 			format ["<t color='%1'>%2</t>", _col, _text],
 			{
 				params ["_target", "_caller", "_id", "_k"];
 				if (_k == "slinglist") then {["slingList", _target, "", (_target actionParams _id) param [3, 5.38]] call MCCMK_fnc_evacMenu} else {["do", _target, _k] spawn MCCMK_fnc_evacMenu};
 			},
-			_key, 5.5 - (_forEachIndex * 0.03), false, _key != "slinglist", "", _c, -1, false, ""
+			_key, -1000 - (_forEachIndex * 1000), false, _key != "slinglist", "", _c, -1, false, ""
 		];
 	} forEach _rows;
 };

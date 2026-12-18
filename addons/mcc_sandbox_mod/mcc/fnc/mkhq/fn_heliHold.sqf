@@ -7,15 +7,22 @@
 	at most 2.5 m/s a second (4 once holding). Height: climb or sink at up to 4 m/s, changed by 2.5 m/s a second (6
 	holding). The pilot pushing against it (nose or bank over 18 degrees for a second near the spot): the height is left to
 	him, his climb or sink damped, until he's been level again for 2 seconds.
+	(MK) [..., the height left to the pilot?]: true - the height is all his (a rope pickup over a boat); only the carry and
+	hold across.
 */
-params [["_h", objNull], ["_spot", objNull], ["_ht", -1]];
+params [["_h", objNull], ["_spot", objNull], ["_ht", -1], ["_pilotHt", false]];
 if (isNull _h || {!local _h}) exitWith {};
 private _old = _h getVariable ["MCCMK_holdEH", -1];
 if (_old >= 0) then {removeMissionEventHandler ["EachFrame", _old]; _h setVariable ["MCCMK_holdEH", -1]};
 if (_ht < 0 || {(_spot isEqualType objNull) && {isNull _spot}}) exitWith {_h setVariable ["MCCMK_holdState", nil, true]};
-_h setVariable ["MCCMK_holdSpot", [_spot, _ht]];
+_h setVariable ["MCCMK_holdSpot", [_spot, _ht, _pilotHt]];
 _h setVariable ["MCCMK_holdState", "steer", true];
 _h setVariable ["MCCMK_holdStopped", false];
+//(MK) a rope pickup over a boat (the height left to the pilot): the STOP order given now, as the carry starts, not once held
+if (_pilotHt && {_spot isEqualType objNull} && {!isNull (driver _h)}) then {
+	_h setVariable ["MCCMK_holdStopped", true];
+	commandStop (driver _h);
+};
 _h setVariable ["MCCMK_holdT", diag_tickTime];
 private _eh = addMissionEventHandler ["EachFrame", {
 	_thisArgs params ["_h"];
@@ -26,7 +33,7 @@ private _eh = addMissionEventHandler ["EachFrame", {
 	private _now = diag_tickTime;
 	private _dt = ((_now - (_h getVariable ["MCCMK_holdT", _now])) max 0.001) min 0.1;
 	_h setVariable ["MCCMK_holdT", _now];
-	(_h getVariable ["MCCMK_holdSpot", [objNull, 15]]) params ["_spot", "_ht"];
+	(_h getVariable ["MCCMK_holdSpot", [objNull, 15]]) params ["_spot", "_ht", ["_pilotHt", false]];
 	private _sp = if (_spot isEqualType objNull) then {getPosASL _spot} else {_spot};
 	// (a position's third number is the height above sea level it's measured from - the ground, the sea, or the top of
 	// whatever stands on the spot: MCCMK_fnc_heliHoverAt)
@@ -81,6 +88,7 @@ private _eh = addMissionEventHandler ["EachFrame", {
 		};
 	};
 	private _az = 0;
+	if (_pilotHt) then {} else {	//(MK) the height left to the pilot: not touched
 	if (_h getVariable ["MCCMK_holdYield", false]) then {
 		_az = ((((_vel select 2) * (1 - ((0.2 * _dt) min 1))) max -1.5) min 1.5) - (_vel select 2);
 	} else {
@@ -89,6 +97,7 @@ private _eh = addMissionEventHandler ["EachFrame", {
 		_az = _wz - (_vel select 2);
 		private _azMax = ([2.5, 6] select _holding) * _dt;
 		_az = (_az max (-_azMax)) min _azMax;
+	};
 	};
 	_h setVelocity [(_vel select 0) + _ax, (_vel select 1) + _ay, (_vel select 2) + _az];
 }, [_h]];

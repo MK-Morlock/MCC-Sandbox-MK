@@ -38,6 +38,15 @@ if (isServer) then {
 	publicVariable "MCC_ppEffect";
 };
 
+//(MK) the weather from before the effect kept (server), for Stop Effects to bring back - from before the first one when
+// one effect follows another. A "clear" that isn't Stop Effects' own (the Clear brush, a generated mission) drops it.
+if (isServer && {!_jip} && {_effect isEqualType ""}) then {
+	if ((toLower _effect) in ["sandstorm", "storm", "snow", "heatwave"] && {isNil {missionNamespace getVariable "MCCMK_wxSaved"}}) then {
+		missionNamespace setVariable ["MCCMK_wxSaved", [overcast, rain, fog, waves, lightnings], true];
+	};
+	if ((toLower _effect) == "clear") then {missionNamespace setVariable ["MCCMK_wxSaved", nil, true]};
+};
+
 player setVariable ["MCC_ppEffectRuning","clear"];
 sleep 4;
 switch (tolower _effect) do {
@@ -327,45 +336,53 @@ switch (tolower _effect) do {
 	};
 };
 
-_effects = player getVariable ["MCC_ppEffect",[]];
-ppEffectDestroy _effects;
+//(MK) the screen effects are kept on this machine, not on the player (a unit switch or respawn lost them, so the old ones
+// could not be removed - "PE with same priority already exist"); each destroyed on its own (one failed handle stopped the rest)
+_effects = (missionNamespace getVariable ["MCCMK_ppHandles", []]) + (player getVariable ["MCC_ppEffect", []]);
+{if (_x isEqualType 0 && {_x >= 0}) then {ppEffectDestroy _x}} forEach _effects;
+player setVariable ["MCC_ppEffect", nil];
+missionNamespace setVariable ["MCCMK_ppHandles", []];
+//(MK) and its wind recordings stopped (65 s to 3 min long - they played on after the effect ended)
+{deleteVehicle _x} forEach ((missionNamespace getVariable ["MCCMK_ppSounds", []]) select {!isNull _x});
+missionNamespace setVariable ["MCCMK_ppSounds", []];
+missionNamespace setVariable ["MCCMK_ppKinds", []];
+//(MK) the loops of an effect started before this one end (the same effect started twice left both sets running), and
+// sounds are allowed again (Stop Effects silences them)
+missionNamespace setVariable ["MCCMK_ppGen", (missionNamespace getVariable ["MCCMK_ppGen", 0]) + 1];
+missionNamespace setVariable ["MCCMK_ppQuiet", false];
 
 if (_effect in ["clear"]) exitWith {};
 
+//(MK) made at the first free priority from its usual one (up to 20 tries - another effect, or another mod, can hold it);
+// none free: that one is left out. Which kind each is is kept for Stop Effects (MCCMK_fnc_stopEffects).
 _effects = [];
-{
-	_handle = ppEffectCreate ["RadialBlur", 100 + _foreachIndex];
-	_handle ppEffectEnable true;
-	_handle ppEffectAdjust _x;
-	_handle ppEffectCommit 0;
-	_effects pushBack _handle;
-} forEach _radialParams;
+private _kinds = [];
+private _fnMake = {
+	params ["_kind", "_prio", "_values"];
+	private _h = -1;
+	private _tries = 0;
+	while {_h < 0 && {_tries < 20}} do {_h = ppEffectCreate [_kind, _prio + _tries]; _tries = _tries + 1};
+	if (_h < 0) exitWith {};
+	_h ppEffectEnable true;
+	_h ppEffectAdjust _values;
+	_h ppEffectCommit 0;
+	_effects pushBack _h;
+	_kinds pushBack _kind;
+};
+{["RadialBlur", 100 + _forEachIndex, _x] call _fnMake} forEach _radialParams;
+{["colorCorrections", 1500 + _forEachIndex, _x] call _fnMake} forEach _colorParams;
+{["FilmGrain", 1510 + _forEachIndex, _x] call _fnMake} forEach _grainParams;
 
-{
-	_handle = ppEffectCreate ["colorCorrections", 1500 + _foreachIndex];
-	_handle ppEffectEnable true;
-	_handle ppEffectAdjust _x;
-	_handle ppEffectCommit 0;
-	_effects pushBack _handle;
-} foreach _colorParams;
-
-
-{
-	_handle = ppEffectCreate ["FilmGrain", 1510 + _foreachIndex];
-	_handle ppEffectEnable true;
-	_handle ppEffectAdjust _x;
-	_handle ppEffectCommit 0;
-	_effects pushBack _handle;
-} foreach _grainParams;
-
-player setVariable ["MCC_ppEffect",_effects];
+missionNamespace setVariable ["MCCMK_ppHandles", _effects];
+missionNamespace setVariable ["MCCMK_ppKinds", _kinds];
 
 if (_wind) then {
 	[_effect] spawn {
 		waituntil {isplayer player};
-		while {(player getVariable ["MCC_ppEffectRuning",""]) == (_this select 0)} do {
+		private _mkGen = missionNamespace getVariable ["MCCMK_ppGen", 0];	//(MK) ends when a newer effect starts
+		while {(player getVariable ["MCC_ppEffectRuning",""]) == (_this select 0) && {_mkGen == (missionNamespace getVariable ["MCCMK_ppGen", 0])}} do {
 
-			playsound format ["MCC_wind%1",floor random 4];
+			if !(missionNamespace getVariable ["MCCMK_ppQuiet", false]) then {(missionNamespace getVariable ["MCCMK_ppSounds", []]) pushBack (playsound format ["MCC_wind%1",floor random 4])};	//(MK) kept, to be stopped; none after Stop Effects
 
 			_delay = 10 + random 20;
 			sleep _delay;
@@ -377,11 +394,12 @@ if (_wind) then {
 if (_dust) then {
 	[_effect] spawn {
 		waituntil {isplayer player};
-		while {(player getVariable ["MCC_ppEffectRuning",""]) == (_this select 0)} do {
+		private _mkGen = missionNamespace getVariable ["MCCMK_ppGen", 0];	//(MK) ends when a newer effect starts
+		while {(player getVariable ["MCC_ppEffectRuning",""]) == (_this select 0) && {_mkGen == (missionNamespace getVariable ["MCCMK_ppGen", 0])}} do {
 			_obj = vehicle player;
 			_pos = position _obj;
 
-			playsound format ["wind%1",ceil random 5];
+			if !(missionNamespace getVariable ["MCCMK_ppQuiet", false]) then {(missionNamespace getVariable ["MCCMK_ppSounds", []]) pushBack (playsound format ["wind%1",ceil random 5])};	//(MK) kept, to be stopped; none after Stop Effects
 
 			//--- Dust
 			_duration = 2;
@@ -408,7 +426,8 @@ if (_dust) then {
 if (_mist) then {
 	[_effect] spawn {
 		waituntil {isplayer player};
-		while {(player getVariable ["MCC_ppEffectRuning",""]) == (_this select 0)} do {
+		private _mkGen = missionNamespace getVariable ["MCCMK_ppGen", 0];	//(MK) ends when a newer effect starts
+		while {(player getVariable ["MCC_ppEffectRuning",""]) == (_this select 0) && {_mkGen == (missionNamespace getVariable ["MCCMK_ppGen", 0])}} do {
 			_obj = vehicle player;
 			_pos = position _obj;
 
@@ -454,7 +473,8 @@ if (_mist) then {
 if (_fog) then {
 	[_effect] spawn {
 		waituntil {isplayer player};
-		while {(player getVariable ["MCC_ppEffectRuning",""]) == (_this select 0)} do {
+		private _mkGen = missionNamespace getVariable ["MCCMK_ppGen", 0];	//(MK) ends when a newer effect starts
+		while {(player getVariable ["MCC_ppEffectRuning",""]) == (_this select 0) && {_mkGen == (missionNamespace getVariable ["MCCMK_ppGen", 0])}} do {
 			_obj = vehicle player;
 			_pos = position _obj;
 

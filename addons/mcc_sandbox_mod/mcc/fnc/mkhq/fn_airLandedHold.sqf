@@ -11,7 +11,6 @@ if (isNull _v || {!local _v}) exitWith {};
 _v engineOn false;
 _v setVelocity [0, 0, 0];
 _v setVariable ["MCCMK_landedHold", true, true];
-["INFO", "landed hold", "%1 at grid %2 held on the ground - %3 m up, on the ground %4, crew %5, group %6, engine off", [typeOf _v, mapGridPosition _v, (round (((getPosATL _v) select 2) * 10)) / 10, isTouchingGround _v, count (crew _v), groupId (group (effectiveCommander _v))]] call MCC_fnc_log;
 [_v] spawn {
 	params ["_v"];
 	sleep 3;	// (the spawn's own behaviour and waypoints are set first)
@@ -24,21 +23,19 @@ _v setVariable ["MCCMK_landedHold", true, true];
 	private _sig = [_g, driver _v] call _sigFn;
 	// (the planned destination: only a change of more than 20 m counts - with no plan it is his own position, which can drift)
 	private _dest0 = (expectedDestination (driver _v)) select 0;
-	private _why = "";
 	while {true} do {
-		if (!alive _v) exitWith {_why = "aircraft destroyed"};
+		if (!alive _v) exitWith {};
 		private _d = driver _v;
-		if (isNull _d || {!alive _d}) exitWith {_why = "no pilot"};
-		if (isPlayer _d) exitWith {_why = "a player in the pilot seat"};
+		if (isNull _d || {!alive _d}) exitWith {};
+		if (isPlayer _d) exitWith {};
 		_g = group _d;
-		if !(([_g, _d] call _sigFn) isEqualTo _sig) exitWith {_why = "new waypoints"};
-		if ((((expectedDestination _d) select 0) distance2D _dest0) > 20) exitWith {_why = "new destination"};
-		if !((currentCommand _d) in ["", "STOP", "WAIT"]) exitWith {_why = format ["new command '%1'", currentCommand _d]};
-		if (_d checkAIFeature "MOVE") then {_d disableAI "MOVE"; ["INFO", "landed hold", "%1 - the pilot stopped from moving", [typeOf _v]] call MCC_fnc_log};
-		if (isEngineOn _v) then {_v engineOn false; ["INFO", "landed hold", "%1 - engine switched off again (order %2)", [typeOf _v, _v getVariable ["MCC_evacOrder", 0]]] call MCC_fnc_log};
+		if !(([_g, _d] call _sigFn) isEqualTo _sig) exitWith {};
+		if ((((expectedDestination _d) select 0) distance2D _dest0) > 20) exitWith {};
+		if !((currentCommand _d) in ["", "STOP", "WAIT"]) exitWith {};
+		if (_d checkAIFeature "MOVE") then {_d disableAI "MOVE"};
+		if (isEngineOn _v) then {_v engineOn false};
 		sleep 1;
 	};
-	["INFO", "landed hold", "%1 let go - %2, at grid %3", [typeOf _v, _why, mapGridPosition _v]] call MCC_fnc_log;
 	private _d = driver _v;
 	if (!isNull _d) then {_d enableAI "MOVE"};
 	_v setVariable ["MCCMK_landedHold", nil, true];

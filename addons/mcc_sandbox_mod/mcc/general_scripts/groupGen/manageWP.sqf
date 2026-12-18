@@ -30,9 +30,9 @@ _wpBehavior = ["read", [_mkD displayCtrl MCC_GroupGenWPbehaviorCombo_IDC, "UNCHA
 	_groups set [count _groups, _x];
 	//_x setVariable ["MCC_disableUPSMON",true,true];
 	_x setVariable ["GAIA_ZONE_INTEND",[], true];
-	//(MK) as MCC: a waypoint from this console takes the group off the commander - unless "MCC console waypoints keep groups
-	// commandable" is on (MCCMK Commander Console > Tracking)
-	if !(missionNamespace getVariable ["MCCMK_wpKeepCommandable", false]) then {
+	//(MK) the group stays commandable - unless "MCC console waypoints keep groups commandable" (MCCMK Commander Console >
+	// Tracking, on by default) is off: then, as MCC, a waypoint from this console takes the group off the commander
+	if !(missionNamespace getVariable ["MCCMK_wpKeepCommandable", true]) then {
 		_x setVariable ["MCC_canbecontrolled",false, true];
 	};
 } foreach MCC_GroupGenGroupSelected;

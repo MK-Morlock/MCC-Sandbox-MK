@@ -417,7 +417,7 @@ class MCC_ConsoleExitButton: MCC_RscButtonConsoleKey
 	class mcc_consoleZoomHold: mcc_consoleFn
 	{
 		x = 0.586927 * safezoneW + safezoneX;
-		tooltip = "Zoom hold - light on: the map keeps your zoom and position, and opens where you left it. Light off: the map follows the evac helicopter you send.";
+		tooltip = "Zoom hold - light on: the map keeps your zoom and position, and opens where you left it. Light off: the map follows the evac vehicle you send.";
 		onButtonClick = "['toggle', 5000] call MCCMK_fnc_ccMapView";
 	};
 	class mcc_consoleZoomLight: MCC_RscPicture

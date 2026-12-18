@@ -75,6 +75,50 @@ if ((_pressed == 0) && (uiNameSpace getVariable ["MCC_ZeusOpen",false]))  exitWi
 if ((_pressed == 0) && _alt)  exitWith {
 	//worldPos
 	MCC_ConsoleWPpos = _ctrl ctrlMapScreenToWorld [_posX,_posY];
+	//(MK) in Spawn mode (after Create): Spawn mode ends and what the Spawn panel would spawn goes on the 3D editor's ball,
+	// with the Spawn panel's settings (spawn_group3d.sqf); its zone-only behaviours become Arma's own (None)
+	MCCMK_3DFromConsole = [];
+	MCCMK_3DFocusClick = true;	//(MK) the 3D editor opens looking at the spot clicked (3rd_placer.sqf)
+	//(MK) the Evac panel's Spawn waiting for a map click: the evac vehicle goes on the ball instead (placed with MCC_fnc_evacSpawn)
+	if (missionNamespace getVariable ["MCC_evacSpawnPending", false]) then {
+		onMapSingleClick "";
+		MCC_evacSpawnPending = false;
+		hintSilent "";
+		MCCMK_3DFromConsole = ["evac", missionNamespace getVariable ["MCCEvacHeliType", ""], createHashMapFromArray [
+			["side", missionNamespace getVariable ["MCCEvacSide", sideUnknown]], ["faction", missionNamespace getVariable ["MCCMK_evacFaction", ""]],
+			["h", missionNamespace getVariable ["MCCMK_evacSpawnH", []]]
+		]];
+	};
+	if (missionNameSpace getVariable ["MCC_spawnEnabled", false]) then {
+		hintSilent "";
+		missionNameSpace setVariable ["MCC_spawnEnabled", false];
+		MCCMK_spawnCtrlUsed = false;
+		deleteMarkerLocal "mcc_spawnMarker";
+		private _st = missionNamespace getVariable ["mcc_spawntype", ""];
+		private _b = missionNamespace getVariable ["mcc_spawnbehavior", ""];
+		private _set = createHashMapFromArray [
+			["crew", !MCC_isEmpty], ["cache", missionNamespace getVariable ["mcc_caching", false]],
+			["beh", if ((toLower _b) in ["bis", "bisd", "bisp"]) then {toLower _b} else {"bis"}],
+			["cmd", missionNamespace getVariable ["MCC_spawnCommandable", true]],
+			["start", missionNamespace getVariable ["MCCMK_spawnStart", [0, 1] select (missionNamespace getVariable ["MCCMK_spawnLanded", false])]],
+			["lights", missionNamespace getVariable ["MCCMK_spawnLights", ""]],
+			["mySide", !MCC_isEmpty && {profileNamespace getVariable ["MCCMK_spawnMySide", false]} && {_st != "AMMO"}]
+		];
+		private _u = MCC_groupBroadcast;
+		MCCMK_3DFromConsole = switch (true) do {
+			case (_st in ["Reinforcement", "Garrison"]): {["zone", [], _set]};
+			case (_st == "GROUP" && {!(_u isEqualType [])}): {["group", _u, _set]};
+			case (_u isEqualType [] && {count _u == 1} && {_st in ["MAN", "VEHICLE", "AMMO"]}): {["one", _u, _set]};
+			case (_u isEqualType [] && {count _u > 0}): {
+				//(MK) a list of soldiers: shown in a row, 3 m apart
+				private _cls = _u apply {if (_x isEqualType []) then {_x param [0, ""]} else {_x}};
+				_set set ["spots", _cls apply {[0, 0, 0]}];
+				{(_set get "spots") set [_forEachIndex, [(_forEachIndex * 3) - (((count _cls) - 1) * 1.5), 0, 0]]} forEach _cls;
+				["list", _cls, _set]
+			};
+			default {[]};
+		};
+	};
 
 	[0,MCC_ConsoleWPpos] execVM format ["%1mcc\pop_menu\spawn_group3d.sqf",MCC_path];
 };
@@ -252,9 +296,19 @@ if ((missionNameSpace getVariable ["MCC_spawnEnabled",false]) &&  _pressed == 0)
 	else
 	{
 		["Spawned"] call MCCMK_fnc_hint;
+		[MCC_groupBroadcast] call MCCMK_fnc_garageNextUsed;	//(MK) "this spawn only" garage looks are used up (the 3D editor's preview)
 
 		private _groupsBefore = +allGroups;
-		[_ctrl ctrlMapScreenToWorld [_posX,_posY], MCC_groupBroadcast, mcc_hc, mcc_sidename, MCC_isEmpty,missionNamespace getVariable ["mcc_caching",false], missionNamespace getVariable ["mcc_spawnbehavior", ""], missionNamespace getVariable ["MCC_spawnCommandable", true], missionNamespace getVariable ["MCCMK_spawnStart", [0, 1] select (missionNamespace getVariable ["MCCMK_spawnLanded", false])], missionNamespace getVariable ["MCCMK_spawnLights", ""]] remoteExec ["MCC_fnc_groupSpawn", 2, false];
+		//(MK) "Spawn on my side" (the Spawn panel's tick): on the player's side, his faction's soldiers and crews
+		private _mkUnits = MCC_groupBroadcast;
+		private _mkSide = mcc_sidename;
+		private _mkFac = "";
+		private _mkPlace = [];
+		if (!MCC_isEmpty && {profileNamespace getVariable ["MCCMK_spawnMySide", false]} && {!((missionNamespace getVariable ["mcc_spawntype", ""]) isEqualTo "AMMO")}) then {
+			([MCC_groupBroadcast] call MCCMK_fnc_spawnMySide) params ["_u2", "_s2", "_f2", ["_p2", [], [[]]], ["_r2", [], [[]]]];
+			_mkUnits = _u2; _mkSide = _s2; _mkFac = _f2; _mkPlace = [_p2, _r2];
+		};
+		[_ctrl ctrlMapScreenToWorld [_posX,_posY], _mkUnits, mcc_hc, _mkSide, MCC_isEmpty,missionNamespace getVariable ["mcc_caching",false], missionNamespace getVariable ["mcc_spawnbehavior", ""], missionNamespace getVariable ["MCC_spawnCommandable", true], missionNamespace getVariable ["MCCMK_spawnStart", [0, 1] select (missionNamespace getVariable ["MCCMK_spawnLanded", false])], missionNamespace getVariable ["MCCMK_spawnLights", ""], _mkFac, _mkPlace] remoteExec ["MCC_fnc_groupSpawn", 2, false];
 		//Select what was spawned in the unit list (Groups / Units) so it is on the camera at once
 		if !(MCC_isEmpty) then {[_ctrl ctrlMapScreenToWorld [_posX,_posY], (lbCurSel ((uiNamespace getVariable ["MCC_groupGen_Dialog", displayNull]) displayCtrl 3012)) == 1, _groupsBefore] spawn MCC_fnc_umAutoSelect};
 		if (missionNamespace getVariable ["MCCMK_spawnNoIcon", MCC_isEmpty]) then {

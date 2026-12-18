@@ -108,10 +108,9 @@ ctrlShow [MCC_ResourcesControlsGroup,false];
 ctrlShow [94821,false];
 
 //set ruler data
-ctrlSetText [MCC_ConsoleMapRulerDir,format ["Dir: %1",MCC_ConsoleRulerData select 0]];
-ctrlSetText [MCC_ConsoleMapRulerDis,format ["Dis: %1m",MCC_ConsoleRulerData select 1]];
-ctrlSetText [BON_ARTY_DIRECTION,format["%1",MCC_ConsoleRulerData select 0]]; //degrees
-ctrlSetText [BON_ARTY_DISTANCE,format["%1",MCC_ConsoleRulerData select 1]]; //distance
+["texts"] call MCCMK_fnc_mapMarks;	//(MK) from the ruler line, if there is one
+//(MK) this page reopens next time the console is opened (conoleOpenMenu.sqf)
+MCCMK_consolePage = 1;
 
 _mccdialog = findDisplay mcc_playerConsole_IDD;
 MCC_Console1Open = true;
@@ -119,7 +118,7 @@ _evacVehicles = missionNamespace getvariable [format ["MCC_evacVehicles_%1",play
 
 //(MK) the side panels' tabs and grey arrow bars: open (out and down) / close, one at a time (MCCMK_fnc_consoleFolder)
 {
-	(_mccdialog displayCtrl _x) ctrlAddEventHandler ["MouseButtonClick", {["close", (ctrlIDC (_this select 0)) + 1000] call MCCMK_fnc_consoleFolder; playSound "click"}];
+	(_mccdialog displayCtrl _x) ctrlAddEventHandler ["MouseButtonClick", {["close", (ctrlIDC (_this select 0)) + 1000, true] call MCCMK_fnc_consoleFolder; playSound "click"}];
 } forEach [1010,1020,1030];
 {
 	(_mccdialog displayCtrl _x) ctrlAddEventHandler ["MouseButtonClick", {["open", (ctrlIDC (_this select 0)) + 999] call MCCMK_fnc_consoleFolder; playSound "click"}];
@@ -245,18 +244,22 @@ if (count _evacVehicles > 0) then {
 
 	_type = _evacVehicles select (lbCurSel MCC_ConsoleEvacTypeText_IDD);
 	ctrlShow [MCC_ConsoleEvacFlyHightComboBox_IDD,false];
-	_insetionArray = ["Move (engine on)","Move (engine off)","RTB"];
+	_insetionArray = ["Move","RTB"];	//(MK) a car or boat: the plain move order, and RTB
 
-	if (_type iskindof "helicopter") then {									//Case we choose aircrft
+	if ([_type] call MCCMK_fnc_evacFlies) then {									//Case we choose aircrft
 		ctrlShow [MCC_ConsoleEvacFlyHightComboBox_IDD,true];
-		_insetionArray = ["Free Landing (engine on)","Free Landing (engine off)","Infil","Exfil","Move","Hover","Helocasting(Water)","Smoke Signal","Fast-Rope","Precise Landing","Paradrop","Water landing (engine on)","Water landing (engine off)","Sling load","Sling load drop","RTB"];
+		_insetionArray = ["Infil","Exfil","Move","Precise Move","Land","Land (engine on)","Sling load","Sling load drop","RTB","Fast-Rope","Rope extraction","Paradrop","Smoke Signal","Helocasting(Water)","Water landing (engine on)","Water landing (engine off)"];
 		_comboBox = _mccdialog displayCtrl MCC_ConsoleEvacFlyHightComboBox_IDD;		//fill combobox Fly in Hight
 		lbClear _comboBox;
 		{
 			_displayname = format ["%1",_x  select 0];
 			_index = _comboBox lbAdd _displayname;
 		} foreach MCC_evacFlyInHight_array;
+		uiNamespace setVariable ["MCCMK_ehsQuiet", true];
 		[_comboBox, "MCC_ccEvacHeight"] call MCC_fnc_consoleListMemory;
+		uiNamespace setVariable ["MCCMK_ehsQuiet", false];
+		["hook", [_comboBox, "fly", 9101]] call MCCMK_fnc_evacHeightSet;
+		["show", [_mccdialog, 9101]] call MCCMK_fnc_evacHeightSet;
 	};
 
 		_comboBox = _mccdialog displayCtrl MCC_ConsoleEvacApproachComboBox_IDD;		//fill combobox Approach
@@ -264,11 +267,13 @@ if (count _evacVehicles > 0) then {
 	{
 		_displayname = _x;
 		_index = _comboBox lbAdd _displayname;
-	} foreach _insetionArray;
+	} foreach ([_insetionArray, _type] call MCCMK_fnc_evacVtolList);	//(MK) a VTOL plane: no hover orders
 	[_comboBox] call MCCMK_fnc_evacInfilTips;
 	[_comboBox, "MCC_ccEvacInsertion"] call MCC_fnc_consoleListMemory;
 };
 if (count _evacVehicles > 0 && {(lbCurSel MCC_ConsoleEvacTypeText_IDD) >= 0}) then {missionNamespace setVariable ["MCC_evacConsoleObj", _evacVehicles select (lbCurSel MCC_ConsoleEvacTypeText_IDD)]};
+(_mccdialog displayCtrl 94815) cbSetChecked (profileNamespace getVariable ["MCCMK_ccEvacLock", false]);
+if (profileNamespace getVariable ["MCCMK_ccEvacLock", false]) then {["open", 2030] call MCCMK_fnc_consoleFolder};
 [] spawn {
 	disableSerialization;
 	private _last = (missionNamespace getVariable [format ["MCC_evacVehicles_%1", playerSide], []]) apply {[_x, alive _x, alive (driver _x)]};
@@ -514,6 +519,8 @@ MCC_fnc_mapDrawWPConsole =
 	setGroupIconsSelectable true;
 
 	_handler = (_mccdialog displayCtrl 9120) ctrladdeventhandler ["draw","_this call MCC_fnc_mapDrawWPConsole;"];
+	//(MK) the ruler line and the off-map batteries' crosses, on the normal and contour maps
+	{(_mccdialog displayCtrl _x) ctrlAddEventHandler ["Draw", {["draw", _this select 0] call MCCMK_fnc_mapMarks}]} forEach [9120, 9130];
 	uiNamespace setVariable ["MCCMK_wpChain", nil];
 	// (MK) groups under Arma's High Command (the commandable ones): its module keeps writing their icon colour and name. This
 	// console's own are put back every frame, just before the map is drawn, so its rewrite never reaches the screen.

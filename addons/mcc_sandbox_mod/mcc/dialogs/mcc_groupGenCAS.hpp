@@ -176,7 +176,7 @@ class MCC_CASDialogControls:MCC_RscControlsGroup
 			text = "Garage";
 			tooltip = "Paint and parts for the chosen vehicle.\nKept in your profile, used whenever it is spawned here.\nCtrl + click: back to its own look.";
 			onMouseButtonClick = "if ((_this select 1) == 0) then {['cas', _this select 5] call MCCMK_fnc_garageButton}";
-			x = 0.092829* safezoneW;
+			x = 0.069300* safezoneW;
 			y = 0.160000* safezoneH;
 			w = 0.057300* safezoneW;
 			h = 0.022000* safezoneH;
@@ -191,7 +191,7 @@ class MCC_CASDialogControls:MCC_RscControlsGroup
 			y = 0.160000 * safezoneH;
 			w = 0.057300 * safezoneW;
 			h = 0.022000 * safezoneH;
-			tooltip = "Add CAS to MCC Console"; //--- ToDo: Localize;
+			tooltip = "Add this CAS to the Commander Console's CAS list"; //--- ToDo: Localize;
 		};
 
 		class MCC_CASClose: MCCBTN_S

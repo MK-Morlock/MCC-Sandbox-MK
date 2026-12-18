@@ -7,6 +7,7 @@
 
 disableSerialization;
 ["cc"] call MCCMK_fnc_evacFuelShow;
+["focus", "cc"] call MCCMK_fnc_evacGround;	//(MK) its name and ground control tick
 private _mccdialog = controlNull;
 private "_type";
 private _pos = [];
@@ -27,17 +28,17 @@ if ((missionNameSpace getvariable ["MCC_evacVehicles_index",0]) !=_index && (cou
 	_type = _evacVehicles select (lbCurSel MCC_ConsoleEvacTypeText_IDD);
 	_pos = [(getpos _type) select 0, (getpos _type) select 1];
 
-	_insetionArray = ["Move (engine on)","Move (engine off)","RTB"];
+	_insetionArray = ["Move","RTB"];	//(MK) a car or boat: the plain move order, and RTB
 	ctrlShow [MCC_ConsoleEvacFlyHightComboBox_IDD,false];
 	_markerType = "b_inf";
 	if (_type iskindof "Car") then {_markerType = "b_mech_inf";};
 	if (_type iskindof "Tank") then {_markerType = "b_armor";};
 
 	//Case we choose aircrft
-	if (_type iskindof "helicopter") then
+	if ([_type] call MCCMK_fnc_evacFlies) then
 	{
 		_markerType = "b_air";
-		_insetionArray = ["Free Landing (engine on)","Free Landing (engine off)","Infil","Exfil","Move","Hover","Helocasting(Water)","Smoke Signal","Fast-Rope","Precise Landing","Paradrop","Rope extraction","Water landing (engine on)","Water landing (engine off)","Sling load","Sling load drop","RTB"];
+		_insetionArray = ["Infil","Exfil","Move","Precise Move","Land","Land (engine on)","Sling load","Sling load drop","RTB","Fast-Rope","Rope extraction","Paradrop","Smoke Signal","Helocasting(Water)","Water landing (engine on)","Water landing (engine off)"];
 		ctrlShow [MCC_ConsoleEvacFlyHightComboBox_IDD,true];
 		_comboBox = _mccdialog displayCtrl MCC_ConsoleEvacFlyHightComboBox_IDD;		//fill combobox Fly in Hight
 		lbClear _comboBox;
@@ -45,10 +46,19 @@ if ((missionNameSpace getvariable ["MCC_evacVehicles_index",0]) !=_index && (cou
 			_displayname = format ["%1",_x  select 0];
 			_index = _comboBox lbAdd _displayname;
 		} foreach MCC_evacFlyInHight_array;
+		uiNamespace setVariable ["MCCMK_ehsQuiet", true];
 		[_comboBox, "MCC_ccEvacHeight"] call MCC_fnc_consoleListMemory;
+		uiNamespace setVariable ["MCCMK_ehsQuiet", false];
+		["hook", [_comboBox, "fly", 9101]] call MCCMK_fnc_evacHeightSet;
+		["show", [_mccdialog, 9101]] call MCCMK_fnc_evacHeightSet;
 	};
 
 	createMarkerLocal ["currentEvacSelected",_pos];	//Create group's marker
+	//(MK) removed when the console closes (it stayed on the maps where the evac had been)
+	if !(_mccdialog getVariable ["MCCMK_evacSelMk", false]) then {
+		_mccdialog setVariable ["MCCMK_evacSelMk", true];
+		_mccdialog displayAddEventHandler ["Unload", {deleteMarkerLocal "currentEvacSelected"}];
+	};
 	"currentEvacSelected" setMarkerTypeLocal _markerType;
 	"currentEvacSelected" setMarkerColorLocal "ColorBlue";
 
@@ -66,7 +76,7 @@ if ((missionNameSpace getvariable ["MCC_evacVehicles_index",0]) !=_index && (cou
 	{
 		_displayname = _x;
 		_index = _comboBox lbAdd _displayname;
-	} foreach _insetionArray;
+	} foreach ([_insetionArray, _type] call MCCMK_fnc_evacVtolList);	//(MK) a VTOL plane: no hover orders
 	[_comboBox] call MCCMK_fnc_evacInfilTips;
 	[_comboBox, "MCC_ccEvacInsertion"] call MCC_fnc_consoleListMemory;
 	};

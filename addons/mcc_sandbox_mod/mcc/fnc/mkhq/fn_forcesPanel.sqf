@@ -62,9 +62,12 @@ private _fnTarget = {
 };
 private _fnMapTo = {
 	params ["_obj", "_scale"];
-	private _m = _disp displayCtrl 4;
-	_m ctrlMapAnimAdd [0.3, if (_scale > 0) then {_scale} else {ctrlMapScale _m}, getPosVisual _obj];
-	ctrlMapAnimCommit _m;
+	//(MK) both maps (the Map Layers button shows one or the other), at the scale of the one shown
+	private _sc = if (_scale > 0) then {_scale} else {ctrlMapScale ([_disp displayCtrl 4, _disp displayCtrl 94887] select (ctrlShown (_disp displayCtrl 94887)))};
+	{
+		private _m = _disp displayCtrl _x;
+		if (!isNull _m) then {_m ctrlMapAnimAdd [0.3, _sc, getPosVisual _obj]; ctrlMapAnimCommit _m};
+	} forEach [4, 94887];
 };
 
 switch (_mode) do {
@@ -80,13 +83,13 @@ switch (_mode) do {
 			(_disp displayCtrl _idc) ctrlSetPosition _pos;
 			(_disp displayCtrl _idc) ctrlCommit 0;
 		} forEach [
-			[44, [0.1648 * safezoneW + safezoneX, 0.115 * safezoneH + safezoneY, 0.6302 * safezoneW, 0.793 * safezoneH]],
-			[4, [0.17 * safezoneW + safezoneX, 0.117 * safezoneH + safezoneY, 0.62 * safezoneW, 0.79 * safezoneH]]
+			[44, [0.1595 * safezoneW + safezoneX, 0.115 * safezoneH + safezoneY, 0.6355 * safezoneW, 0.775 * safezoneH]],
+			[4, [0.1647 * safezoneW + safezoneX, 0.117 * safezoneH + safezoneY, 0.6251 * safezoneW, 0.771 * safezoneH]]
 		];
 
 		private _c = _disp displayCtrl 94879;
 		lbClear _c;
-		{_c lbAdd str _x} forEach (missionNamespace getVariable ["MCC_zones_numbers", []]);
+		{_c lbAdd str _x} forEach ([] call MCCMK_fnc_zoneNumbers);	//(MK) the zones that exist
 		_c lbSetCurSel 0;
 		_c = _disp displayCtrl 94880;
 		lbClear _c;
@@ -111,26 +114,29 @@ switch (_mode) do {
 			["select", [_c lbData _i, true]] call MCCMK_fnc_forcesPanel;
 		}];
 
-		private _map = _disp displayCtrl 4;
-		_map ctrlAddEventHandler ["MouseButtonDown", {uiNamespace setVariable ["MCCMK_fpFollow", false]; ["buttons"] call MCCMK_fnc_forcesPanel}];
-		_map ctrlAddEventHandler ["Draw", {
-			params ["_map"];
-			private _sel = uiNamespace getVariable ["MCCMK_fpSel", grpNull];
-			{
-				private _v = vehicle leader _x;
-				private _ic = getText (configFile >> "CfgVehicles" >> typeOf _v >> "icon");
-				if !(".paa" in toLower _ic) then {_ic = getText (configFile >> "CfgVehicleIcons" >> _ic)};
-				private _s = [20, 26] select (_x == _sel);
-				_map drawIcon [_ic, [[1,0.6,0.1,1], [1,0.9,0.2,1]] select (_x == _sel), getPosVisual _v, _s, _s, getDirVisual _v, groupId _x, 0, 0.035, "PuristaBold", "right"];
-				if (_x == _sel) then {
-					_map drawIcon ["\A3\ui_f\data\map\groupicons\selector_selectable_ca.paa", [1,0.9,0.2,1], getPosVisual _v, 34, 34, 0];
+		//(MK) on both maps - the normal one and the contour one (Map Layers)
+		{
+			private _map = _disp displayCtrl _x;
+			_map ctrlAddEventHandler ["MouseButtonDown", {uiNamespace setVariable ["MCCMK_fpFollow", false]; ["buttons"] call MCCMK_fnc_forcesPanel}];
+			_map ctrlAddEventHandler ["Draw", {
+				params ["_map"];
+				private _sel = uiNamespace getVariable ["MCCMK_fpSel", grpNull];
+				{
+					private _v = vehicle leader _x;
+					private _ic = getText (configFile >> "CfgVehicles" >> typeOf _v >> "icon");
+					if !(".paa" in toLower _ic) then {_ic = getText (configFile >> "CfgVehicleIcons" >> _ic)};
+					private _s = [20, 26] select (_x == _sel);
+					_map drawIcon [_ic, [[1,0.6,0.1,1], [1,0.9,0.2,1]] select (_x == _sel), getPosVisual _v, _s, _s, getDirVisual _v, groupId _x, 0, 0.035, "PuristaBold", "right"];
+					if (_x == _sel) then {
+						_map drawIcon ["\A3\ui_f\data\map\groupicons\selector_selectable_ca.paa", [1,0.9,0.2,1], getPosVisual _v, 34, 34, 0];
+					};
+				} forEach (uiNamespace getVariable ["MCCMK_fpGroups", []]);
+				if ((uiNamespace getVariable ["MCCMK_fpFollow", false]) && {!isNull _sel}) then {
+					_map ctrlMapAnimAdd [0, ctrlMapScale _map, getPosVisual (vehicle leader _sel)];
+					ctrlMapAnimCommit _map;
 				};
-			} forEach (uiNamespace getVariable ["MCCMK_fpGroups", []]);
-			if ((uiNamespace getVariable ["MCCMK_fpFollow", false]) && {!isNull _sel}) then {
-				_map ctrlMapAnimAdd [0, ctrlMapScale _map, getPosVisual (vehicle leader _sel)];
-				ctrlMapAnimCommit _map;
-			};
-		}];
+			}];
+		} forEach [4, 94887];
 		["refresh"] call MCCMK_fnc_forcesPanel;
 	};
 

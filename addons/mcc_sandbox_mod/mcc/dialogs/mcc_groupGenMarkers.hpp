@@ -200,7 +200,7 @@ class MCC_markersDialogControls:MCC_RscControlsGroup
 			y = 0.124000* safezoneH;
 			w = 0.055719* safezoneW;
 			h = 0.022000* safezoneH;
-			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.6)";
+			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";	//(MK) the setting names' size
 		};
 		
 		class MCC_markerClose: MCCBTN_S

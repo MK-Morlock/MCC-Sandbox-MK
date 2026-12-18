@@ -79,7 +79,7 @@ class MCC_sidebarControls: MCC_RscControlsGroup
 		class MCC_callCASButton: MCCBTN_SIDE
 		{
 			idc = 9413;
-			tooltip = "Open Close Air Support Menu";
+			tooltip = "Close air support: Call it now (drag a line on the map), or Add it\nto the Commander Console's CAS list for the commander to call";
 			onButtonClick = __EVAL("[4] execVM '"+MCCPATH+"mcc\general_scripts\groupGen\controlsHandle.sqf'");
 			text = "CAS";
 			x = 0.003 * safezoneW;
@@ -90,7 +90,7 @@ class MCC_sidebarControls: MCC_RscControlsGroup
 		class MCC_callArtilleryButton: MCCBTN_SIDE
 		{
 			idc = 9414;
-			tooltip = "Open artillery Menu";
+			tooltip = "Artillery: Call it on a map position now, or Add rounds to the\nCommander Console's forward observer artillery (F4)";
 			onButtonClick = __EVAL("[5] execVM '"+MCCPATH+"mcc\general_scripts\groupGen\controlsHandle.sqf'");
 			text = "Artillery";
 			x = 0.003 * safezoneW;
@@ -112,7 +112,7 @@ class MCC_sidebarControls: MCC_RscControlsGroup
 		class MCC_airdropButton: MCCBTN_SIDE
 		{
 			idc = 9415;
-			tooltip = "Open Supply Drop Menu";
+			tooltip = "Supply drops: Call one now, or Add Console - it goes on the\nCommander Console's airdrop list for the commander to call";
 			onButtonClick = __EVAL("[16] execVM '"+MCCPATH+"mcc\general_scripts\groupGen\controlsHandle.sqf'");
 			text = "Supply Drop";
 			x = 0.003 * safezoneW;
@@ -123,7 +123,7 @@ class MCC_sidebarControls: MCC_RscControlsGroup
 		class MCC_paradropButton: MCCBTN_SIDE
 		{
 			idc = 9416;
-			tooltip = "Paradrop settings: aircraft and height for paratrooper and\nHALO drops";
+			tooltip = "Paradrop and HALO settings: aircraft, heights and chute opening\nfor the MCC console's Airdrop and HALO buttons (the Commander\nConsole's drop waypoints have their own settings; its paradrop\nuses the paratrooper flight height set there)";
 			onButtonClick = __EVAL("[18] execVM '"+MCCPATH+"mcc\general_scripts\groupGen\controlsHandle.sqf'");
 			text = "Airdrop";
 			x = 0.003 * safezoneW;
@@ -134,7 +134,7 @@ class MCC_sidebarControls: MCC_RscControlsGroup
 		class MCC_callEvacButton: MCCBTN_SIDE
 		{
 			idc = 9417;
-			tooltip = "Open Evac Menu";
+			tooltip = "Evac vehicles: spawn them here - once spawned they appear on\nthe Commander Console's Evac tab, where they can be sent";
 			onButtonClick = __EVAL("[7] execVM '"+MCCPATH+"mcc\general_scripts\groupGen\controlsHandle.sqf'");
 			text = "Evac";
 			x = 0.003 * safezoneW;

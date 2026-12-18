@@ -21,14 +21,11 @@ if (_lists isEqualTo []) exitWith {};
 		if (_r >= 0) then {MCC_zoneListProg = [_c lbValue _r, diag_tickTime]; _c lbSetCurSel _r};
 	} else {
 		lbClear _c;
-		private _pos = missionNamespace getVariable ["mcc_zone_pos", []];
+		//(MK) the zones that exist, 1, 2, 3... (MCCMK_fnc_zoneNumbers)
 		{
-			private _p = _pos param [_x, []];
-			if !(_p isEqualTo [-5000,-5000,0]) then {
-				private _r = _c lbAdd str _x;
-				_c lbSetValue [_r, _x];
-			};
-		} forEach (missionNamespace getVariable ["MCC_zones_numbers", []]);
+			private _r = _c lbAdd str _x;
+			_c lbSetValue [_r, _x];
+		} forEach ([] call MCCMK_fnc_zoneNumbers);
 		private _want = (missionNamespace getVariable ["MCC_zone_index", 0]) + 1;
 		private _r = [_want] call _fnc_rowOf;
 		if (_r < 0 && {lbSize _c > 0}) then {_r = 0};

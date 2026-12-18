@@ -19,7 +19,7 @@ switch (_type) do		//Which evac do we want
 		case 0:			//Choppers
 			{
 				_evacArray = U_GEN_HELICOPTER;
-				_insetionArray = ["Free Landing (engine on)","Free Landing (engine off)","Infil","Exfil","Hover","Helocasting(Water)","Smoke Signal","Fast-Rope","Precise Landing","Paradrop","Water landing (engine on)","Water landing (engine off)","Sling load","Sling load drop","RTB"];
+				_insetionArray = ["Infil","Exfil","Move","Precise Move","Land","Land (engine on)","Sling load","Sling load drop","RTB","Fast-Rope","Rope extraction","Paradrop","Smoke Signal","Helocasting(Water)","Water landing (engine on)","Water landing (engine off)"];
 				ctrlShow [MCC_EVAC_FLIGHTHIGHT,true];
 			};
 		case 1:			//Vehicles

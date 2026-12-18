@@ -63,7 +63,7 @@ if (_show) then
 else
 {
 	//Hide Create button for reinforcment/fortify
-	if ((((MCC_groupTypes select (lbCurSel UNIT_TYPE) select 0)) =="Reinforcement") || (((MCC_groupTypes select (lbCurSel UNIT_TYPE) select 0)) =="Garrison")) then 
+	if (((_mccdialog displayCtrl UNIT_TYPE) lbData (lbCurSel UNIT_TYPE)) in ["Reinforcement", "Garrison"]) then	//(MK) the row's own category (the list is A to Z) 
 	{
 		ctrlShow [MCC_GGVREATE_IDC,false];
 	}
@@ -223,7 +223,7 @@ if (_action == 0) exitWIth
 //Building the array	
 if (_action == 1) then 
 {			
-	_type = lbCurSel UNIT_TYPE;
+	_type = [] call MCCMK_fnc_spawnKind;	//(MK) the chosen class's kind (the Type list shows editor categories)
 	
 	if (_type in [7,8,-1]) exitWith {["Cannot add static object to a group"] call MCCMK_fnc_hint};
 	

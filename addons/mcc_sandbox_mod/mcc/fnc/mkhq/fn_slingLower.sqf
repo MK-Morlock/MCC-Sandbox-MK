@@ -83,7 +83,7 @@ addMissionEventHandler ["EachFrame", {
 		};
 		_veh setSlingLoad objNull;
 		if (_spot isNotEqualTo []) then { _veh flyInHeight ((((getPos _veh) select 2) + 2) max 10); } else {
-			if (_veh getVariable ["MCCMK_slLow", false]) then { _veh flyInHeight 20; };
+			if (_veh getVariable ["MCCMK_slLow", false]) then { _veh flyInHeight 25; };
 		};
 	};
 }, [_veh, _nr, _spot, _load, time]];

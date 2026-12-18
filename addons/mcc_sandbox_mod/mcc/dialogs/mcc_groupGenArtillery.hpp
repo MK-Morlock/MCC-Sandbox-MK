@@ -147,7 +147,7 @@ class MCC_artilleryDialogControls:MCC_RscControlsGroup
 			y = 0.244000 * safezoneH;
 			w = 0.057300 * safezoneW;
 			h = 0.022000 * safezoneH;
-			tooltip = "Add artillery to MCC Console "; //--- ToDo: Localize;
+			tooltip = "Add these rounds to the Commander Console's forward observer\nartillery (F4)"; //--- ToDo: Localize;
 		};
 		class MCC_artilleryDialogClose: MCCBTN_S
 		{

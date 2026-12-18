@@ -104,7 +104,9 @@ missionNamespace setVariable ["MCC_campaignEnemySide", _sideEnemy, true];
 publicVariable "MCC_campaignEnemyFaction";
 
 //Time Multuplier
-if (timeMultiplier < 12) then {setTimeMultiplier 12};
+//(MK) "Campaign time speed" (CBA): at least 12x as before, or the speed chosen
+private _mkTS = missionNamespace getVariable ["MCCMK_campaignTimeSpeed", 0];
+if (_mkTS <= 0) then {if (timeMultiplier < 12) then {setTimeMultiplier 12}} else {setTimeMultiplier _mkTS};
 
 //Load stuff from DB
 if (_loadDb) then {

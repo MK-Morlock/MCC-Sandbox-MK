@@ -66,13 +66,19 @@ else
 
 if !(ctrlShown _ctrl) exitWith {};
 
+//(MK) A to Z; each row's value is its place in MCC's list (MCC_gearDialogClassIndex, the switch below). The first row
+// holds the binoculars, so it is called Binoculars (it said Weapons).
 _comboBox = _display displayCtrl GEARCLASS_IDD; 
 	lbClear _comboBox;
+	private _gearSel = 0;
+	private _gearRows = [];
+	{_gearRows pushBack [_x, _forEachIndex]} forEach ["Binoculars", "Items","Uniforms", "Launchers", "Machine Guns", "Pistols", "Rifles","Sniper Rifles","Rucks","Glasses","Magazines","Under Barrel","Grenades","Explosive"];
 	{
-		_displayname = _x;
-		_comboBox lbAdd _displayname;
-	} foreach ["Weapons", "Items","Uniforms", "Launchers", "Machine Guns", "Pistols", "Rifles","Sniper Rifles","Rucks","Glasses","Magazines","Under Barrel","Grenades","Explosive"];
-_comboBox lbSetCurSel MCC_gearDialogClassIndex;
+		_index = _comboBox lbAdd (_x select 0);
+		_comboBox lbSetValue [_index, _x select 1];
+		if ((_x select 1) == MCC_gearDialogClassIndex) then {_gearSel = _index};
+	} foreach ([_gearRows, [], {toLower (_x select 0)}] call BIS_fnc_sortBy);
+_comboBox lbSetCurSel _gearSel;
 
 _array = switch (MCC_gearDialogClassIndex) do 
 			{
@@ -128,7 +134,7 @@ _comboBox = _display displayCtrl ALLGEAR_IDD;
 		_index = _comboBox lbAdd _displayname;
 		_comboBox lbSetPicture [_index, _pic];
 		_comboBox lbSetData [_index, _class];
-	} foreach _array;
+	} foreach ([_array, [], {toLower format ["%1", _x select 1]}] call BIS_fnc_sortBy);	//(MK) A to Z (each row carries its class)
 _comboBox lbSetCurSel 0;
 
 //Saved cargo presets (GitHub #11)

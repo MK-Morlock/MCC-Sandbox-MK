@@ -1,11 +1,17 @@
 class MCCDLG_NAME {
 	idd = -1;
 	movingEnable = false;
-	onLoad = "private _d = _this select 0; if (player getVariable ['cpReady', true]) then {{(_d displayCtrl _x) ctrlShow false} forEach [28,29,32,1006]; if (!isMultiplayer) then {{(_d displayCtrl _x) ctrlShow false} forEach [94833,94835]; (_d displayCtrl 94834) ctrlSetText 'Your squad'}; ['load', _d] call MCCMK_fnc_forcesPanel} else {{(_d displayCtrl _x) ctrlShow false} forEach [94862,94863,94864,94871,94872,94873,94874,94875,94876,94877,94878,94879,94880,94881]}; _this execVM ((missionNamespace getVariable ['MCC_path','\mcc_sandbox_mod\']) + 'mcc\roleSelection\scripts\respawnPanel_init.sqf')";
+	onLoad = "private _d = _this select 0; if (player getVariable ['cpReady', true]) then {{(_d displayCtrl _x) ctrlShow false} forEach [28,29,32,1006]; if (!isMultiplayer) then {{(_d displayCtrl _x) ctrlShow false} forEach [94833,94835]; (_d displayCtrl 94834) ctrlSetText 'Your squad'}; ['load', _d] call MCCMK_fnc_forcesPanel} else {{(_d displayCtrl _x) ctrlShow false} forEach [94862,94863,94864,94871,94872,94873,94874,94875,94876,94877,94878,94879,94880,94881,94882,94884,94887,94888,94889,94890]}; _this execVM ((missionNamespace getVariable ['MCC_path','\mcc_sandbox_mod\']) + 'mcc\roleSelection\scripts\respawnPanel_init.sqf')";
 	onUnLoad = "missionNameSpace setvariable ['CP_respawnPanelOpen',false];";
 
+	//(MK) the black screen and the maps are in the background layer (as the MCC console's map): a map among the controls is
+	// drawn over the buttons on it whenever it has the focus - the Map Layers button was hidden until something else was clicked
 	controlsBackground[] =
 	{
+		MCCMK_blackScreen,
+		CP_deployPanelMiniMapBckg,
+		CP_deployPanelMiniMap,
+		MCCMK_cpMapContour
 	};
 
 
@@ -14,17 +20,47 @@ class MCCDLG_NAME {
 	{
 	};
 
+	class MCCMK_blackScreen: CP_RscText
+	{
+		idc = 94861;
+		colorBackground[] = {0,0,0,1};
+		x = safezoneX;
+		y = safezoneY;
+		w = safezoneW;
+		h = safezoneH;
+	};
+	class CP_deployPanelMiniMapBckg: CP_RscText
+	{
+		colorText[] = {0.11,0.12,0.13,0.96};
+		text = "\mcc_sandbox_mod\data\panel_round_ca.paa";
+		style = 48;
+		idc = 44;
+		colorBackground[] = {0,0,0,0};
+
+		x = 0.1648 * safezoneW + safezoneX;
+		y = 0.115 * safezoneH + safezoneY;
+		w = 0.830156 * safezoneW;
+		h = 0.793 * safezoneH;
+	};
+	class CP_deployPanelMiniMap: CP_RscMapControl
+	{
+		idc = 4;
+		text = "#(argb,8,8,3)color(1,1,1,1)";
+
+		x = 0.17 * safezoneW + safezoneX;
+		y = 0.117 * safezoneH + safezoneY;
+		w = 0.81 * safezoneW;
+		h = 0.79 * safezoneH;
+	};
+	class MCCMK_cpMapContour: CP_deployPanelMiniMap
+	{
+		idc = 94887;
+		maxSatelliteAlpha = 0;
+		colorOutside[] = {0.718,0.794,0.900,1};
+		colorBackground[] = {0.969,0.957,0.949,1};
+	};
 	class controls
 	{
-		class MCCMK_blackScreen: CP_RscText
-		{
-			idc = 94861;
-			colorBackground[] = {0,0,0,1};
-			x = safezoneX;
-			y = safezoneY;
-			w = safezoneW;
-			h = safezoneH;
-		};
 		class CP_respawnPanelBckg1: CP_RscText
 		{
 			colorText[] = {0.11,0.12,0.13,0.96};
@@ -53,7 +89,7 @@ class MCCDLG_NAME {
 			colorText[] = {0.11,0.12,0.13,0.96};
 			text = "\mcc_sandbox_mod\data\panel_round_ca.paa";
 			style = 48;
-					idc = -1;
+					idc = 94886;
 					x = 0 * safezoneW;
 					y = 0 * safezoneH;
 					w = 0.830156 * safezoneW;
@@ -442,31 +478,65 @@ class MCCDLG_NAME {
 			};
 		};
 
-		class CP_deployPanelMiniMapBckg: CP_RscText
+
+		//(MK) the squad / commander window: the same map without the satellite picture, and the Map Layers button bottom
+		// right of the map (as far from the corner as the MCC console's from its top right) (MCC_fnc_consoleMapLayers, "cp"); the respawn screen hides them
+		class MCCMK_cpLayersRound: MCC_RscText
+		{
+			idc = 94888;
+			style = 48;
+			text = "\mcc_sandbox_mod\data\btn_round_sq_n_ca.paa";
+			colorText[] = {1,1,1,1};
+			x = 0.7648 * safezoneW + safezoneX;
+			y = 0.8532 * safezoneH + safezoneY;
+			w = 0.020625 * safezoneW;
+			h = 0.033 * safezoneH;
+		};
+		class MCCMK_cpLayersIcon: MCC_RscText
+		{
+			idc = 94889;
+			style = 2096;
+			text = "\mcc_sandbox_mod\data\mk_maplayers_ca.paa";
+			colorText[] = {0.88,0.89,0.90,1};
+			x = 0.7678 * safezoneW + safezoneX;
+			y = 0.8577 * safezoneH + safezoneY;
+			w = 0.014625 * safezoneW;
+			h = 0.024 * safezoneH;
+		};
+		class MCCMK_cpLayersBtn: MCC_RscButton
+		{
+			idc = 94890;
+			text = "";
+			tooltip = "Map Layers";
+			colorBackground[] = {0,0,0,0};
+			colorBackgroundActive[] = {1,1,1,0.15};
+			colorBackgroundDisabled[] = {0,0,0,0};
+			colorFocused[] = {0,0,0,0};
+			colorBackgroundFocused[] = {0,0,0,0};
+			colorBorder[] = {0,0,0,0};
+			colorShadow[] = {0,0,0,0};
+			offsetPressedX = 0;
+			offsetPressedY = 0;
+			action = "['toggle', 'cp'] call MCC_fnc_consoleMapLayers";
+			x = 0.7648 * safezoneW + safezoneX;
+			y = 0.8532 * safezoneH + safezoneY;
+			w = 0.020625 * safezoneW;
+			h = 0.033 * safezoneH;
+		};
+
+		//(MK) the squad / commander window: a panel under the map, as wide as it
+		class MCCMK_bottomPanel: CP_RscText
 		{
 			colorText[] = {0.11,0.12,0.13,0.96};
 			text = "\mcc_sandbox_mod\data\panel_round_ca.paa";
 			style = 48;
-			idc = 44;
+			idc = 94884;
 			colorBackground[] = {0,0,0,0};
-
-			x = 0.1648 * safezoneW + safezoneX;
-			y = 0.115 * safezoneH + safezoneY;
-			w = 0.830156 * safezoneW;
-			h = 0.793 * safezoneH;
+			x = 0.1595 * safezoneW + safezoneX;
+			y = 0.895 * safezoneH + safezoneY;
+			w = 0.6355 * safezoneW;
+			h = 0.1 * safezoneH;
 		};
-
-		class CP_deployPanelMiniMap: CP_RscMapControl
-		{
-			idc = 4;
-			text = "#(argb,8,8,3)color(1,1,1,1)";
-
-			x = 0.17 * safezoneW + safezoneX;
-			y = 0.117 * safezoneH + safezoneY;
-			w = 0.81 * safezoneW;
-			h = 0.79 * safezoneH;
-		};
-
 		class bottomCtrlsGroup: MCC_RscControlsGroupNoScrollbars
 		{
 			idc = 2301;
@@ -481,7 +551,7 @@ class MCCDLG_NAME {
 			colorText[] = {0.11,0.12,0.13,0.96};
 			text = "\mcc_sandbox_mod\data\panel_round_ca.paa";
 			style = 48;
-					idc = -1;
+					idc = 94885;
 					x = 0 * safezoneW;
 					y = 0 * safezoneH;
 					w = 0.830156 * safezoneW;
@@ -709,9 +779,19 @@ class MCCDLG_NAME {
 			idc = 94871;
 			colorBackground[] = {0,0,0,0};
 			x = 0.8 * safezoneW + safezoneX;
-			y = 0.115 * safezoneH + safezoneY;
+			y = 0.005 * safezoneH + safezoneY;
 			w = 0.195 * safezoneW;
-			h = 0.793 * safezoneH;
+			h = 0.99 * safezoneH;
+		};
+		//(MK) the squad / commander window: the side's flag at the top of the Forces panel (the respawn screen keeps its own, above)
+		class MCCMK_forcesFlag: CP_RscPicture
+		{
+			idc = 94882;
+			style = 2096;
+			x = 0.8975 * safezoneW + safezoneX - 0.0645 * safezoneH;
+			y = 0.015 * safezoneH + safezoneY;
+			w = 0.129 * safezoneH;
+			h = 0.086 * safezoneH;
 		};
 		class MCCMK_forcesTitle: CP_RscText
 		{
@@ -721,7 +801,7 @@ class MCCDLG_NAME {
 			colorBackground[] = {0,0,0,0};
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.9)";
 			x = 0.807 * safezoneW + safezoneX;
-			y = 0.122 * safezoneH + safezoneY;
+			y = 0.106 * safezoneH + safezoneY;
 			w = 0.1 * safezoneW;
 			h = 0.033 * safezoneH;
 		};
@@ -731,7 +811,7 @@ class MCCDLG_NAME {
 			tooltip = "Upkeep: the men who need food and a bunk - players and the men of commandable groups that count for upkeep. Each man eats 2 food a day. Bunks come from your RTS HQ (8) and barracks (4 per level). Checked at each day end once the day cycle runs.";
 			colorBackground[] = {0,0,0,0};
 			x = 0.805 * safezoneW + safezoneX;
-			y = 0.155 * safezoneH + safezoneY;
+			y = 0.139 * safezoneH + safezoneY;
 			w = 0.185 * safezoneW;
 			h = 0.045 * safezoneH;
 		};
@@ -747,16 +827,16 @@ class MCCDLG_NAME {
 			colorPictureRightDisabled[] = {1,1,1,0.25};
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.8)";
 			x = 0.805 * safezoneW + safezoneX;
-			y = 0.205 * safezoneH + safezoneY;
+			y = 0.19 * safezoneH + safezoneY;
 			w = 0.185 * safezoneW;
-			h = 0.5 * safezoneH;
+			h = 0.655 * safezoneH;
 		};
 		class MCCMK_forcesInfo: CP_RscStructuredText
 		{
 			idc = 94875;
 			colorBackground[] = {0,0,0,0};
 			x = 0.805 * safezoneW + safezoneX;
-			y = 0.71 * safezoneH + safezoneY;
+			y = 0.85 * safezoneH + safezoneY;
 			w = 0.185 * safezoneW;
 			h = 0.06 * safezoneH;
 		};
@@ -767,7 +847,7 @@ class MCCDLG_NAME {
 			tooltip = "Keep the map on the selected group. Clicking the map stops it.";
 			action = "['follow'] call MCCMK_fnc_forcesPanel";
 			x = 0.807 * safezoneW + safezoneX;
-			y = 0.78 * safezoneH + safezoneY;
+			y = 0.92 * safezoneH + safezoneY;
 			w = 0.057 * safezoneW;
 			h = 0.0219914 * safezoneH;
 		};
@@ -778,7 +858,7 @@ class MCCDLG_NAME {
 			tooltip = "Whether the selected group counts for food and bunks. Click to switch.";
 			action = "['upkeep'] call MCCMK_fnc_forcesPanel";
 			x = 0.869 * safezoneW + safezoneX;
-			y = 0.78 * safezoneH + safezoneY;
+			y = 0.92 * safezoneH + safezoneY;
 			w = 0.057 * safezoneW;
 			h = 0.0219914 * safezoneH;
 		};
@@ -789,7 +869,7 @@ class MCCDLG_NAME {
 			tooltip = "Delete the selected group and its vehicles (players and vehicles with a player in them are kept). Click twice.";
 			action = "['delete'] call MCCMK_fnc_forcesPanel";
 			x = 0.931 * safezoneW + safezoneX;
-			y = 0.78 * safezoneH + safezoneY;
+			y = 0.92 * safezoneH + safezoneY;
 			w = 0.057 * safezoneW;
 			h = 0.0219914 * safezoneH;
 		};
@@ -799,7 +879,7 @@ class MCCDLG_NAME {
 			tooltip = "GAIA zone";
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.8)";
 			x = 0.807 * safezoneW + safezoneX;
-			y = 0.815 * safezoneH + safezoneY;
+			y = 0.955 * safezoneH + safezoneY;
 			w = 0.04 * safezoneW;
 			h = 0.0219914 * safezoneH;
 		};
@@ -809,7 +889,7 @@ class MCCDLG_NAME {
 			tooltip = "GAIA behaviour";
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.8)";
 			x = 0.851 * safezoneW + safezoneX;
-			y = 0.815 * safezoneH + safezoneY;
+			y = 0.955 * safezoneH + safezoneY;
 			w = 0.075 * safezoneW;
 			h = 0.0219914 * safezoneH;
 		};
@@ -820,19 +900,7 @@ class MCCDLG_NAME {
 			tooltip = "Give the group to GAIA in the zone and with the behaviour on the left";
 			action = "['gaia'] call MCCMK_fnc_forcesPanel";
 			x = 0.931 * safezoneW + safezoneX;
-			y = 0.815 * safezoneH + safezoneY;
-			w = 0.057 * safezoneW;
-			h = 0.0219914 * safezoneH;
-		};
-		class MCCMK_closeButton: MCCBTN_S
-		{
-			idc = 94860;
-			text = "Close";
-			tooltip = "Close this window (Esc)";
-			action = "closeDialog 2";
-
-			x = 0.931 * safezoneW + safezoneX;
-			y = 0.918 * safezoneH + safezoneY;
+			y = 0.955 * safezoneH + safezoneY;
 			w = 0.057 * safezoneW;
 			h = 0.0219914 * safezoneH;
 		};

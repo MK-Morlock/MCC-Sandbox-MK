@@ -7,14 +7,14 @@
 	["open" / "close", panel idc]
 */
 disableSerialization;
-params [["_mode", "close", [""]], ["_idc", 2010, [0]]];
+params [["_mode", "close", [""]], ["_idc", 2010, [0]], ["_force", false]];
 private _d = findDisplay 2993;
 if (isNull _d) exitWith {};
 private _grp = _d displayCtrl _idc;
 if (isNull _grp) exitWith {};
 private _tab = _d displayCtrl (_idc - 999);
 private _full = createHashMapFromArray [[2010, 0.316 * safezoneH], [2020, 0.316 * safezoneH]];
-private _covers = createHashMapFromArray [[2010, [1021]], [2020, [1031]]];	// the slot tabs it covers when open
+private _covers = createHashMapFromArray [[2010, [1021]], [2020, [1031]], [2030, [1021]]];	// the slot tabs it covers when open (MK: the Evac panel reaches up over the Supply Drop tab)
 private _h0 = _grp getVariable ["MCCMK_h0", (ctrlPosition _grp) select 3];
 _grp setVariable ["MCCMK_h0", _h0];
 private _kids = (allControls _d) select {(ctrlParentControlsGroup _x) isEqualTo _grp};
@@ -31,6 +31,7 @@ private _setH = {	// the panel and what reaches its bottom, to height _h
 		};
 	} forEach _kids;
 };
+if (_mode == "close" && {!_force} && {_idc == 2030} && {profileNamespace getVariable ["MCCMK_ccEvacLock", false]}) exitWith {};
 if (_mode == "open") then {
 	{if (_x != _idc) then {["close", _x] call MCCMK_fnc_consoleFolder}} forEach [2010, 2020, 2030];
 	private _h = _full getOrDefault [_idc, _h0];

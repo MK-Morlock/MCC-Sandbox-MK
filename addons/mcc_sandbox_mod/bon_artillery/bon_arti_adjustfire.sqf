@@ -42,16 +42,19 @@ _y_correction = parseNumber ctrlText (_dlg displayCtrl BON_ARTY_YCORRECTION);
 
 arty_LastData = [_spotter_xpos,_spotter_ypos,_degrees,_distance,_height_disp,_firedelay];
 
-_splashpos = _requestor getVariable "Arti_adj_splashpos";
-if(isNil "_splashpos") then{
+//(MK) the adjustment round goes to the point the fire mission was confirmed at (bon_arti_setup.sqf: the ruler's cross
+// exactly while the boxes still match it, and the corrections already in), with Bon's scatter of up to 25 m. Its landing
+// point is where the next corrections start from, so the correction boxes go back to 0.
+_splashpos = missionNamespace getVariable ["MCCMK_artyConfirmPos", []];
+if (_splashpos isEqualTo []) then {
 	_splashpos = [_spotter_xpos,_spotter_ypos,_degrees,_distance,_height_disp] call arti_func_getSplashPos;
-	_splashpos = [(_splashpos select 0) + 25 - random 50,(_splashpos select 1) + 25 - random 50,_splashpos select 2];
 };
-
-_modelpos = _requestor worldToModel _splashpos;
-_modelpos = [(_modelpos select 0) + _x_correction, (_modelpos select 1) + _y_correction, _modelpos select 2];
-_splashpos = _requestor modelToWorld _modelpos;
+_splashpos = [(_splashpos select 0) + 25 - random 50,(_splashpos select 1) + 25 - random 50,0];
 _requestor setVariable ["Arti_adj_splashpos",_splashpos,false];
+arty_xcorrection = 0;
+arty_ycorrection = 0;
+ctrlSetText [BON_ARTY_XCORRECTION, "0"];
+ctrlSetText [BON_ARTY_YCORRECTION, "0"];
 
 ["msg", "Adjustment round on its way - watch for the red smoke"] call MCCMK_fnc_artyView;
 

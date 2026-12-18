@@ -146,6 +146,8 @@ MCC_fnc_mapDrawPlayersWPConsole =
 };
 
 findDisplay 12 displayCtrl 51 ctrlAddEventHandler ["Draw","_this call MCC_fnc_mapDrawPlayersWPConsole"];
+//(MK) artillery crosses for the side's players with a GPS or UAV terminal (MCCMK_fnc_mapMarks)
+findDisplay 12 displayCtrl 51 ctrlAddEventHandler ["Draw", {["main", _this select 0] call MCCMK_fnc_mapMarks}];
 
 //3D tag system 3DSpotting
 0 spawn MCC_fnc_tagSystem;

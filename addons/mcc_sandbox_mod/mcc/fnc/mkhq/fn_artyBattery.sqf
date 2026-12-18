@@ -11,7 +11,6 @@ switch (_mode) do {
 	case "add": {
 		_list pushBack [_a, _b, _c, _c];
 		_srv setVariable [_key, _list, true];
-		["INFO", "artillery", "battery %1 added for %2: %3 (%4), %5 shells", [count _list, _side, _a, _b, _c]] call MCC_fnc_log;
 		count _list
 	};
 	case "addShells": {
@@ -23,7 +22,6 @@ switch (_mode) do {
 			_e set [3, (_e select 3) + _a];
 		};
 		_srv setVariable [_key, _list, true];
-		["INFO", "artillery", "%1 shells added to battery 1 of %2", [_a, _side]] call MCC_fnc_log;
 	};
 	case "use": {
 		private _e = _list param [_a - 1, []];

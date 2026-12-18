@@ -7,7 +7,6 @@ private _say = {
 	private _uid = (missionNamespace getVariable ["MCC_server", objNull]) getVariable [format ["CP_commander%1", _h getVariable ["MCC_evacSide", side (group (driver _h))]], ""];
 	{if (_uid != "" && {(getPlayerUID _x) == _uid}) then {_to pushBackUnique _x}} forEach allPlayers;
 	if (_to isNotEqualTo []) then {[format ["%1: %2", [_h] call MCCMK_fnc_evacLabel, _txt]] remoteExec ["MCCMK_fnc_hint", _to]};
-	["INFO", "evac", "%1 - %2 (fuel %3 percent)", [typeOf _h, _txt, round (100 * (fuel _h))]] call MCC_fnc_log;
 };
 sleep 30;
 while {alive _h && {isEngineOn _h}} do {

@@ -27,7 +27,11 @@ switch (true) do {
 		private _idc = if (_n == "HVT") then {56} else {49 + (parseNumber _n)};
 		private _list = if (_n == "HVT") then {missionNamespace getVariable ["MCC_convoyHVTcar", []]} else {missionNamespace getVariable ["U_GEN_CAR", []]};
 		private _i = _list findIf {((_x param [1, ""]) isEqualType "") && {(toLower (_x param [1, ""])) == (toLower _cls)}};
-		if (_i >= 0) then {(_d displayCtrl _idc) lbSetCurSel _i};
+		if (_i >= 0) then {
+			private _cb = _d displayCtrl _idc;
+			if (_n != "HVT") then {for "_r" from 0 to ((lbSize _cb) - 1) do {if ((_cb lbValue _r) == _i) exitWith {_i = _r}}};	//(MK) the cars are A to Z: their row by its place
+			_cb lbSetCurSel _i;
+		};
 	};
 	default {[3011] call _pick};
 };

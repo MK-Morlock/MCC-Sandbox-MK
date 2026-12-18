@@ -11,7 +11,7 @@
 	The height is measured from the ground - or from the top of whatever stands on the spot (a roof, trees), so a low
 	choice can't put it into something; from the sea; or from an object's deck. 5 m at the lowest (3 m asked for: 3 m).
 */
-params [["_h", objNull], ["_spot", [0, 0, 0]], ["_hover", 20], ["_cond", {true}]];
+params [["_h", objNull], ["_spot", [0, 0, 0]], ["_hover", 25], ["_cond", {true}]];
 if (isNull _h || {!alive _h}) exitWith {false};
 private _isObj = _spot isEqualType objNull;
 _hover = _hover max 3;

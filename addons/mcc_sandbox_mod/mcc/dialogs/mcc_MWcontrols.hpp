@@ -34,10 +34,10 @@
 class MCC_MWControls: MCC_RscControlsGroup
 {
 	idc = -1;
-	x = 0.230729 * safezoneW + safezoneX;
-	y = 0.5 * safezoneH + safezoneY;
-	w = 0.538542 * safezoneW;
-	h = 0.34 * safezoneH;
+	x = 0.155729 * safezoneW + safezoneX;	//(MK) 4 columns of 7 under the zone row
+	y = 0.5665 * safezoneH + safezoneY;
+	w = 0.690625 * safezoneW;
+	h = 0.274 * safezoneH;
 
 	class Controls
 	{
@@ -47,10 +47,55 @@ class MCC_MWControls: MCC_RscControlsGroup
 			text = "";
 			colorBackground[] = {0.11,0.12,0.13,0.96};
 
-			w = 0.538542 * safezoneW;
-			h = 0.338 * safezoneH;
+			w = 0.690625 * safezoneW;
+			h = 0.272 * safezoneH;
 		};
 
+		//(MK) column headings
+		class MCCMK_MWHeadEnemy: MCC_RscText
+		{
+			idc = -1;
+			text = "Enemy";
+			colorText[] = {0.89,0.90,0.91,1};
+			x = 0.0056250 * safezoneW;
+			y = 0.0164913 * safezoneH;
+			w = 0.068 * safezoneW;
+			h = 0.0219914 * safezoneH;
+			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.8)";
+		};
+		class MCCMK_MWHeadMission: MCC_RscText
+		{
+			idc = -1;
+			text = "Mission";
+			colorText[] = {0.89,0.90,0.91,1};
+			x = 0.1781250 * safezoneW;
+			y = 0.0164913 * safezoneH;
+			w = 0.16 * safezoneW;
+			h = 0.0219914 * safezoneH;
+			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.8)";
+		};
+		class MCCMK_MWHeadSupport: MCC_RscText
+		{
+			idc = -1;
+			text = "Enemy support";
+			colorText[] = {0.89,0.90,0.91,1};
+			x = 0.3506250 * safezoneW;
+			y = 0.0164913 * safezoneH;
+			w = 0.16 * safezoneW;
+			h = 0.0219914 * safezoneH;
+			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.8)";
+		};
+		class MCCMK_MWHeadCiv: MCC_RscText
+		{
+			idc = -1;
+			text = "Civilians & world";
+			colorText[] = {0.89,0.90,0.91,1};
+			x = 0.5231250 * safezoneW;
+			y = 0.0164913 * safezoneH;
+			w = 0.16 * safezoneW;
+			h = 0.0219914 * safezoneH;
+			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.8)";
+		};
 		//(MK) Rival faction search: type to pick the first faction whose name matches (MCCMK_fnc_mwFactionSearch)
 		class MCCMK_MWFactionSearch: MCC_RscText
 		{
@@ -58,24 +103,11 @@ class MCC_MWControls: MCC_RscControlsGroup
 			type = 2;
 			tooltip = "Type to find a rival faction";
 			onKeyUp = "[ctrlText (_this select 0), ctrlParent (_this select 0)] call MCCMK_fnc_mwFactionSearch";
-			x = 0.189063 * safezoneW;
+			x = 0.0756250 * safezoneW;	//(MK) above Rival Faction, the drop-downs' width
 			y = 0.0164913 * safezoneH;
-			w = 0.0680 * safezoneW;
+			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
-		};
-		class MCC_MWTittle: MCC_RscText
-		{
-			idc = -1;
-			style = 2;	//(MK) centred above the Objective drop-downs
-
-			text = "Mission Generator"; //--- ToDo: Localize;
-			x = 0.2581 * safezoneW;	//(MK) centred over the drop-downs' text box, their arrow not counted
-			y = 0.0109958 * safezoneH;
-			w = 0.0840 * safezoneW;
-			h = 0.0329871 * safezoneH;
-			colorText[] = {0.89,0.90,0.91,1};
-			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 1)";
 		};
 
 		//Faction
@@ -84,8 +116,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			colorText[] = {0.62,0.65,0.68,1};
 			idc = -1;
 			text = "Rival Content";
-			x = 0.00572965 * safezoneW;
-			y = 0.0494784 * safezoneH;
+			x = 0.0056250 * safezoneW;
+			y = 0.0824655 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -98,8 +130,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			onSetFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText 'Rival units: faction, DLC relatives, mods, or the whole side'";
 			tooltip = "Rival units: faction, DLC relatives, mods, or the whole side";
 			onKillFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText ''";
-			x = 0.0802087 * safezoneW;
-			y = 0.0494784 * safezoneH;
+			x = 0.0756250 * safezoneW;
+			y = 0.0824655 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 		};
@@ -108,8 +140,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			colorText[] = {0.62,0.65,0.68,1};
 			idc = -1;
 			text = "Civilian Content";
-			x = 0.00572965 * safezoneW;
-			y = 0.1484397 * safezoneH;
+			x = 0.5231250 * safezoneW;
+			y = 0.0824655 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -122,8 +154,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			onSetFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText 'Civilian units: faction, DLC relatives, mods, or whole side'";
 			tooltip = "Civilian units: faction, DLC relatives, mods, or whole side";
 			onKillFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText ''";
-			x = 0.0802087 * safezoneW;
-			y = 0.1484397 * safezoneH;
+			x = 0.5931250 * safezoneW;
+			y = 0.0824655 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 		};
@@ -132,8 +164,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			colorText[] = {0.62,0.65,0.68,1};
 			idc = -1;
 			text = "Force Spread";
-			x = 0.00572965 * safezoneW;
-			y = 0.0824655 * safezoneH;
+			x = 0.0056250 * safezoneW;
+			y = 0.1484397 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -146,8 +178,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			onLBSelChanged = "if ((_this select 1) >= 0) then {profileNamespace setVariable ['MCC_MWSpreadIndex', _this select 1]}";
 			onSetFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText 'Where enemy forces start: Tight = near the centre, Normal = original MCC, Wide = evenly over the zone'";
 			onKillFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText ''";
-			x = 0.0802087 * safezoneW;
-			y = 0.0824655 * safezoneH;
+			x = 0.0756250 * safezoneW;
+			y = 0.1484397 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 		};
@@ -157,8 +189,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "Rival Faction"; //--- ToDo: Localize;
-			x = 0.00572965 * safezoneW;
-			y = 0.0164913 * safezoneH;
+			x = 0.0056250 * safezoneW;
+			y = 0.0494784 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -172,8 +204,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			onSetFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText 'Who are we fighting here'";
 			onKillFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText ''";
 
-			x = 0.0802087 * safezoneW;
-			y = 0.0164913 * safezoneH;
+			x = 0.0756250 * safezoneW;
+			y = 0.0494784 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 		};
@@ -185,8 +217,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "Civilians Faction"; //--- ToDo: Localize;
-			x = 0.00572965 * safezoneW;
-			y = 0.1154526 * safezoneH;
+			x = 0.5231250 * safezoneW;
+			y = 0.0494784 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -199,8 +231,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			onSetFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText 'The civilian faction'";
 			onKillFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText ''";
 
-			x = 0.0802087 * safezoneW;
-			y = 0.1154526 * safezoneH;
+			x = 0.5931250 * safezoneW;
+			y = 0.0494784 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 		};
@@ -212,8 +244,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "# Players"; //--- ToDo: Localize;
-			x = 0.00572965 * safezoneW;
-			y = 0.1814268 * safezoneH;
+			x = 0.0056250 * safezoneW;
+			y = 0.2144139 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -243,8 +275,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			onSetFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText 'More players = more enemies and larger mission area';";
 			onKillFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText ''";
 
-			x = 0.0802087 * safezoneW;
-			y = 0.1814268 * safezoneH;
+			x = 0.0756250 * safezoneW;
+			y = 0.2144139 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -257,8 +289,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "Difficulty"; //--- ToDo: Localize;
-			x = 0.00572965 * safezoneW;
-			y = 0.2144139 * safezoneH;
+			x = 0.0056250 * safezoneW;
+			y = 0.1814268 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -276,8 +308,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			strings[] = {"Easy","Medium","Hard"};
 			checked_strings[] = {"Easy","Medium","Hard"};
 
-			x = 0.0802087 * safezoneW;
-			y = 0.2144139 * safezoneH;
+			x = 0.0756250 * safezoneW;
+			y = 0.1814268 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -290,8 +322,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "CQB"; //--- ToDo: Localize;
-			x = 0.00572965 * safezoneW;
-			y = 0.2474010 * safezoneH;
+			x = 0.1781250 * safezoneW;
+			y = 0.2144139 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -304,8 +336,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			onSetFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText 'Yes means more likely the mission will be set in an urban area with or without enemy units in buildings'";
 			onKillFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText ''";
 
-			x = 0.0802087 * safezoneW;
-			y = 0.2474010 * safezoneH;
+			x = 0.2481250 * safezoneW;
+			y = 0.2144139 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -317,8 +349,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			colorText[] = {0.62,0.65,0.68,1};
 			idc = -1;
 			text = "Rival Side";
-			x = 0.00572965 * safezoneW;
-			y = 0.3133752 * safezoneH;
+			x = 0.0056250 * safezoneW;
+			y = 0.1154526 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -331,8 +363,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			onSetFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText 'Which side the rival faction fights for - use East, West or Independent to fight a faction from your own side'";
 			tooltip = "Which side the rival faction fights for - use East, West or\nIndependent to fight a faction from your own side";
 			onKillFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText ''";
-			x = 0.0802087 * safezoneW;
-			y = 0.3133752 * safezoneH;
+			x = 0.0756250 * safezoneW;
+			y = 0.1154526 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 		};
@@ -342,8 +374,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "Stealth"; //--- ToDo: Localize;
-			x = 0.00572965 * safezoneW;
-			y = 0.2803881 * safezoneH;
+			x = 0.1781250 * safezoneW;
+			y = 0.2474010 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -361,8 +393,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			strings[] = {"Disabled","Enabled","Random"};
 			checked_strings[] = {"Disabled","Enabled","Random"};
 
-			x = 0.0802087 * safezoneW;
-			y = 0.2803881 * safezoneH;
+			x = 0.2481250 * safezoneW;
+			y = 0.2474010 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -376,8 +408,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "Objectives Markers"; //--- ToDo: Localize;
-			x = 0.372396 * safezoneW;
-			y = 0.0164913 * safezoneH;
+			x = 0.1781250 * safezoneW;
+			y = 0.1814268 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -386,17 +418,17 @@ class MCC_MWControls: MCC_RscControlsGroup
 		class MCC_MWPreciseMarkersCombo: MCC_CheckBoxes
 		{
 			idc = MCC_MWPreciseMarkersComboIDC;
-			onCheckBoxesSelChanged = "[_this,3,'MCC_MWPreciseMarkersIndex','profile'] spawn MCC_fnc_checkBox;";
+			onCheckBoxesSelChanged = "[_this,3,'MCCMK_MWMarkersIndex','profile'] spawn MCC_fnc_checkBox;";	//(MK) 3 choices: its own setting (the old one had Area as 1)
 			onSetFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText 'Will the objectives markers spawn directly on the objective or in the vicinity'";
 			onKillFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText ''";
 
-			columns = 2;
+			columns = 3;
 			rows = 1;
-			strings[] = {"Precise","Area"};
-			checked_strings[] = {"Precise","Area"};
+			strings[] = {"Precise","Fading","Area"};
+			checked_strings[] = {"Precise","Fading","Area"};
 
-			x = 0.446875 * safezoneW;
-			y = 0.0164913 * safezoneH;
+			x = 0.2481250 * safezoneW;
+			y = 0.1814268 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -409,8 +441,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "General Markers"; //--- ToDo: Localize;
-			x = 0.372396 * safezoneW;
-			y = 0.0494784 * safezoneH;
+			x = 0.5231250 * safezoneW;
+			y = 0.2474010 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -427,8 +459,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			strings[] = {"Disabled","Enabled"};
 			checked_strings[] = {"Disabled","Enabled"};
 
-			x = 0.446875 * safezoneW;
-			y = 0.0494784 * safezoneH;
+			x = 0.5931250 * safezoneW;
+			y = 0.2474010 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -443,8 +475,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "Objective 1"; //--- ToDo: Localize;
-			x = 0.189063 * safezoneW;
-			y = 0.0494784 * safezoneH;
+			x = 0.1781250 * safezoneW;
+			y = 0.0824655 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -457,8 +489,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			onSetFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText 'Create the 1st objective'";
 			onKillFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText ''";
 
-			x = 0.263542 * safezoneW;
-			y = 0.0494784 * safezoneH;
+			x = 0.2481250 * safezoneW;
+			y = 0.0824655 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -472,8 +504,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "Objective 2"; //--- ToDo: Localize;
-			x = 0.189063 * safezoneW;
-			y = 0.0824655 * safezoneH;
+			x = 0.1781250 * safezoneW;
+			y = 0.1154526 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -486,8 +518,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			onSetFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText 'Create the 2nd objective (If needed)'";
 			onKillFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText ''";
 
-			x = 0.263542 * safezoneW;
-			y = 0.0824655 * safezoneH;
+			x = 0.2481250 * safezoneW;
+			y = 0.1154526 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -501,8 +533,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "Objective 3"; //--- ToDo: Localize;
-			x = 0.189063 * safezoneW;
-			y = 0.1154526 * safezoneH;
+			x = 0.1781250 * safezoneW;
+			y = 0.1484397 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -515,8 +547,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			onSetFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText 'Create the 2nd objective (If needed)'";
 			onKillFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText ''";
 
-			x = 0.263542 * safezoneW;
-			y = 0.1154526 * safezoneH;
+			x = 0.2481250 * safezoneW;
+			y = 0.1484397 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -529,8 +561,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "Vehicles"; //--- ToDo: Localize;
-			x = 0.189063 * safezoneW;
-			y = 0.1484397 * safezoneH;
+			x = 0.3506250 * safezoneW;
+			y = 0.0494784 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -549,8 +581,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			checked_strings[] = {"Disabled","Enabled","Random"};
 
 
-			x = 0.263542 * safezoneW;
-			y = 0.1484397 * safezoneH;
+			x = 0.4206250 * safezoneW;
+			y = 0.0494784 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -564,8 +596,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "Armor"; //--- ToDo: Localize;
-			x = 0.189063 * safezoneW;
-			y = 0.1814268 * safezoneH;
+			x = 0.3506250 * safezoneW;
+			y = 0.0824655 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -583,8 +615,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			strings[] = {"Disabled","Enabled","Random"};
 			checked_strings[] = {"Disabled","Enabled","Random"};
 
-			x = 0.263542 * safezoneW;
-			y = 0.1814268 * safezoneH;
+			x = 0.4206250 * safezoneW;
+			y = 0.0824655 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -599,8 +631,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "Reinforcement"; //--- ToDo: Localize;
-			x = 0.189063 * safezoneW;
-			y = 0.2144139 * safezoneH;
+			x = 0.0056250 * safezoneW;
+			y = 0.2474010 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -612,8 +644,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			onSetFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText 'After a certain amount of enemy units killed a reinforcement will come'";
 			onKillFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText ''";
 
-			x = 0.263542 * safezoneW;
-			y = 0.2144139 * safezoneH;
+			x = 0.0756250 * safezoneW;
+			y = 0.2474010 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -628,8 +660,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "Artillery"; //--- ToDo: Localize;
-			x = 0.189063 * safezoneW;
-			y = 0.2474010 * safezoneH;
+			x = 0.3506250 * safezoneW;
+			y = 0.1154526 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -642,8 +674,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			onSetFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText 'Will spawn artillery units to support the enemy units in the area'";
 			onKillFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText ''";
 
-			x = 0.263542 * safezoneW;
-			y = 0.2474010 * safezoneH;
+			x = 0.4206250 * safezoneW;
+			y = 0.1154526 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -656,8 +688,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "Intro"; //--- ToDo: Localize;
-			x = 0.189063 * safezoneW;
-			y = 0.2803881 * safezoneH;
+			x = 0.5231250 * safezoneW;
+			y = 0.2144139 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -674,8 +706,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			strings[] = {"Cinematic","Pop-Up","None"};
 			checked_strings[] = {"Cinematic","Pop-Up","None"};
 
-			x = 0.263542 * safezoneW;
-			y = 0.2803881 * safezoneH;
+			x = 0.5931250 * safezoneW;
+			y = 0.2144139 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -689,8 +721,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "IEDs"; //--- ToDo: Localize;
-			x = 0.372396 * safezoneW;
-			y = 0.0824655 * safezoneH;
+			x = 0.3506250 * safezoneW;
+			y = 0.1814268 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -708,8 +740,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			strings[] = {"Disabled","Enabled","Random"};
 			checked_strings[] = {"Disabled","Enabled","Random"};
 
-			x = 0.446875 * safezoneW;
-			y = 0.0824655 * safezoneH;
+			x = 0.4206250 * safezoneW;
+			y = 0.1814268 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -723,8 +755,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "Suicide Bombers"; //--- ToDo: Localize;
-			x = 0.372396 * safezoneW;
-			y = 0.1154526 * safezoneH;
+			x = 0.3506250 * safezoneW;
+			y = 0.2144139 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -742,8 +774,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			strings[] = {"Disabled","Enabled","Random"};
 			checked_strings[] = {"Disabled","Enabled","Random"};
 
-			x = 0.446875 * safezoneW;
-			y = 0.1154526 * safezoneH;
+			x = 0.4206250 * safezoneW;
+			y = 0.2144139 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -756,8 +788,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "Armed Civilians"; //--- ToDo: Localize;
-			x = 0.372396 * safezoneW;
-			y = 0.1484397 * safezoneH;
+			x = 0.5231250 * safezoneW;
+			y = 0.1154526 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -775,8 +807,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			strings[] = {"Disabled","Enabled","Random"};
 			checked_strings[] = {"Disabled","Enabled","Random"};
 
-			x = 0.446875 * safezoneW;
-			y = 0.1484397 * safezoneH;
+			x = 0.5931250 * safezoneW;
+			y = 0.1154526 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -789,8 +821,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "Roadblocks"; //--- ToDo: Localize;
-			x = 0.372396 * safezoneW;
-			y = 0.1814268 * safezoneH;
+			x = 0.3506250 * safezoneW;
+			y = 0.2474010 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -808,8 +840,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			strings[] = {"Disabled","Enabled","Random"};
 			checked_strings[] = {"Disabled","Enabled","Random"};
 
-			x = 0.446875 * safezoneW;
-			y = 0.1814268 * safezoneH;
+			x = 0.4206250 * safezoneW;
+			y = 0.2474010 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -822,8 +854,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "Animals"; //--- ToDo: Localize;
-			x = 0.372396 * safezoneW;
-			y = 0.2144139 * safezoneH;
+			x = 0.5231250 * safezoneW;
+			y = 0.1484397 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -841,8 +873,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			strings[] = {"Disabled","Enabled","Random"};
 			checked_strings[] = {"Disabled","Enabled","Random"};
 
-			x = 0.446875 * safezoneW;
-			y = 0.2144139 * safezoneH;
+			x = 0.5931250 * safezoneW;
+			y = 0.1484397 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -855,8 +887,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "Time/Weather"; //--- ToDo: Localize;
-			x = 0.372396 * safezoneW;
-			y = 0.2474010 * safezoneH;
+			x = 0.5231250 * safezoneW;
+			y = 0.1814268 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -868,8 +900,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			onSetFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText 'Will randomly change the weather acording to mission in hand'";
 			onKillFocus = "((uiNamespace getVariable 'MCC_MWDialog') displayCtrl 0) ctrlSetText ''";
 
-			x = 0.446875 * safezoneW;
-			y = 0.2474010 * safezoneH;
+			x = 0.5931250 * safezoneW;
+			y = 0.1814268 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
@@ -882,8 +914,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			idc = -1;
 
 			text = "Area"; //--- ToDo: Localize;
-			x = 0.372396 * safezoneW;
-			y = 0.2803881 * safezoneH;
+			x = 0.1781250 * safezoneW;
+			y = 0.0494784 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -898,14 +930,23 @@ class MCC_MWControls: MCC_RscControlsGroup
 			columns = 2;
 			rows = 1;
 			strings[] = {"Whole map","Current zone"};
+			checked_strings[] =  {"Whole map","Current zone"};
 
+			x = 0.2481250 * safezoneW;
+			y = 0.0494784 * safezoneH;
+			w = 0.0859375 * safezoneW;
+			h = 0.0219914 * safezoneH;
+			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
+		};
+
+		//(MK) AI Drones - its own controls (they had been put inside the Area switch above, so were never drawn)
 		class MCC_MWDronesText: MCC_RscText
 		{
 			idc = -1;
 
 			text = "AI Drones";
-			x = 0.372396 * safezoneW;
-			y = 0.3133752 * safezoneH;
+			x = 0.3506250 * safezoneW;
+			y = 0.1484397 * safezoneH;
 			w = 0.06875 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";
@@ -922,16 +963,8 @@ class MCC_MWControls: MCC_RscControlsGroup
 			strings[] = {"Disabled","Enabled"};
 			checked_strings[] = {"Disabled","Enabled"};
 
-			x = 0.446875 * safezoneW;
-			y = 0.3133752 * safezoneH;
-			w = 0.0859375 * safezoneW;
-			h = 0.0219914 * safezoneH;
-			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
-		};
-			checked_strings[] =  {"Whole map","Current zone"};
-
-			x = 0.446875 * safezoneW;
-			y = 0.2803881 * safezoneH;
+			x = 0.4206250 * safezoneW;
+			y = 0.1484397 * safezoneH;
 			w = 0.0859375 * safezoneW;
 			h = 0.0219914 * safezoneH;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";

@@ -25,7 +25,7 @@ private _list = if (_facOnly && {_grp != ""}) then {_all select {((_x param [4, 
 if (count _list == 0) then {_list = +_all};
 _list = _list select {[_heli, _plane] select (_x select 3)};
 private _find = toLower (trim (ctrlText (_d displayCtrl 1073)));
-if (_find != "") then {_list = _list select {((toLower (_x select 1)) find _find) >= 0}};
+if (_find != "") then {_list = _list select {[_x select 1, _find] call MCCMK_fnc_wordMatch}};	//(MK) a word starting with the text
 private _want = MCCMK_casMem getOrDefault ["air", ""];
 private _c = _d displayCtrl 25;
 lbClear _c;
@@ -38,5 +38,7 @@ private _sel = 0;
 	if (_cl == _want) then {_sel = _i};
 } forEach _list;
 if (count _list == 0) then {private _i = _c lbAdd "None available"; _c lbSetData [_i, ""]};
+//(MK) typed: the first name starting with the text, unless the remembered aircraft does
+if (_find != "" && {((toLower (_c lbText _sel)) find _find) != 0}) then {for "_i" from 0 to ((lbSize _c) - 1) do {if (((toLower (_c lbText _i)) find _find) == 0) exitWith {_sel = _i}};};
 _c lbSetCurSel _sel;
 [_d, _sel] call MCC_fnc_casFillTypes;

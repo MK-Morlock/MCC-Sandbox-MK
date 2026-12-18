@@ -18,7 +18,6 @@ if !(_map getVariable ["MCC_followEH", false]) then {
 	_map setVariable ["MCC_followEH", true];
 	//Right mouse button on the map: stop following
 	_map ctrlAddEventHandler ["MouseButtonDown", {MCC_mapFollowStopped = true}];
-	_map ctrlAddEventHandler ["MouseZChanged", {MCC_mapFollowStopped = true}];
 	_map ctrlAddEventHandler ["Draw", {
 		params ["_m"];
 		private _t = _m getVariable ["MCC_followTarget", objNull];

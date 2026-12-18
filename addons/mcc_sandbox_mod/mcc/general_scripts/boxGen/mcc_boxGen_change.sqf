@@ -36,7 +36,7 @@ else
 	_isMCC3D = true;
 };
 
-MCC_gearDialogClassIndex = lbCurSel GEARCLASS_IDD;
+MCC_gearDialogClassIndex = lbValue [GEARCLASS_IDD, lbCurSel GEARCLASS_IDD];	//(MK) the row's place in MCC's list (the list is A to Z)
 
 if (_type == 0) exitWith 	//Change class
 {
@@ -122,7 +122,7 @@ if (_type == 0) exitWith 	//Change class
 			_index = _comboBox lbAdd _displayname;
 			_comboBox lbSetPicture [_index, _pic];
 			_comboBox lbSetData [_index, _class];
-		} foreach _array;
+		} foreach ([_array, [], {toLower format ["%1", _x select 1]}] call BIS_fnc_sortBy);	//(MK) A to Z (each row carries its class)
 	_comboBox lbSetCurSel 0;
 	sleep 0.5;
 	MCC_boxChange = false;

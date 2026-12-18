@@ -78,16 +78,37 @@ if ( ( (isServer) && ( (_loc == 0) || !(MCC_isHC) ) ) || ( (MCC_isLocalHC) && (_
 
 		//Array group workAround
 		_group = creategroup _side; [_group] call MCCMK_fnc_genTag;
+		//(MK) param 11: "Spawn on my side" - a ready-made group's own spots and ranks, member by member
+		(_this param [11, [], [[]]]) params [["_mkSpots", [], [[]]], ["_mkRanks", [], [[]]]];
 		for [{_x=0},{_x < (count _unitsArray)},{_x=_x+1}] do
 		{
 			_unitClass 	= _unitsArray select _x;
 			_unitSim	= getText(configFile >> "CfgVehicles" >> _unitClass >> "simulation");
+			private _mkRel = _mkSpots param [_x, [], [[]]];
+			private _mkAt = if (_mkRel isEqualTypeArray [0,0] || {_mkRel isEqualTypeArray [0,0,0]}) then {[(_pos select 0) + (_mkRel select 0), (_pos select 1) + (_mkRel select 1)]} else {_pos};
+			private _mkRank = _mkRanks param [_x, "", [""]];
 
 			switch (tolower _unitSim) do
 			{
 				case "soldier":
 				{
-					_unit = _group createunit [_unitClass,_pos,[],0,"none"]; [_unit] call MCCMK_fnc_genTag;
+					_unit = _group createunit [_unitClass,_mkAt,[],0,"none"]; [_unit] call MCCMK_fnc_genTag;
+					[_unit] joinSilent _group;	//(MK) a soldier made in another side's group keeps his own side until he joins it again
+					if (_mkRank != "") then {[_unit, _mkRank] call BIS_fnc_setRank};
+					//(MK) a group placed on its own spots: the group spawner's two checks - off a squad mate, and out from under / inside anything solid
+					if (count _mkSpots > 0) then {
+						if ((((units _group) - [_unit]) findIf {(_x distance2D _unit) < 1.5}) >= 0) then {
+							private _free = (getPosATL _unit) findEmptyPosition [1.5, 12, _unitClass];
+							if (count _free > 0) then {_unit setPosATL _free};
+						};
+						if ((count ([getPosATL _unit, 0, 1, 2] call MCC_fnc_landSpot)) == 0) then {
+							private _good = [_pos, 30, 25, 2] call MCC_fnc_landSpot;
+							if (count _good > 0) then {
+								private _free = _good findEmptyPosition [0, 8, _unitClass];
+								_unit setPosATL (if (count _free > 0) then {_free} else {_good});
+							};
+						};
+					};
 					{_x addCuratorEditableObjects [[_unit],false]} forEach allCurators;
 				};
 				default
@@ -99,15 +120,15 @@ if ( ( (isServer) && ( (_loc == 0) || !(MCC_isHC) ) ) || ( (MCC_isLocalHC) && (_
 					if !((toLower _unitSim) in ["airplanex", "helicopterrtd", "helicopterx"]) then {_startN = 0};
 					private _landed = _startN > 0;
 					//(MK) On water: where clicked, if that is water (else as Landed)
-					if (_startN == 2 && {!surfaceIsWater _pos || {!([_unitClass] call MCCMK_fnc_canFloat)}}) then {_startN = 1};
-					_safepos  = if (_startN == 2) then {_pos} else {if (_landed) then {
-						private _e = _pos findEmptyPosition [0, 80, _unitClass];
-						if (_e isEqualTo []) then {[_pos,1,50,2,_waterSpawn,50,0] call BIS_fnc_findSafePos} else {_e}
+					if (_startN == 2 && {!surfaceIsWater _mkAt || {!([_unitClass] call MCCMK_fnc_canFloat)}}) then {_startN = 1};
+					_safepos  = if (_startN == 2) then {_mkAt} else {if (_landed) then {
+						private _e = _mkAt findEmptyPosition [0, 80, _unitClass];
+						if (_e isEqualTo []) then {[_mkAt,1,50,2,_waterSpawn,50,0] call BIS_fnc_findSafePos} else {_e}
 					} else {if (_waterSpawn == 0 && {!((toLower _unitSim) in ["airplanex", "helicopterrtd", "helicopterx"])}) then {
-						private _e = _pos findEmptyPosition [0, 50, _unitClass];
-						if (_e isEqualTo []) then {[_pos,1,50,2,_waterSpawn,50,0] call BIS_fnc_findSafePos} else {_e}
-					} else {[_pos,1,50,2,_waterSpawn,50,0] call BIS_fnc_findSafePos}}};
-					_unit = [[_safepos select 0,_safepos select 1,0], 0, _unitClass, _group, true, true, "", _startN] call MCC_fnc_spawnVehicle;
+						private _e = _mkAt findEmptyPosition [0, 50, _unitClass];
+						if (_e isEqualTo []) then {[_mkAt,1,50,2,_waterSpawn,50,0] call BIS_fnc_findSafePos} else {_e}
+					} else {[_mkAt,1,50,2,_waterSpawn,50,0] call BIS_fnc_findSafePos}}};
+					_unit = [[_safepos select 0,_safepos select 1,0], 0, _unitClass, _group, true, true, _this param [10, "", [""]], _startN] call MCC_fnc_spawnVehicle;	//(MK) param 10: "Spawn on my side" - the crew's faction
 					{_x addCuratorEditableObjects [[_unit select 0],true]} forEach allCurators;
 					if ((count _this) > 6) then {[_unit select 0] call MCCMK_fnc_spawnAnchor};
 					[_unit select 0] call MCCMK_fnc_garageApply;	//(MK) its class's garage paint and parts, if any

@@ -86,7 +86,7 @@ if (mcc_missionmaker == (name player)) then 	{
 			{
 				IedName = [format ["ied_%1", MCC_IEDCount]];
 				if ((lbCurSel MCC_TRAPS_OBJECT) == -1) exitWith {};
-				trapkind = [(_trapsArray select (lbCurSel MCC_TRAPS_OBJECT)) select 1];
+				trapkind = [(_trapsArray select (lbValue [MCC_TRAPS_OBJECT, lbCurSel MCC_TRAPS_OBJECT])) select 1];	//(MK) the row's place in the list (the list is A to Z)
 				["click on the map to place the trap"] call MCCMK_fnc_hint;
 				if (MCC_capture_state) then {
 					onMapSingleClick format ["_nul=[""%1"",_pos] call MCC_3D_PLACER;closeDialog 0;onMapSingleClick """";",(trapkind select 0)];
@@ -138,7 +138,7 @@ if (mcc_missionmaker == (name player)) then 	{
 
 			if (_IEDtype == 4) then	//if Mine
 			{
-				trapkind = [(_trapsArray select (lbCurSel MCC_TRAPS_OBJECT)) select 1];
+				trapkind = [(_trapsArray select (lbValue [MCC_TRAPS_OBJECT, lbCurSel MCC_TRAPS_OBJECT])) select 1];
 				IedName = [format ["mine_field_%1", MCC_IEDCount]];
 				MCC_drawMinefield = true;
 				Mshape = "RECTANGLE";
@@ -163,7 +163,7 @@ if (mcc_missionmaker == (name player)) then 	{
 			if (_IEDtype == 7) then	//if Armed Civilian
 			{
 				IedName = [format ["Armed_Civilian_%1", MCC_IEDCount]];
-				trapkind = [(_trapsArray select (lbCurSel MCC_TRAPS_OBJECT)) select 1];
+				trapkind = [(_trapsArray select (lbValue [MCC_TRAPS_OBJECT, lbCurSel MCC_TRAPS_OBJECT])) select 1];
 				["click on the map to place the trap"] call MCCMK_fnc_hint;
 				if (MCC_capture_state) then	{
 					onMapSingleClick format ["_nul=[""%1"",_pos] call MCC_3D_PLACER;closeDialog 0;onMapSingleClick """";",(trapkind select 0)];
@@ -208,7 +208,7 @@ if (mcc_missionmaker == (name player)) then 	{
 
 			if (_IEDtype == 8) then	//if Suicide bomber
 			{
-				trapkind = [(_trapsArray select (lbCurSel MCC_TRAPS_OBJECT)) select 1];
+				trapkind = [(_trapsArray select (lbValue [MCC_TRAPS_OBJECT, lbCurSel MCC_TRAPS_OBJECT])) select 1];
 				["click on the map to place the trap"] call MCCMK_fnc_hint;
 				if (MCC_capture_state) then {
 						onMapSingleClick " 	hint ""trap captured."";

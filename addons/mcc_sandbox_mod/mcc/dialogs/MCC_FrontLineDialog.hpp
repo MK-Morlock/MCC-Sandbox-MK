@@ -52,6 +52,7 @@ class MCCFrontLineDialog
 		{
 			idc = 0;
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.6)";
+			size = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";	//(MK) the setting names' size
 
 			x = 0.230729 * safezoneW + safezoneX;
 			y = 0.4575 * safezoneH + safezoneY;

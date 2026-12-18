@@ -14,3 +14,4 @@ missionNamespace setVariable ["MCC_evacSelectedObj", _list param [_i, objNull]];
 missionNamespace setVariable ["MCC_evacVehicles_index", _i max 0];
 _c lbSetCurSel _i;
 ["mcc"] call MCCMK_fnc_evacFuelShow;
+["focus", "mcc"] call MCCMK_fnc_evacGround;	//(MK) its name and ground control tick

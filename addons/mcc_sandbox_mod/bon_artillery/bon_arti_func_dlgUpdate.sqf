@@ -52,6 +52,10 @@ switch (ctrlIDC _ctrl) do
 		_arti_settings = player getVariable format["Arti_%2_Cannon%1Summary",_id,playerSide];
 		ctrlSetText [BON_ARTY_SUMMARY, if (isNil "_arti_settings") then {format ["%1\n\nNo fire mission set.", _lb lbText _index]} else {_arti_settings}];
 		["select", _index] call MCCMK_fnc_artyView;
+		//(MK) remembered for the next time the screen opens (bon_initartillery); range rings only for a real gun (its Type)
+		MCCMK_artyRemember = [_lb lbData _index, _lb lbValue _index, vehicle (MCCMK_artyList param [_index, objNull])];
+		MCCMK_artyRange = [];
+		ctrlSetText [94848, ""];
 
 		_comboBox = _artidialog displayCtrl BON_ARTY_TYPE;
 		lbClear _comboBox;
@@ -59,7 +63,7 @@ switch (ctrlIDC _ctrl) do
 		if (!_isVr) then
 		{
 			_cannon = MCCMK_artyList param [_index, objNull];
-			_allAmmo = magazinesAmmo vehicle _cannon;
+			_allAmmo = magazinesAmmoFull vehicle _cannon;	//(MK) Full: the magazine loaded in the gun too (the plain list leaves it out - down to its last magazine, the Type list was empty)
 			_ammoTypes = [];
 			//Make it uniqe array
 			{
@@ -70,7 +74,8 @@ switch (ctrlIDC _ctrl) do
 				private _i = _comboBox lbAdd _displayname;
 				_comboBox lbsetData [_i, _x];
 			} foreach _ammoTypes;
-			_comboBox lbSetCurSel 0;
+			//(MK) the Type chosen last time, if this gun has it
+			_comboBox lbSetCurSel ((_ammoTypes find (missionNamespace getVariable ["MCCMK_artyRememberType", ""])) max 0);
 		}
 		//Virtual cannon
 		else
@@ -91,10 +96,17 @@ switch (ctrlIDC _ctrl) do
 		{
 			_cannon = MCCMK_artyList param [_selectedCannon, objNull];
 			_ammo = _ctrl lbData _index;
+			//(MK) remembered, and the range rings on this screen's map for this gun and ammo (towards the observer)
+			MCCMK_artyRememberType = _ammo;
+			MCCMK_artyRange = if (_ammo == "" || {isNull _cannon}) then {[]} else {[vehicle _cannon] + ([vehicle _cannon, _ammo, getPos player] call MCCMK_fnc_artyRange)};
+			//(MK) the same range as text, as the far ring is often off the map
+			MCCMK_artyRange params ["", ["_mn", 0], ["_mx", 0]];
+			private _fm = {params ["_r"]; if (_r >= 1000) then {format ["%1 km", (round (_r / 100)) / 10]} else {format ["%1 m", round _r]}};
+			ctrlSetText [94848, if (_mx > 0) then {format ["Range %1 - %2", [_mn] call _fm, [_mx] call _fm]} else {""}];
 			//Real ammo
 			if (_ammo != "") then
 			{
-				_allAmmo = magazinesAmmo vehicle _cannon;
+				_allAmmo = magazinesAmmoFull vehicle _cannon;	//(MK) Full: the magazine loaded in the gun too (the plain list leaves it out - down to its last magazine, the Type list was empty)
 				//count ammo
 				_shellsleft = 0;
 				//Make it uniqe array

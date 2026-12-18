@@ -51,6 +51,7 @@ class MCC_3DMiniMapDialog
 	enableSimulation = true;
 	onLoad = "private _m = (_this select 0) displayCtrl 1; _m ctrlAddEventHandler ['Draw', '_this call MCC_fnc_trackUnits;']; if (!isNil 'MCC_3D_CAM') then {_m ctrlMapAnimAdd [0, uiNamespace getVariable ['MCC3D_DialogMapScale', 0.15], getPosATL MCC_3D_CAM]; ctrlMapAnimCommit _m};";
 	onKeyUp = "if ((_this select 1) == 56) then {closeDialog 0}; false";
+	onKeyDown = "if ((_this select 1) in [1, 45]) exitWith {closeDialog 0; true}; false";
 	class controls
 	{
 		class MCC_3DMiniMapMap: MCC_RscMapControl
@@ -63,4 +64,15 @@ class MCC_3DMiniMapDialog
 			h = 0.285889 * safezoneH;
 		};
 	};
+};
+
+//(MK) Free pointer (F in the 3D Editor): an empty window, so the mouse pointer shows and the camera stays still;
+// 3rd_placer.sqf gives it the X menu's mouse and key handling (F, Esc: back to the camera; X: the menu)
+class MCC_3DPointerDialog
+{
+	idd = 8092;
+	movingEnable = false;
+	enableSimulation = true;
+	onLoad = "uiNamespace setVariable ['MCC3D_Pointer', _this select 0]; if (!isNil 'MCC_3D_menuOpen') then {[_this select 0] call MCC_3D_menuOpen};";
+	class controls {};
 };

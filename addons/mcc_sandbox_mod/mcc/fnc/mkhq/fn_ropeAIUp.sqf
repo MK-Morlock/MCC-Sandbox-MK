@@ -149,33 +149,6 @@
 				if (!isNull _bottomRope) then {ropeUnwind [_bottomRope, _decendSpeedMetersPerSecond, _bottomRopeLength]};
 			};
 		};
-		_dir = _dir + ((360 / 1000) * _dirSpinFactor);
-		private _currentDir = getDir _player;
-		private _minDir = (_dir - (_lookDirFreedom / 2)) mod 360;
-		private _maxDir = (_dir + (_lookDirFreedom / 2)) mod 360;
-		private _minDegreesToMax = 0;
-		private _minDegreesToMin = 0;
-		if (_currentDir > _maxDir) then {
-			_minDegreesToMax = (_currentDir - _maxDir) min (360 - _currentDir + _maxDir);
-		};
-		if (_currentDir < _maxDir) then {
-			_minDegreesToMax = (_maxDir - _currentDir) min (360 - _maxDir + _currentDir);
-		};
-		if (_currentDir > _minDir) then {
-			_minDegreesToMin = (_currentDir - _minDir) min (360 - _currentDir + _minDir);
-		};
-		if (_currentDir < _minDir) then {
-			_minDegreesToMin = (_minDir - _currentDir) min (360 - _minDir + _currentDir);
-		};
-		if (_minDegreesToMin > _lookDirFreedom || {_minDegreesToMax > _lookDirFreedom}) then {
-			if (_minDegreesToMin < _minDegreesToMax) then {
-				_player setDir _minDir;
-			} else {
-				_player setDir _maxDir;
-			};
-		} else {
-			_player setDir (_currentDir + ((360 / 1000) * _dirSpinFactor));
-		};
 		_lastPosition = _newPosition;
 		// (MK) seated at the top of the rope (within 3 m of the helicopter, or the rope at its shortest - it stops 2 m
 		// below the rope point, which on a big helicopter is further than 3 m from its centre), only with a seat free;
@@ -277,7 +250,6 @@
 			if (_gun isNotEqualTo []) then {
 				private _path = (_gun select 0) select 3;
 				_player moveInTurret [_heli, _path];
-				if ((vehicle _player) isEqualTo _heli) then { ["INFO", "sarBoard", "%1 put on the door gun %2 of %3 (squad AI, gun seat free)", [name _player, _path, typeOf _heli]] call MCC_fnc_log; };
 			};
 		};
 		if (vehicle _player == _player) then {_player moveInCargo _heli};
@@ -286,11 +258,8 @@
 		[_player] spawn {sleep 3; (_this select 0) setVariable ["MCCMK_seating", nil, true]};
 		// (MK) the helicopter stays commanded by its own pilot. The last man up gets the last free seat, and if that
 		// isn't a passenger seat he is put in "any free seat" - a crew seat can make him the helicopter's commander, and
-		// an AI pilot then waits for his orders and stops. One call, and a line saying where he sat and who commanded
-		// it.
+		// an AI pilot then waits for his orders and stops. One call.
 		if (alive _heli && {!isNull (driver _heli)} && {!isPlayer (driver _heli)}) then {
-			private _seat = ((fullCrew [_heli, "", false]) select {(_x select 0) isEqualTo _player}) param [0, []];
-			["INFO", "sarBoard", "%1 seated: %2 - the helicopter was commanded by %3; handed back to its pilot", [name _player, if (_seat isEqualTo []) then {"not seated"} else {format ["%1%2", _seat select 1, ["", " (firing from vehicle)"] select (_seat param [4, false])]}, name (effectiveCommander _heli)]] call MCC_fnc_log;
 			if (local _heli) then {_heli setEffectiveCommander (driver _heli)} else {[_heli, driver _heli] remoteExec ["setEffectiveCommander", _heli]};
 			// (MK) and on its way home: the pilot given the order for where he is going again, now, as the rider sits down
 			private _going = _heli getVariable ["MCCMK_sarGoing", []];

@@ -42,7 +42,7 @@ private _grp = (missionNamespace getVariable ["mcc_faction", ""]) call _fnc_grou
 private _mine = _all select {((_x select 4) call _fnc_group) == _grp};
 private _base = if (_facOnly && {count _mine > 0}) then {+_mine} else {+_all};
 private _find = toLower (trim (ctrlText (_d displayCtrl 1053)));
-if (_find != "") then {_base = _base select {((toLower (_x select 1)) find _find) >= 0}};
+if (_find != "") then {_base = _base select {[_x select 1, _find] call MCCMK_fnc_wordMatch}};	//(MK) a word starting with the text
 {
 	_x params ["_idc", "_memKey", "_onlyPlanes", "_seatIdc"];
 	private _list = _base select {if (_onlyPlanes) then {_x select 3} else {[_heli, _plane] select (_x select 3)}};
@@ -95,6 +95,7 @@ if (lbSize _hc == 0) then {
 	_hc lbSetCurSel ((_hts find _h) max 0);
 };
 MCCMK_pdHeight = _h;
+publicVariable "MCCMK_pdHeight";	//(MK) to every machine: the Commander Console's paradrop uses it
 {
 	_x params ["_idc", "_key", "_var", "_hts", "_def", "_fmt"];
 	private _cc = _d displayCtrl _idc;

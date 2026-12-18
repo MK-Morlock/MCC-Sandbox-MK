@@ -24,6 +24,9 @@ switch (_type) do
 		publicVariable "MCC_Lightnings";
 
 		if ((count _weather) > 5) then {MCC_Fog =(_weather select 5);publicVariable "MCC_Fog"};
+		//(MK) set by hand: Stop Effects no longer brings back the weather from before a weather effect
+		missionNamespace setVariable ["MCCMK_wxSaved", nil, true];
+		missionNamespace setVariable ["MCCMK_wxTouched", (missionNamespace getVariable ["MCCMK_wxTouched", 0]) + 1, true];
 		[_weather] remoteExec ["MCC_fnc_setWeather", 0, false];
 	};
 

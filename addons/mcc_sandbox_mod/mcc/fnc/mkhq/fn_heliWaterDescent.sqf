@@ -11,7 +11,7 @@ while {alive _h && {(_h getVariable ["MCCMK_glideId", 0]) isEqualTo _mkDescId} &
 	private _mkVel = velocity _h;
 	private _mkSpd = sqrt (((_mkVel select 0) ^ 2) + ((_mkVel select 1) ^ 2));
 	private _mkF = 15 + (((_mkD - 150) max 0) * 0.1);
-	if (_mkD > 250) then {_mkF = _mkF max 20};
+	if (_mkD > 250) then {_mkF = _mkF max 25};
 	if (_mkF < _mkTgt && {_mkF < (_mkAlt + 10)}) then {
 		_mkTgt = _mkF;
 		_h flyInHeight _mkTgt;

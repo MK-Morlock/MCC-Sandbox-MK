@@ -20,7 +20,7 @@ class MCC_3DPanel
 			x = 0.805 * safezoneW + safezoneX;
 			y = 0.012 * safezoneH + safezoneY;
 			w = 0.185 * safezoneW;
-			h = 0.50 * safezoneH;
+			h = 0.66 * safezoneH;
 		};
 		class MCC_3DPanelText: MCC_RscStructuredText
 		{
@@ -30,7 +30,7 @@ class MCC_3DPanel
 			x = 0.812 * safezoneW + safezoneX;
 			y = 0.024 * safezoneH + safezoneY;
 			w = 0.172 * safezoneW;
-			h = 0.48 * safezoneH;
+			h = 0.64 * safezoneH;
 		};
 	};
 };

@@ -10,7 +10,7 @@
 //T2T
 ["MCCMK", "t2t", ["Teleport to Team", ""], {if ((player getVariable ["cpReady",true]) && !(player getvariable ["MCC_medicUnconscious",false]) && (isNull (findDisplay 312)) && {call MCCMK_fnc_mccActive}) then {[objNull] execVM format["%1mcc\general_scripts\mcc_SpawnToPosition.sqf",MCC_path];true}}, {}, [20, [false,false,true]],false] call cba_fnc_addKeybind;
 
-["MCCMK", "switchUnit", ["Switch to selected squad member", "Select one AI squad member with an F key, then press this to take control of him. Press it again in him to switch back."], {if !(call MCCMK_fnc_mccActive) exitWith {false}; private _sel = (groupSelectedUnits player) - [player]; [if ((count _sel) == 1) then {_sel select 0} else {objNull}] call MCCMK_fnc_switchToUnit; true}, {}, [22, [false,true,false]],false] call cba_fnc_addKeybind;
+["MCCMK", "switchUnit", ["Switch to selected squad member", "Select one AI squad member with an F key, then press this to take control of him. Press it again in him to switch back."], {if !(["MCCMK_unitSwitchMode", 1] call MCCMK_fnc_featureOn) exitWith {false}; private _sel = (groupSelectedUnits player) - [player]; [if ((count _sel) == 1) then {_sel select 0} else {objNull}] call MCCMK_fnc_switchToUnit; true}, {}, [22, [false,true,false]],false] call cba_fnc_addKeybind;
 
 //Squad dialog
 ["MCCMK", "squadDialog", ["Squad Management", ""], {if ((player getVariable ["cpReady",true]) && !(player getvariable ["MCC_medicUnconscious",false]) && (isNull (findDisplay 312))) then {[nil,nil,nil,nil,2] execVM format ["%1mcc\dialogs\mcc_PopupMenu.sqf",MCC_path];true}}, {}, [25, [false,false,false]],false] call cba_fnc_addKeybind;

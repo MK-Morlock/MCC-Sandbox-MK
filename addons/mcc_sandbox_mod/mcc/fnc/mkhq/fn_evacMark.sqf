@@ -11,15 +11,14 @@ if (_mode == "show") then {
 	{ if (isClass (configFile >> "CfgMarkers" >> _x)) exitWith {_mt = _x}; } forEach ["move", "Move", "waypoint"];
 	if (_text in ["Infil", "Exfil", "Sling Load", "Sling Load LZ"]) then {_mt = "hd_pickup"};
 	_mk setMarkerTypeLocal _mt;
-	_mk setMarkerSizeLocal [1, 1];
+	_mk setMarkerSizeLocal [0.5, 0.5];	//(MK) half size - the text with it
 	_mk setMarkerColorLocal "ColorBLUFOR";
-	_mk setMarkerTextLocal _text;
+	_mk setMarkerTextLocal format ["%1: %2", ["name", _heli] call MCCMK_fnc_evacGround, _text];	//(MK) with the helicopter's name
 	_names = [_mk];
 	_tokVar = _mk + "_tok";
 	_tokVal = (missionNamespace getVariable [_tokVar, 0]) + 1;
 	missionNamespace setVariable [_tokVar, _tokVal];
 };
-["INFO", "evac", "marker %1 '%2' at grid %3 (%4 m from %5) - %6", [_names, _text, mapGridPosition _pos, round (_heli distance2D _pos), typeOf _heli, _mode]] call MCC_fnc_log;
 
 private _n0 = _heli getVariable ["MCCMK_evacOrderN", -1];
 private _mine = _n0;
@@ -27,6 +26,11 @@ private _settled = false;
 private _t0 = time;
 private _why = "";
 private _landT = -1;
+//(MK) a car or boat: its marker goes once its driver has finished the route and it has stopped (it stops short of the
+// point, so a Move marker stayed for good) - after it has moved, or it was within 30 m to begin with
+private _fly = [_heli] call MCCMK_fnc_evacFlies;
+private _moved = (_heli distance2D _pos) < 30;
+private _stopT = -1;
 while {_why == ""} do {
 	uiSleep 1;
 	if ((missionNamespace getVariable [_tokVar, 0]) != _tokVal) exitWith {_why = "replaced"};
@@ -37,6 +41,17 @@ while {_why == ""} do {
 	};
 	if (_settled && {_n != _mine}) exitWith {_why = "a newer order"};
 	private _d = _heli distance2D _pos;
+	if (!_fly && {_settled}) then {
+		if ((abs (speed _heli)) > 3) then {_moved = true};
+		private _g = group (driver _heli);
+		if (_moved && {!isNull _g} && {(currentWaypoint _g) >= (count (waypoints _g))} && {(abs (speed _heli)) < 1}) then {
+			if (_stopT < 0) then {_stopT = time};
+			if (time > _stopT + 4) then {
+				_why = "arrived";
+			};
+		} else {_stopT = -1};
+	};
+	if (_why != "") exitWith {};
 	switch (true) do {
 		case (_text in ["Move", "Precise Move", "Hold", "Wave Off"]): {};
 		case (_text == "Sling Load"): { if (!isNull (getSlingLoad _heli)) then {_why = "load hooked on"} };
@@ -49,5 +64,4 @@ while {_why == ""} do {
 		};
 	};
 };
-["INFO", "evac", "marker %1 '%2' removed - %3", [_names, _text, _why]] call MCC_fnc_log;
 if (_why != "replaced") then {{deleteMarkerLocal _x} forEach _names};

@@ -34,6 +34,5 @@ for "_r" from (_hr + 6) to 300 step 6 do {
 			&& {([_p] call _fnBlk) isEqualTo []}) then {_spot = _p};
 	};
 };
-["INFO", "evac", "RTB: the start position at grid %1 is blocked by %2 - %3", [mapGridPosition _pad, _blk apply {format ["%1 at %2 m", typeOf _x, (round ((_x distance2D _pad) * 10)) / 10]}, if (_spot isEqualTo []) then {"no clear spot within 300 m, landing at the start position"} else {format ["landing at grid %1, %2 m from it", mapGridPosition _spot, round (_spot distance2D _pad)]}]] call MCC_fnc_log;
 if (_spot isEqualTo []) exitWith {[_pad, true]};
 [_spot, false]

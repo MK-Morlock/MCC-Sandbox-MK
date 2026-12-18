@@ -11,11 +11,9 @@ if (!alive MCC_Prev_Player) exitWith {
 		params ["_orig"];
 		if (isNull _orig) exitWith {};
 		waitUntil {sleep 0.5; alive player};
-		private _got = [];
 		{
-			if (!isNil {_orig getVariable _x}) then {player setVariable [_x, _orig getVariable _x, true]; _got pushBack _x};
+			if (!isNil {_orig getVariable _x}) then {player setVariable [_x, _orig getVariable _x, true]};
 		} forEach ["MCCMK_defaultLoadout", "MCCMK_lastVALoadout", "MCC_valorPoints"];
-		["INFO", "back to player", "original unit dead - copied %1 to %2", [_got, name player]] call MCC_fnc_log;
 	};
 };
 _delete = false; 

@@ -27,7 +27,7 @@
 	  - carried faster: a 2 m/s2 brake, 16 m/s at most, its speed changed by up to 4 m/s a second (console:
 	    MCCMK_ropeBrake, MCCMK_ropeTop, MCCMK_ropeAccel - without them 1.2, 12 and 2.5);
 	  - at the takeover the pilot's move order is the dot itself (he heads the way he is carried);
-	  - the doors and ramp open as it comes within 20 m (the 4th parameter: [... , {cond}, doors?]);
+	  - the ramp (the doors, with no ramp) opens as it comes within 20 m (the 4th parameter: [... , {cond}, doors?]);
 	  - it RETURNS as soon as it is within 1 m of the dot and slower than 1.5 m/s over the ground (or once held): the
 	    ropes go then, not after "held" (the hold carries on keeping it there). 60 s at most.
 */
@@ -92,7 +92,7 @@ for "_w" from ((count (waypoints _g)) - 1) to 0 step -1 do {deleteWaypoint [_g, 
 _h doMove _spot;
 [_h, _spot, _band, _id] remoteExec ["MCCMK_fnc_heliRopeHold", _h];
 private _t1 = time;
-// (MK) ready: within 1 m of the dot, slower than 1.5 m/s over the ground (or held) - the doors open on the way, within 20 m
+// (MK) ready: within 1 m of the dot, slower than 1.5 m/s over the ground (or held) - the ramp (or doors) opens on the way, within 20 m
 private _opened = !_doors;
 private _ready = {
 	private _vv = velocity _h;
@@ -100,10 +100,10 @@ private _ready = {
 };
 waitUntil {
 	sleep 0.1;
-	if (!_opened && {(_h distance2D _spot) < 20}) then {_opened = true; [_h, true] call MCCMK_fnc_heliDoorsAll};
+	if (!_opened && {(_h distance2D _spot) < 20}) then {_opened = true; [_h, true] call MCCMK_fnc_heliRopeDoors};
 	!alive _h || {!(call _cond)} || {call _ready} || {(time - _t1) > 60}
 };
-if (!_opened && {alive _h}) then {[_h, true] call MCCMK_fnc_heliDoorsAll};
+if (!_opened && {alive _h}) then {[_h, true] call MCCMK_fnc_heliRopeDoors};
 private _held = alive _h && {call _ready};
 // (MK) THE PILOT'S HEIGHT MATCHED TO THE HOVER'S: once it has settled, how far the helicopter sits from the height the
 // hover wants is measured, and the pilot's flying height moved by that much, twice - the pilot and the hover measured

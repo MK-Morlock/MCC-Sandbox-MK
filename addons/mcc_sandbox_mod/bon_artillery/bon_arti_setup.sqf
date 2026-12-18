@@ -47,14 +47,23 @@ arty_LastData = [_spotter_xpos,_spotter_ypos,_degrees,_distance,_height_disp,_fi
 _splashpos = _requestor getVariable "Arti_adj_splashpos";
 if (isNil "_splashpos") then {
 	_splashpos = [_spotter_xpos,_spotter_ypos,_degrees,_distance,_height_disp] call arti_func_getSplashPos;
+	//(MK) a map ruler line drawn: aim at its cross exactly (the boxes hold whole degrees and metres - up to about 35 m off
+	// at 2 km). The line always follows the boxes, numbers typed in included (MCCMK_fnc_mapMarks).
+	private _re = ["rulerAim"] call MCCMK_fnc_mapMarks;
+	if (_re isNotEqualTo []) then {_splashpos = _re};
 	if (_artispread_value == 0) then {
 		_splashpos = [(_splashpos select 0) + 25 - random 50,(_splashpos select 1) + 25 - random 50,_splashpos select 2];
 	};
-} else {
-	private _modelpos = _requestor worldToModel _splashpos;
-	_modelpos = [(_modelpos select 0) + _x_correction, (_modelpos select 1) + _y_correction, _modelpos select 2];
-	_splashpos = _requestor modelToWorld _modelpos;
 };
+//(MK) the corrections, once, here, along the line from the observer to the target (Corr. distance: further / nearer,
+// Corr. left-right: to its right / left). They were taken from the way the player was facing, and with an adjustment
+// round your own guns got them twice; the off-map batteries got none without one.
+if (_x_correction != 0 || {_y_correction != 0}) then {
+	private _cd = [_spotter_xpos, _spotter_ypos] getDir _splashpos;
+	_splashpos = [(_splashpos select 0) + _x_correction * (cos _cd) + _y_correction * (sin _cd), (_splashpos select 1) - _x_correction * (sin _cd) + _y_correction * (cos _cd), 0];
+};
+
+MCCMK_artyConfirmPos = +_splashpos;	//(MK) where an adjustment round goes (bon_arti_adjustfire.sqf)
 
 //MCC: centre the artillery map on the strike point, so you can watch it land
 private _am = if (!isNull (_dlg displayCtrl 9130) && {ctrlShown (_dlg displayCtrl 9130)}) then {9130} else {9120};
@@ -88,7 +97,6 @@ private _short = [];
 	};
 } forEach _sel;
 
-["INFO", "artillery", "Confirm: %1 selected (%2), type %3, %4 shells, target grid %5 (%6 m from the observer), out of range: %7, short of shells: %8", [count _sel, _kind, _typeSel, _arty_nrshells, mapGridPosition _splashpos, round ([_spotter_xpos, _spotter_ypos, 0] distance2D _splashpos), _far, _short]] call MCC_fnc_log;
 if (_far isNotEqualTo []) exitWith {["msg", format ["Out of range with this ammo (too close or too far): %1", _far joinString ", "]] call MCCMK_fnc_artyView};
 if (_short isNotEqualTo []) exitWith {["msg", format ["Not enough shells: %1 - add more in the MCC console's Artillery", _short joinString ", "]] call MCCMK_fnc_artyView};
 
@@ -103,6 +111,9 @@ private _lastSummary = "";
 	private _typeName = if (_isVr) then {_e param [0, ""]} else {getText (configFile >> "cfgMagazines" >> _typeSel >> "displayName")};
 	private _summary = format ["%1\n\nObserver X-ray %2, Yankee %3\nDirection %4, distance %5 m\nHeight diff. %6 m\n\n%7, %8 shells\nSpread %9, delay %10 s",
 		_listbox lbText _x, _spotter_xpos, _spotter_ypos, _degrees, _distance, _height_disp, _typeName, _arty_nrshells, _artispread, _firedelay];
+		//(MK) what the round does (MCCMK_fnc_artyDesc)
+		private _desc = [if (_isVr) then {_artitype} else {_typeSel}, _isVr] call MCCMK_fnc_artyDesc;
+		if (_desc != "") then {_summary = _summary + "\n\n" + _desc};
 	if (_isVr) then {
 		_req_cannonsVirtuall = (_req_cannonsVirtuall - [_id]) + [_id];
 	} else {

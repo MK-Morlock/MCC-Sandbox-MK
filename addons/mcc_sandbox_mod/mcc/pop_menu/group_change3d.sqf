@@ -5,582 +5,93 @@
 #define MCC_UNIT_CLASS 8002
 #define MCC_PRESETS 8005
 
-private "_type";
-private _comboBox = controlNull;
-private _mccdialog = controlNull;
-private "_groupArray";
-private "_displayname";
-private "_index";
-private _presets = [];
+//(MK) The Type row's data names its list (MCCMK_fnc_lists3D: MCC_3D_typeData - its kind and entries). Class shows the
+// entries A to Z, each row's value its place in that list (spawn_group3d.sqf reads it), narrowed by the Filter box
+// (8049); the Type, the class and the preset last chosen are kept in the profile. [0]: Type changed, [2]: filter typed.
 disableSerialization;
+params [["_spawn", 0]];
+private _d = findDisplay MCC3D_IDD;
+if (isNull _d) exitWith {};
+private _ct = _d displayCtrl MCC_UNIT_TYPE;
+private _key = _ct lbData (lbCurSel _ct);
+if (_key == "") exitWith {};
+profileNamespace setVariable ["MCCMK_3DType", _key];
+((missionNamespace getVariable ["MCC_3D_typeData", createHashMap]) getOrDefault [_key, ["", []]]) params ["_kind", "_ents"];
+//A group category: its groups, the first time it is chosen
+if (_kind == "GROUP3D" && {_ents isEqualTo []}) then {
+	_ents = [mcc_sidename, mcc_faction, _key select [2], "LAND"] call mcc_make_array_grps;
+	if (isNil "_ents") then {_ents = []};
+	MCC_3D_typeData set [_key, [_kind, _ents]];
+};
+MCC_3D_curKind = _kind;
+MCC_3D_curEntries = _ents;
 
-_mccdialog = findDisplay MCC3D_IDD;	
-params ["_spawn"]; 
-_type = lbValue [MCC_UNIT_TYPE, lbCurSel MCC_UNIT_TYPE];
-MCC_class_index = lbCurSel MCC_UNIT_TYPE;
-["3d"] spawn MCCMK_fnc_spawnStartRefresh;
-if ((lbText [MCC_UNIT_TYPE, lbCurSel MCC_UNIT_TYPE]) == "Infantry Groups") exitWith {
-	lbClear (_mccdialog displayCtrl MCC_PRESETS);
-	MCC_3D_groupArray = [mcc_sidename, mcc_faction, "Infantry", "LAND"] call mcc_make_array_grps;
-	if (isNil "MCC_3D_groupArray") then {MCC_3D_groupArray = []};
-	_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;
-	lbClear _comboBox;
-	{_comboBox lbAdd format ["%1 (%2 Units)", _x param [3, ""], _x param [4, ""]]} forEach MCC_3D_groupArray;
-	_comboBox lbSetCurSel 0;
+//Presets: soldiers, vehicles or objects (none for groups and compositions)
+private _first = if (_kind == "GROUP3D") then {"GROUP3D"} else {(_ents param [0, []]) param [4, _kind]};
+if (_spawn != 2) then {
+	private _presets = switch (_first) do {
+		case "MAN": {mccPresetsUnits};
+		case "VEHICLE": {mccPresetsVehicle};
+		case "GROUP3D";
+		case "DOC": {[]};
+		default {mccPresetsObjects};
+	};
+	private _cp = _d displayCtrl MCC_PRESETS;
+	lbClear _cp;
+	private _pWant = profileNamespace getVariable ["MCCMK_3DPreset", ""];
+	private _pSel = 0;
+	{
+		private _i = _cp lbAdd (_x select 0);
+		if ((_x select 0) == _pWant) then {_pSel = _i};
+	} forEach _presets;
+	_cp lbSetCurSel _pSel;
 };
 
-//Which perset do we use?
-_presets = [];
-if (_type in [0]) then {_presets = mccPresetsUnits};
-if (_type in [1,2,3,4,5,6]) then {_presets = mccPresetsVehicle}; 
-if (_type > 7) then {_presets = mccPresetsObjects}; 
-
-_comboBox = _mccdialog displayCtrl MCC_PRESETS;		//fill combobox Presets
-lbClear _comboBox;
-{
-	_displayname = _x select 0;
-	_comboBox lbAdd _displayname;
-} foreach _presets;
-_comboBox lbSetCurSel 0;
-
-if (_type<=6) then 	//If not doc or object
+//Class: A to Z, filtered
+private _filter = toLower (ctrlText (_d displayCtrl 8049));
+profileNamespace setVariable ["MCCMK_3DFilter", ctrlText (_d displayCtrl 8049)];
+private _rows = [];
+//(MK) the names shown: a row with no name shows its class, and names used by more than one row get their class added
+// ("Bag (B_AssaultPack_khk)") so the rows can be told apart
+private _names = _ents apply {
+	if (_kind == "GROUP3D") then {format ["%1 (%2 Units)", _x param [3, ""], _x param [4, ""]]} else {
+		private _s = _x select 3;
+		private _t = format ["%1", if (_s isEqualType []) then {_s param [0, ""]} else {_s}];
+		if (_t == "") then {_t = format ["%1", _x select 1]};
+		_t
+	}
+};
+if (_kind != "GROUP3D") then {
+	private _count = createHashMap;
+	{_count set [toLower _x, (_count getOrDefault [toLower _x, 0]) + 1]} forEach _names;
 	{
-	switch (_type) do		//Which unit do we want
-			{
-			   case 0:	//Infantry
-				{
-					_groupArray = U_GEN_SOLDIER;
-				};
-				
-				case 1:	//Car
-				{
-					_groupArray = U_GEN_CAR;
-				};
-				
-				case 2:	//Tank
-				{
-					_groupArray = U_GEN_TANK;
-				};
-				
-				case 3:	//Motorcycle
-				{
-					_groupArray = U_GEN_MOTORCYCLE;
-				};
-				
-				case 4:	//Helicopter
-				{
-					_groupArray = U_GEN_HELICOPTER;
-				};
-				
-				case 5:	//Aircraft
-				{
-					_groupArray = U_GEN_AIRPLANE;
-				};
-				
-				case 6:	//Ship
-				{
-					_groupArray = U_GEN_SHIP;
-				};
-			};
-
-	_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-		lbClear _comboBox;
-			{
-				_displayname = format ["%1",(_x select 3) select 0];
-				_index = _comboBox lbAdd _displayname;
-				if (_type != 0) then {_comboBox lbsetpicture [_index, (_x select 3) select 1]};
-			} foreach _groupArray;
-		_comboBox lbSetCurSel 0;
-	} else	{
-	switch (_type) do		//Which unit do we want
-		{
-			case 7:	//DOC
-			{
-				_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-				lbClear _comboBox;
-					{
-						_displayname = format ["%1",_x select 3];
-						_comboBox lbAdd _displayname;
-					} foreach GEN_DOC1;
-				_comboBox lbSetCurSel 0;
-			};
-			
-			case 8:	//Ammo
-			{
-				_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;	
-				lbClear _comboBox;
-					{
-						_displayname = format ["%1",(_x select 3) select 0];
-						_comboBox lbAdd _displayname;
-					} foreach U_AMMO;
-				_comboBox lbSetCurSel 0;
-
-			};
-			
-			case 9:	//Fortifications
-			{
-				_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;	
-				lbClear _comboBox;
-					{
-						_displayname = format ["%1",(_x select 3) select 0];
-						_comboBox lbAdd _displayname;
-					} foreach U_FORT;
-				_comboBox lbSetCurSel 0;
-			};
-			
-			case 10:	//Dead Bodies
-			{
-				_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-				lbClear _comboBox;
-					{
-						_displayname = format ["%1",(_x select 3) select 0];
-						_comboBox lbAdd _displayname;
-					} foreach U_DEAD_BODIES;
-				_comboBox lbSetCurSel 0;
-			};
-			
-			case 11:	//Furniture
-			{
-				_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-				lbClear _comboBox;
-					{
-						_displayname = format ["%1",(_x select 3) select 0];
-						_comboBox lbAdd _displayname;
-					} foreach U_FURNITURE;
-				_comboBox lbSetCurSel 0;
-			};
-			
-			case 12:	//Market
-			{
-				_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-				lbClear _comboBox;
-					{
-						_displayname = format ["%1",(_x select 3) select 0];
-						_comboBox lbAdd _displayname;
-					} foreach U_MARKET;
-				_comboBox lbSetCurSel 0;
-			};
-			
-			case 13:	//Construction
-			{
-				_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-				lbClear _comboBox;
-					{
-						_displayname = format ["%1",(_x select 3) select 0];
-						_comboBox lbAdd _displayname;
-					} foreach U_MISC;
-				_comboBox lbSetCurSel 0;
-			};
-			
-			case 14:	//Sighns
-			{
-				_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-				lbClear _comboBox;
-					{
-						_displayname = format ["%1",(_x select 3) select 0];
-						_comboBox lbAdd _displayname;
-					} foreach U_SIGHNS;
-				_comboBox lbSetCurSel 0;
-			};
-			
-			case 15:	//Flags
-			{
-				_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-				lbClear _comboBox;
-					{
-						_displayname = format ["%1",(_x select 3) select 0];
-						_comboBox lbAdd _displayname;
-					} foreach U_FLAGS;
-				_comboBox lbSetCurSel 0;
-			};
-			
-			case 16:	//Warefare
-			{
-				_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-				lbClear _comboBox;
-					{
-						_displayname = format ["%1",(_x select 3) select 0];
-						_comboBox lbAdd _displayname;
-					} foreach U_MILITARY;
-				_comboBox lbSetCurSel 0;
-			};
-			
-			case 17:	//Small Items
-			{
-				_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-				lbClear _comboBox;
-					{
-						_displayname = format ["%1",(_x select 3) select 0];
-						_comboBox lbAdd _displayname;
-					} foreach U_SMALL_ITEMS;
-				_comboBox lbSetCurSel 0;
-			};
-			
-			case 18:	//Wrecks
-			{
-				_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-				lbClear _comboBox;
-					{
-						_displayname = format ["%1",(_x select 3) select 0];
-						_comboBox lbAdd _displayname;
-					} foreach U_WRECKS;
-				_comboBox lbSetCurSel 0;
-			};
-			
-			case 19:	//Submerged
-			{
-				_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-				lbClear _comboBox;
-					{
-						_displayname =  format ["%1",(_x select 3) select 0];
-						_comboBox lbAdd _displayname;
-					} foreach U_SUBMERGED;
-				_comboBox lbSetCurSel 0;
-			};
-			
-			case 20:	//Tents
-			{
-				_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-				lbClear _comboBox;
-					{
-						_displayname = format ["%1",(_x select 3) select 0];
-						_comboBox lbAdd _displayname;
-					} foreach U_TENTS;
-				_comboBox lbSetCurSel 0;
-			};
-			
-			case 21:	//Garbage
-			{
-				_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-				lbClear _comboBox;
-					{
-						_displayname = format ["%1",(_x select 3) select 0];;
-						_comboBox lbAdd _displayname;
-					} foreach U_GARBAGE;
-				_comboBox lbSetCurSel 0;
-			};
-			
-			case 22:	//Lamps
-			{
-				_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-				lbClear _comboBox;
-					{
-						_displayname = format ["%1",(_x select 3) select 0];
-						_comboBox lbAdd _displayname;
-					} foreach U_LAMPS;
-				_comboBox lbSetCurSel 0;
-			};
-			
-			case 23:	//Containers
-			{
-				_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-				lbClear _comboBox;
-					{
-						_displayname = format ["%1",(_x select 3) select 0];
-						_comboBox lbAdd _displayname;
-					} foreach U_CONTAINER;
-				_comboBox lbSetCurSel 0;
-			};
-			
-			case 24:	//Helpers
-			{
-				_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-				lbClear _comboBox;
-					{
-						_displayname = format ["%1",(_x select 3) select 0];
-						_comboBox lbAdd _displayname;
-					} foreach U_HELPERS;
-				_comboBox lbSetCurSel 0;
-			};
-			
-			case 25:	//Training
-			{
-				_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-				lbClear _comboBox;
-					{
-						_displayname = format ["%1",(_x select 3) select 0];
-						_comboBox lbAdd _displayname;
-					} foreach U_TRAINING;
-				_comboBox lbSetCurSel 0;
-			};
-			
-			case 26:	//Mines
-			{
-				_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-				lbClear _comboBox;
-					{
-						_displayname = format ["%1",(_x select 3) select 0];
-						_comboBox lbAdd _displayname;
-					} foreach U_MINES;
-				_comboBox lbSetCurSel 0;
-			};
-			
-			case 27:	//Animals
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach U_ANIMALS;
-						_comboBox lbSetCurSel 0;
-					};
-					
-			case 28:	//S-Airport
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach S_AIRPORT;
-						_comboBox lbSetCurSel 0;
-					};
-					
-			case 29:	//S-Military
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach S_MILITARY;
-						_comboBox lbSetCurSel 0;
-					};
-					
-			case 30:	//S-Cultural
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach S_CULTURAL;
-						_comboBox lbSetCurSel 0;
-					};
-					
-			case 31:	//S-Walls
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach S_WALLS;
-						_comboBox lbSetCurSel 0;
-					};
-					
-			case 32:	//S-Infrasructures
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach S_INFRAS;
-						_comboBox lbSetCurSel 0;
-					};
-					
-			case 33:	//S-commercial
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach S_COMMERSIAL;
-						_comboBox lbSetCurSel 0;
-					};
-					
-			case 34:	//S-industrial
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach S_INDUSTRIAL;
-						_comboBox lbSetCurSel 0;
-					};
-					
-			case 35:	//S-Town
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach S_TOWN;
-						_comboBox lbSetCurSel 0;
-					};
-					
-			case 36:	//S-Village
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach S_VILLAGE;
-						_comboBox lbSetCurSel 0;
-					};
-					
-			case 37:	//S-Fences
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach S_FENCES;
-						_comboBox lbSetCurSel 0;
-					};
-					
-			case 38:	//S-General
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach U_STRUCTERS;
-						_comboBox lbSetCurSel 0;
-					};
-					
-			case 39:	//O_BACKPACKS
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach O_BACKPACKS;
-						_comboBox lbSetCurSel 0;
-					};
-					
-			case 40:	//O_INTEL
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach O_INTEL;
-						_comboBox lbSetCurSel 0;
-					};
-					
-			case 41:	//O_ITEMS
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach O_ITEMS;
-						_comboBox lbSetCurSel 0;
-					};
-					
-			case 42:	//O_HEADGEAR
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach O_HEADGEAR;
-						_comboBox lbSetCurSel 0;
-					};
-					
-			case 43:	//O_UNIFORMS
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach O_UNIFORMS;
-						_comboBox lbSetCurSel 0;
-					};
-					
-			case 44:	//O_VESTS
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach O_VESTS;
-						_comboBox lbSetCurSel 0;
-					};
-					
-			case 45:	//O_WEAPONSACCES
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach O_WEAPONSACCES;
-						_comboBox lbSetCurSel 0;
-					};
-					
-			case 46:	//O_WEAPONSHANDGUNS
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach O_WEAPONSHANDGUNS;
-						_comboBox lbSetCurSel 0;
-					};
-			
-			case 47:	//O_WEAPONSPRIMARY
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach O_WEAPONSPRIMARY;
-						_comboBox lbSetCurSel 0;
-					};
-					
-			case 48:	//O_WEAPONSSECONDARY
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach O_WEAPONSSECONDARY;
-						_comboBox lbSetCurSel 0;
-					};
-					
-			case 49:	//O_RESPWN
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach O_RESPWN;
-						_comboBox lbSetCurSel 0;
-					};
-			
-			case 50:	//O_SOUNDS
-					{
-						_comboBox = _mccdialog displayCtrl MCC_UNIT_CLASS;		
-						lbClear _comboBox;
-							{
-								_displayname = format ["%1",(_x select 3) select 0];
-								_comboBox lbAdd _displayname;
-							} foreach O_SOUNDS;
-						_comboBox lbSetCurSel 0;
-					};
-					
+		if ((_count getOrDefault [toLower _x, 0]) > 1 && {_x != format ["%1", (_ents select _forEachIndex) select 1]}) then {
+			_names set [_forEachIndex, format ["%1 (%2)", _x, (_ents select _forEachIndex) select 1]];
 		};
+	} forEach +_names;
+};
+{
+	private _n = _names select _forEachIndex;
+	if ([_n, _filter] call MCCMK_fnc_wordMatch) then {	//(MK) a word starting with the text
+		private _pic = if (_kind != "GROUP3D" && {(_x param [4, ""]) == "VEHICLE"}) then {((_x select 3) param [1, ""])} else {""};
+		_rows pushBack [_n, _forEachIndex, _pic, if (_kind == "GROUP3D") then {_n} else {_x select 1}];
 	};
-
-	
-					
+} forEach _ents;
+_rows = [_rows, [], {toLower (_x select 0)}] call BIS_fnc_sortBy;
+private _cc = _d displayCtrl MCC_UNIT_CLASS;
+private _want = profileNamespace getVariable ["MCCMK_3DClass", ""];
+lbClear _cc;
+private _sel = 0;
+{
+	private _i = _cc lbAdd (_x select 0);
+	_cc lbSetValue [_i, _x select 1];
+	_cc lbSetData [_i, _x select 3];
+	if ((_x select 2) != "") then {_cc lbSetPicture [_i, _x select 2]};
+	if ((_x select 3) == _want) then {_sel = _i};
+} forEach _rows;
+//(MK) typing jumps to the first name starting with the text, unless the class chosen before does
+if (_filter != "" && {((toLower (_cc lbText _sel)) find _filter) != 0}) then {
+	for "_i" from 0 to ((lbSize _cc) - 1) do {if (((toLower (_cc lbText _i)) find _filter) == 0) exitWith {_sel = _i}};
+};
+_cc lbSetCurSel _sel;
+["3d"] spawn MCCMK_fnc_spawnStartRefresh;

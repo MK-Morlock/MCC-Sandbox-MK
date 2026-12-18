@@ -1,4 +1,4 @@
-// MCCMK_fnc_classSearch - the Spawn panel's class search: the Class list narrowed to names containing the text, a moment
+// MCCMK_fnc_classSearch - the Spawn panel's class search: the Class list narrowed to names with a word starting with the text, a moment
 // after typing stops (MCC_fnc_spawnLists refills it and applies MCCMK_classFilter). [text]
 params [["_txt", "", [""]]];
 uiNamespace setVariable ["MCCMK_classFilter", toLower _txt];

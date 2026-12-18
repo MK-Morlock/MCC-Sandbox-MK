@@ -8,6 +8,7 @@ class allowDamage	{allowedTargets=0;};
 class deleteGroup	{allowedTargets=0;};
 class deleteMarkerLocal	{allowedTargets=0;};
 class enableEngineArtillery	{allowedTargets=0;};
+class enableSimulationGlobal	{allowedTargets=2;};
 class fire	{allowedTargets=0;};
 class flyInHeight	{allowedTargets=0;};
 class hideObjectGlobal	{allowedTargets=0;};

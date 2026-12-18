@@ -6,7 +6,6 @@ _heli setVariable ["MCCMK_evacDeadTok", _tok];
 private _same = {alive _heli && {(_heli getVariable ["MCC_evacOrder", 0]) == _id} && {(_heli getVariable ["MCCMK_evacDeadTok", 0]) == _tok}};
 waitUntil {sleep 2; !(call _same) || {!alive _who}};
 if !(call _same) exitWith {};
-["INFO", "evac", "%1: the player who gave its last order from aboard (%2) is dead - back to its start position in 4 minutes unless it is given an order", [typeOf _heli, name _who]] call MCC_fnc_log;
 private _t = time + 240;
 waitUntil {sleep 2; !(call _same) || {time > _t}};
 if !(call _same) exitWith {};
@@ -14,5 +13,4 @@ if (isNull (driver _heli) || {!alive (driver _heli)} || {isPlayer (driver _heli)
 private _start = _heli getVariable ["MCC_evacStartPos", []];
 if ((count _start) < 2) exitWith {};
 private _lp = ([_heli, _start] call MCCMK_fnc_evacLandPos) select 0;
-["INFO", "evac", "%1: no order for 4 minutes after that player's death - returning to its start position", [typeOf _heli]] call MCC_fnc_log;
-[[_lp], _heli getVariable ["MCCMK_evacLastH", 50], 1, [netId _heli, _heli]] remoteExec ["MCC_fnc_evacMove", _heli, false];
+[[_lp], _heli getVariable ["MCCMK_evacLastH", 25], 1, [netId _heli, _heli]] remoteExec ["MCC_fnc_evacMove", _heli, false];

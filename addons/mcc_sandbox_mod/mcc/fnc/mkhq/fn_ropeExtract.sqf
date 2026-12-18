@@ -29,15 +29,15 @@ if (!isServer) exitWith {};
 		_crew setCombatMode "BLUE";
 		[_h, _side, "Rope extraction helicopter"] call MCCMK_fnc_supportAir;	//(MK) the "Support aircraft" options
 		_h flyInHeight 50;
-		[_h, _lp, 50, ((missionNamespace getVariable ["MCCMK_wpHover", 20]) max 5) min 50] spawn MCCMK_fnc_heliGlide;
+		[_h, _lp, 50, ((missionNamespace getVariable ["MCCMK_wpHover", 25]) max 5) min 50] spawn MCCMK_fnc_heliGlide;
 		{_h doMove _x; waitUntil {sleep 2; !alive _h || {(_h distance2D _x) < 300}}} forEach ([_p, _lp] call MCCMK_fnc_safeRoute);
 		private _ta = time + 480;
 		waitUntil {sleep 2; _h doMove (getPos (leader _g)); !alive _h || {(_h distance2D (leader _g)) < 120} || {time > _ta}};
 		if (!alive _h) exitWith {};
-		private _hov = ((missionNamespace getVariable ["MCCMK_wpHover", 20]) max 5) min 50;
+		private _hov = ((missionNamespace getVariable ["MCCMK_wpHover", 25]) max 5) min 50;
 		private _lp2 = getPos (leader _g);
 		[_h, [_lp2 select 0, _lp2 select 1, 0], _hov, {alive _h}] call MCCMK_fnc_heliHoverAtMove;	//(MK) the pilot ordered at the spot
-		[_h, true] call MCCMK_fnc_heliDoorsAll;	//(MK) doors and ramp: open while they're lifted, shut as it leaves
+		[_h, true] call MCCMK_fnc_heliRopeDoors;	//(MK) the ramp (doors, with no ramp): open while they're lifted, shut as it leaves
 		[_us, _h] call MCCMK_fnc_ropeSquadUp;
 		[_h, false] call MCCMK_fnc_heliDoorsAll;
 		[_h] remoteExec ["MCCMK_fnc_heliHold", _h];

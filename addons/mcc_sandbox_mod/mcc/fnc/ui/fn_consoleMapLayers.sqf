@@ -8,6 +8,7 @@ private _cfg = switch (_screen) do {
 	case "uav": {[findDisplay 5000, 9120, 9130, [], "MCC_uavMapContour", []]};
 	case "ac": {[findDisplay 5010, 9120, 9130, [], "MCC_acMapContour", []]};
 	case "mw": {[uiNamespace getVariable ["MCC_MWDialog", displayNull], 9000, 9010, [9011, 9012, 9013], "MCC_mwMapContour", []]};
+	case "cp": {[uiNamespace getVariable ["CP_RESPAWNPANEL_IDD", displayNull], 4, 94887, [94888, 94889, 94890], "MCC_cpMapContour", ["_this call MCC_fnc_mapDrawPlayersWPConsole;", "_this call MCC_fnc_CPMapOpen_draw;"]]};	//(MK) the squad / commander window
 	case "pdaRsc": {[uiNamespace getVariable ["MCC_SQLPDA_rscDisp", displayNull], 9120, 9130, [], "MCC_pdaMapContour", ["_this call MCC_fnc_mapDrawWPPDA;"]]};
 	default {[uiNamespace getVariable ["MCC_groupGen_Dialog", displayNull], 9000, 9010, [9011, 9012, 9013], "MCC_consoleMapContour", ["_this call MCC_fnc_mapDrawWP;"]]};
 };

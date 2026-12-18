@@ -110,7 +110,8 @@ if (isServer) then
 						_spotValid = false;
 						_attempt   = 0;
 
-						while{!_spotValid}do
+						//(MK) at most 20 tries (players deep inside a zone): then no group this round
+						while{!_spotValid && {_attempt < 20}}do
 						{
 
 
@@ -242,7 +243,7 @@ if (isServer) then
 
 
 
-						_DoStuff = true;
+						_DoStuff = _spotValid;	//(MK) no spot found: nothing spawned this round
 
 						_sideRatios = [(position _player)] call GAIA_fnc_getsideratio;
 

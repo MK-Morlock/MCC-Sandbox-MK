@@ -80,7 +80,7 @@ class MCC_3dDOCControls:MCC_RscControlsGroup
 			colorText[] = {0.77,0.51,0.08,1};
 			sizeEx ="(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
 		};
-		class MCC_3DCompsaveUIButton: MCCBTN_R
+		class MCC_3DCompsaveUIButton: MCCBTN_S
 		{
 			idc = -1;
 			onButtonClick = __EVAL("[1] execVM '"+MCCPATH+"mcc\general_scripts\docobject\compositionManagerChnage.sqf'");
@@ -89,10 +89,10 @@ class MCC_3dDOCControls:MCC_RscControlsGroup
 			x = 0.00572965 * safezoneW;
 			y = 0.340867 * safezoneH;
 			w = 0.103125 * safezoneW;
-			h = 0.0329871 * safezoneH;
+			h = 0.0219914 * safezoneH;
 			tooltip = "Save the composition (the player as the anchor point, 200 m\nradius) to the profile namespace - choose a slot from the list\nabove first"; //--- ToDo: Localize;
 		};
-		class MCC_3DComploadUIButton: MCCBTN_R
+		class MCC_3DComploadUIButton: MCCBTN_S
 		{
 			idc = -1;
 			onButtonClick = __EVAL("[2] execVM '"+MCCPATH+"mcc\general_scripts\docobject\compositionManagerChnage.sqf'");
@@ -101,7 +101,7 @@ class MCC_3dDOCControls:MCC_RscControlsGroup
 			x = 0.171875 * safezoneW;
 			y = 0.340867 * safezoneH;
 			w = 0.0973958 * safezoneW;
-			h = 0.0329871 * safezoneH;
+			h = 0.0219914 * safezoneH;
 			tooltip = "Load a composition from the profile namespace into the init\nline of the chosen vehicle - choose a slot from the list above\nfirst"; //--- ToDo: Localize;
 		};
 	};

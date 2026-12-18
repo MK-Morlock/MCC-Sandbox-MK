@@ -244,7 +244,7 @@ switch (_function) do
 		private _facOnly = uiNamespace getVariable ["MCCMK_lhdFactionOnly", true];
 		_vehiclesArray = [_vehicleType, _side, faction player, !_facOnly] call MCC_fnc_vehicleSpawnerBuildCostTable;
 		private _find = toLower (ctrlText (_display displayCtrl 7782));
-		if (_find != "") then {_vehiclesArray = _vehiclesArray select {((toLower ((_x select 1) select 0)) find _find) >= 0}};
+		if (_find != "") then {_vehiclesArray = _vehiclesArray select {[(_x select 1) select 0, _find] call MCCMK_fnc_wordMatch}};	//(MK) a word starting with the text
 		if (uiNamespace getVariable ["MCCMK_lhdSortPrice", false]) then {_vehiclesArray = [_vehiclesArray, [], {_x select 2}, "ASCEND"] call BIS_fnc_sortBy};
 		missionNamespace setVariable ["MCC_fnc_LHDspawnMenuInitArray", _vehiclesArray];
 		_ctrl = _display displayCtrl 1502;
@@ -257,7 +257,10 @@ switch (_function) do
 			_ctrl lbsetpicture [_index, (_x select 1) select 1];
 		} foreach _vehiclesArray;
 
-		if (count _vehiclesArray > 0) then {_ctrl lbSetCurSel 0};
+		//(MK) typed: the first name starting with the text
+		private _first = 0;
+		if (_find != "") then {for "_i" from 0 to ((lbSize _ctrl) - 1) do {if (((toLower (_ctrl lbText _i)) find _find) == 0) exitWith {_first = _i}};};
+		if (count _vehiclesArray > 0) then {_ctrl lbSetCurSel _first};
 	};
 
 	case "updateVehicleClass":

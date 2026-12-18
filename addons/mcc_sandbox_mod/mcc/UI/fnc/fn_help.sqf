@@ -53,7 +53,8 @@ if (_open) then
 				_text = _text +"<t size='0.8'>* Issue orders by double clicking the map, or Ctrl + double click the map for a quick move waypoint (it replaces the current waypoints)</t><br/><br/>";
 				_text = _text +"<t size='0.8'>* Delete selected groups by pressing the Delete key</t><br/><br/>";
 				_text = _text +"<t size='0.8'>* Use the group management section below to control units inside the group</t><br/><br/>";
-				_text = _text +"<t size='0.8'>* Press Alt + left mouse button to open the 3D editor</t>"
+				_text = _text +"<t size='0.8'>* Press Alt + left mouse button to open the 3D editor</t><br/><br/>";
+				_text = _text +"<t size='0.8'>* After pressing Spawn, hold Alt and left-click the map to place it in the 3D editor (uses Spawn panel settings)</t>"
 			};
 		};
 

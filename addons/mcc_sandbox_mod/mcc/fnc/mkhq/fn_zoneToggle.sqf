@@ -8,6 +8,7 @@ if (_mode == "init" && {isNull (_d displayCtrl 9306)}) then {
 	_c ctrlSetPosition [_x + 0.001975 * safezoneW, _y + _h - 0.0188333 * safezoneH, 0.0090625 * safezoneW, 0.0168333 * safezoneH];
 	_c cbSetChecked (profileNamespace getVariable ["MCCMK_zoneControls", true]);
 	_c ctrlSetBackgroundColor [0, 0.5, 0, 1];
+	_c ctrlSetTooltip "Show or hide the zone bar: zone list, Give to Gaia behaviour, Create Zone, Occupy Zone,\nDelete Zones and Delete Zone";
 	_c ctrlCommit 0;
 	_c ctrlAddEventHandler ["CheckedChanged", {
 		params ["_c", "_st"];
@@ -16,4 +17,4 @@ if (_mode == "init" && {isNull (_d displayCtrl 9306)}) then {
 	}];
 };
 private _on = profileNamespace getVariable ["MCCMK_zoneControls", true];
-{(_d displayCtrl _x) ctrlShow _on} forEach [9303, 9304, 9305];
+{(_d displayCtrl _x) ctrlShow _on} forEach [9303, 9304, 9305, 9310];

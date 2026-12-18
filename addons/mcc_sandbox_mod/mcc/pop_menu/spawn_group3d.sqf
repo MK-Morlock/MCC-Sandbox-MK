@@ -24,6 +24,43 @@ if (mcc_missionmaker == (name player)) then
 		
 		while {dialog} do {closeDialog 0; sleep 0.2};
 		_nul=["",_pos] call MCC_3D_PLACER;	
+		//(MK) Alt-click on the MCC console map in Spawn mode (groupGen\mouseDown.sqf): what the Spawn panel would spawn goes
+		// on the ball, placed with the Spawn panel's settings until something is chosen in the X menu
+		private _con = missionNamespace getVariable ["MCCMK_3DFromConsole", []];
+		if (count _con > 0) then {
+			_con params ["_cKind", "_cUnits", "_cSet"];
+			switch (_cKind) do {
+				case "zone": {
+					MCCMK_3DFromConsole = [];
+					MCC_3D_msg = "Garrison / Reinforcement need a zone - use a normal Spawn click in the MCCMK console";
+					[] call MCC_3D_panel;
+				};
+				case "group": {
+					mcc_spawntype = "GROUP3D";
+					MCC_3D_groupCfg = _cUnits;
+					private _cfg = if (_cUnits isEqualType "") then {call compile _cUnits} else {_cUnits};
+					private _data = [];
+					for "_i" from 0 to ((count _cfg) - 1) do {
+						private _u = _cfg select _i;
+						if (isClass _u) then {_data pushBack [getText (_u >> "vehicle"), getArray (_u >> "position"), 0]};
+					};
+					[_data, missionNamespace getVariable ["mcc_spawndisplayname", "Group"]] call MCC_3D_makePreviewParts;
+				};
+				case "list": {
+					mcc_spawntype = "GROUP3D";
+					MCC_3D_groupCfg = _cUnits;
+					private _data = [];
+					{_data pushBack [_x, (_cSet getOrDefault ["spots", []]) param [_forEachIndex, [0, 0, 0]], 0]} forEach _cUnits;
+					[_data, format ["%1 units", count _cUnits]] call MCC_3D_makePreviewParts;
+				};
+				case "evac": {
+					mcc_spawntype = "VEHICLE";
+					mcc_spawnname = _cUnits;
+					[_cUnits, "VEHICLE"] call MCC_3D_makePreview;
+				};
+				default {[mcc_spawnname, mcc_spawntype] call MCC_3D_makePreview};
+			};
+		};
 		
 		while {MCC3DRuning && (alive player) && !isNil "MCC_3D_CAM"} do
 		{
@@ -53,10 +90,52 @@ if (mcc_missionmaker == (name player)) then
 					_pos = MCC3DValue select 0; 
 					
 					
-					if (mcc_spawntype == "GROUP3D") then {
-						[MCC3DValue select 0, MCC_3D_groupCfg, mcc_hc, mcc_sidename, MCC3DValue select 1, (MCC3DValue select 0) param [2, 0], missionNamespace getVariable ["MCC_3D_beh", "hold"], missionNamespace getVariable ["MCC_3D_cmd", false]] remoteExec ["MCC_fnc_groupPlace3D", 2, false];
+					//(MK) the menu's ticks: Cache (GAIA caches the group), Spawn on my side (the player's side - a soldier or group as
+					// his faction's soldiers for the same jobs, a crewed vehicle with his faction's crew); after an Alt-click on the
+					// MCC console map the Spawn panel's settings instead (MCCMK_3DFromConsole)
+					private _con = missionNamespace getVariable ["MCCMK_3DFromConsole", []];
+					private _cs = _con param [2, createHashMap];
+					private _isCon = count _con > 0;
+					private _mkCache = if (_isCon) then {_cs getOrDefault ["cache", false]} else {profileNamespace getVariable ["MCCMK_3DCache", false]};
+					private _mkMine = if (_isCon) then {_cs getOrDefault ["mySide", false]} else {profileNamespace getVariable ["MCCMK_3DMySide", false]};
+					private _mkBeh = if (_isCon) then {_cs getOrDefault ["beh", "bis"]} else {missionNamespace getVariable ["MCC_3D_beh", "hold"]};
+					private _mkCmd = if (_isCon) then {_cs getOrDefault ["cmd", true]} else {missionNamespace getVariable ["MCC_3D_cmd", false]};
+					private _mkStart = if (_isCon) then {_cs getOrDefault ["start", 1]} else {missionNamespace getVariable ["MCC_3D_start", [0, 1] select (missionNamespace getVariable ["MCC_3D_landed", true])]};
+					private _mkLights = if (_isCon) then {_cs getOrDefault ["lights", ""]} else {missionNamespace getVariable ["MCC_3D_lights", ""]};
+					private _mkCrew = if (_isCon) then {_cs getOrDefault ["crew", true]} else {mcc_spawnwithcrew};
+					private _mkSpots = _cs getOrDefault ["spots", []];
+					private _mkCls = mcc_spawnname;
+					private _mkFac = "";
+					if (_mkMine && {mcc_spawntype == "MAN"}) then {_mkCls = ((([[mcc_spawnname]] call MCCMK_fnc_spawnMySide) select 0) param [0, mcc_spawnname])};
+					if (_mkMine && {mcc_spawntype == "VEHICLE"} && {_mkCrew isEqualTo true}) then {_mkFac = faction player};
+					if (_isCon && {(_con select 0) == "evac"}) then {
+						//(MK) the Evac panel's vehicle (Alt-click): a full evac, facing as placed, written into the mission save as MCC's own
+						private _ep = MCC3DValue select 0;
+						private _ed = round (MCC3DValue select 1);
+						[_con select 1, _ep, false, _ed, _cs getOrDefault ["side", sideUnknown], _cs getOrDefault ["faction", ""], _cs getOrDefault ["h", []]] remoteExec ["MCC_fnc_evacSpawn", 2, false];
+						[_con select 1] call MCCMK_fnc_garageNextUsed;	//(MK) a "this spawn only" garage look is used up
+						if (!isNil "mcc_safe") then {
+							mcc_safe = mcc_safe + format ["['%1', %2, false, %3, %4, '%5'] remoteExec ['MCC_fnc_evacSpawn', 2, false]; sleep 1;", _con select 1, _ep, _ed, (_cs getOrDefault ["side", sideUnknown]) call BIS_fnc_sideID, _cs getOrDefault ["faction", ""]];
+						};
 					} else {
-					[MCC3DValue select 0, MCC3DValue select 1, mcc_spawnname, mcc_spawntype, mcc_spawnfaction, mcc_spawnwithcrew,(if (isNil "MCC_3D_cargoInit") then {MCC_unitInit} else {[MCC_unitInit] call MCC_3D_cargoInit}),MCC_unitName,mcc_hc, MCC3DValue param [2, false], missionNamespace getVariable ["MCC_3D_beh", "hold"], missionNamespace getVariable ["MCC_3D_cmd", false], missionNamespace getVariable ["MCC_3D_start", [0, 1] select (missionNamespace getVariable ["MCC_3D_landed", true])], missionNamespace getVariable ["MCC_3D_lights", ""]] remoteExec ["MCC_fnc_simpleSpawn", if (mcc_hc == 0) then {2} else {[2] + ([missionNamespace getVariable ["MCC_ownerHC", objNull]] select {!isNull _x})}, false];
+					//(MK) "this spawn only" garage looks for what is placed are used up (as on the server)
+					[if (mcc_spawntype == "GROUP3D") then {MCC_3D_groupCfg} else {_mkCls}] call MCCMK_fnc_garageNextUsed;
+					if (mcc_spawntype == "GROUP3D") then {
+						if (_mkMine) then {
+							([MCC_3D_groupCfg] call MCCMK_fnc_spawnMySide) params ["_u2", "_s2", "_f2", ["_p2", [], [[]]], ["_r2", [], [[]]]];
+							if (_p2 isEqualTo []) then {_p2 = _mkSpots};
+							[MCC3DValue select 0, _u2, mcc_hc, _s2, MCC3DValue select 1, (MCC3DValue select 0) param [2, 0], _mkBeh, _mkCmd, _mkCache, _f2, [_p2, _r2]] remoteExec ["MCC_fnc_groupPlace3D", 2, false];
+						} else {
+						if (MCC_3D_groupCfg isEqualType []) then {
+							//(MK) a list of soldiers (the Spawn panel's own group): each at its spot in the row it was shown in
+							[MCC3DValue select 0, MCC_3D_groupCfg, mcc_hc, mcc_sidename, MCC3DValue select 1, (MCC3DValue select 0) param [2, 0], _mkBeh, _mkCmd, _mkCache, "", [_mkSpots, []]] remoteExec ["MCC_fnc_groupPlace3D", 2, false];
+						} else {
+						[MCC3DValue select 0, MCC_3D_groupCfg, mcc_hc, mcc_sidename, MCC3DValue select 1, (MCC3DValue select 0) param [2, 0], _mkBeh, _mkCmd, _mkCache] remoteExec ["MCC_fnc_groupPlace3D", 2, false];
+						};
+						};
+					} else {
+					[MCC3DValue select 0, MCC3DValue select 1, _mkCls, mcc_spawntype, mcc_spawnfaction, _mkCrew,(if (isNil "MCC_3D_cargoInit") then {MCC_unitInit} else {[MCC_unitInit] call MCC_3D_cargoInit}),MCC_unitName,mcc_hc, MCC3DValue param [2, false], _mkBeh, _mkCmd, _mkStart, _mkLights, _mkCache, _mkFac, missionNamespace getVariable ["MCC_3D_freeze", true]] remoteExec ["MCC_fnc_simpleSpawn", if (mcc_hc == 0) then {2} else {[2] + ([missionNamespace getVariable ["MCC_ownerHC", objNull]] select {!isNull _x})}, false];
+					};
 					};		
 				};
 			};
@@ -77,15 +156,21 @@ if (mcc_missionmaker == (name player)) then
 	if (_3d == 1) then //Case we are changing the object
 	{
 		if (!MCC3DInitDone) exitWith {};
-		if ((lbText [MCC_UNIT_TYPE, lbCurSel MCC_UNIT_TYPE]) == "Infantry Groups") exitWith {
-			private _gi = lbCurSel MCC_UNIT_CLASS;
-			if (isNil "MCC_3D_groupArray" || {_gi < 0} || {_gi >= count MCC_3D_groupArray}) exitWith {};
-			private _entry = MCC_3D_groupArray select _gi;
+		MCCMK_3DFromConsole = [];	//(MK) chosen in the X menu: its own settings from now on
+		//(MK) the chosen Class row: its value is its place in the Type row's list (group_change3d.sqf: MCC_3D_curEntries);
+		// each entry carries how MCC places it (its kind); the class (or group) chosen is kept in the profile
+		private _cc = (findDisplay MCC3D_IDD) displayCtrl MCC_UNIT_CLASS;
+		private _r = lbCurSel _cc;
+		if (_r < 0 || {isNil "MCC_3D_curEntries"}) exitWith {};
+		private _entry = MCC_3D_curEntries param [_cc lbValue _r, []];
+		if (_entry isEqualTo []) exitWith {};
+		profileNamespace setVariable ["MCCMK_3DClass", _cc lbData _r];
+		mcc_hc = (MCC_ZoneLocation select (lbCurSel MCC_ZONE_LOC)) select 1;
+		if ((missionNamespace getVariable ["MCC_3D_curKind", ""]) == "GROUP3D") exitWith {
 			mcc_spawntype = "GROUP3D";
 			MCC_3D_groupCfg = _entry select 2;
 			mcc_spawnname = _entry param [3, ""];
 			mcc_spawndisplayname = format ["%1 (%2 Units)", _entry param [3, ""], _entry param [4, ""]];
-			mcc_hc = (MCC_ZoneLocation select (lbCurSel MCC_ZONE_LOC)) select 1;
 			private _cfg = if (MCC_3D_groupCfg isEqualType "") then {call compile MCC_3D_groupCfg} else {MCC_3D_groupCfg};
 			private _data = [];
 			for "_i" from 0 to ((count _cfg) - 1) do {
@@ -93,332 +178,18 @@ if (mcc_missionmaker == (name player)) then
 				if (isClass _u) then {_data pushBack [getText (_u >> "vehicle"), getArray (_u >> "position"), 0]};
 			};
 			if (!isNil "MCC_3D_makePreviewParts") then {[_data, mcc_spawndisplayname] call MCC_3D_makePreviewParts};
+			["3d"] spawn MCCMK_fnc_spawnStartRefresh;
 		};
-		
-		_type = lbValue [MCC_UNIT_TYPE, lbCurSel MCC_UNIT_TYPE];
-		switch (_type) do	
-			{
-			   case 0:	//Infantry
-				{
-					_groupArray = U_GEN_SOLDIER;
-					mcc_spawntype="MAN";
-				};
-				
-				case 1:	//Car
-				{
-					_groupArray = U_GEN_CAR;
-					mcc_spawntype="VEHICLE";
-				};
-				
-				case 2:	//Tank
-				{
-					_groupArray = U_GEN_TANK;
-					mcc_spawntype="VEHICLE";
-				};
-				
-				case 3:	//Motorcycle
-				{
-					_groupArray = U_GEN_MOTORCYCLE;
-					mcc_spawntype="VEHICLE";
-				};
-				
-				case 4:	//Helicopter
-				{
-					_groupArray = U_GEN_HELICOPTER;
-					mcc_spawntype="VEHICLE";
-				};
-				
-				case 5:	//Aircraft
-				{
-					_groupArray = U_GEN_AIRPLANE;
-					mcc_spawntype="VEHICLE";
-				};
-				
-				case 6:	//Ship
-				{
-					_groupArray = U_GEN_SHIP;
-					mcc_spawntype="VEHICLE";
-				};
-						
-				case 7:	//DOC
-				{
-					_groupArray = GEN_DOC1;
-					mcc_spawntype="DOC";
-				};
-				
-				case 8:	//AMMO
-				{
-					_groupArray = U_AMMO;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 9:	//Fortifications
-				{
-					_groupArray = U_FORT;
-					mcc_spawntype="AMMO";
-				};
-					
-				case 10:	//Dead Bodies
-				{
-					_groupArray = U_DEAD_BODIES;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 11:	//Furniture
-				{
-					_groupArray = U_FURNITURE;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 12:	//Market
-				{
-					_groupArray = U_MARKET;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 13:	//Misc
-				{
-					_groupArray = U_MISC;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 14:	//Sighns
-				{
-					_groupArray = U_SIGHNS;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 15:	//Flags
-				{
-					_groupArray = U_FLAGS;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 16:	//Warefare
-				{
-					_groupArray = U_MILITARY;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 17:	//Small Items
-				{
-					_groupArray = U_SMALL_ITEMS;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 18:	//Wrecks
-				{
-					_groupArray = U_WRECKS;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 19:	//Houses
-				{
-					_groupArray = U_SUBMERGED;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 20:	//Tents
-				{
-					_groupArray = U_TENTS;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 21:	//Garbage
-				{
-					_groupArray = U_GARBAGE;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 22:	//Lamps
-				{
-					_groupArray = U_LAMPS;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 23:	//Containers
-				{
-					_groupArray = U_CONTAINER;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 24:	//helpers
-				{
-					_groupArray = U_HELPERS;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 25:	//training
-				{
-					_groupArray = U_TRAINING;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 26:	//Mines
-				{
-					_groupArray = U_MINES;
-					mcc_spawntype="MINES";
-				};
-				
-				case 27:	//Animals
-				{
-					_groupArray = U_ANIMALS;
-					mcc_spawntype="ANIMAL";
-				};
-				
-				case 28:	//S - Airport
-				{
-					_groupArray = S_AIRPORT;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 29:	//S - Military 
-				{
-					_groupArray = S_MILITARY;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 30:	//S - Cultural 
-				{
-					_groupArray = S_CULTURAL;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 31:	//S - Walls 
-				{
-					_groupArray = S_WALLS;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 32:	//S - Infrasructures 
-				{
-					_groupArray = S_INFRAS;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 33:	//S - commercial 
-				{
-					_groupArray = S_COMMERSIAL;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 34:	//S - industrial 
-				{
-					_groupArray = S_INDUSTRIAL;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 35:	//S - TOWN 
-				{
-					_groupArray = S_TOWN;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 36:	//S - Village 
-				{
-					_groupArray = S_VILLAGE;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 37:	//S - Fences 
-				{
-					_groupArray = S_FENCES;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 38:	//S - General 
-				{
-					_groupArray = U_STRUCTERS;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 39:	//O_BACKPACKS
-				{
-					_groupArray = O_BACKPACKS;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 40:	//O_INTEL
-				{
-					_groupArray = O_INTEL;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 41:	//O_ITEMS
-				{
-					_groupArray = O_ITEMS;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 42:	//O_HEADGEAR
-				{
-					_groupArray = O_HEADGEAR;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 43:	//O_UNIFORMS
-				{
-					_groupArray = O_UNIFORMS;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 44:	//O_VESTS
-				{
-					_groupArray = O_VESTS;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 45:	//O_WEAPONSACCES
-				{
-					_groupArray = O_WEAPONSACCES;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 46:	//O_WEAPONSHANDGUNS
-				{
-					_groupArray = O_WEAPONSHANDGUNS;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 47:	//O_WEAPONSPRIMARY
-				{
-					_groupArray = O_WEAPONSPRIMARY;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 48:	//O_WEAPONSPRIMARY
-				{
-					_groupArray = O_WEAPONSSECONDARY;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 49:	//O_RESPWN
-				{
-					_groupArray = O_RESPWN;
-					mcc_spawntype="AMMO";
-				};
-				
-				case 50:	//O_SOUNDS
-				{
-					_groupArray = O_SOUNDS;
-					mcc_spawntype="AMMO";
-				};
-				
-			};
-			
-		if ((lbCurSel MCC_UNIT_CLASS) != -1) then
-		{
-			mcc_classtype = (_groupArray select (lbCurSel MCC_UNIT_CLASS)) select 0;
-			mcc_spawnname = (_groupArray select (lbCurSel MCC_UNIT_CLASS)) select 1;
-			mcc_spawnfaction = (_groupArray select (lbCurSel MCC_UNIT_CLASS)) select 2;
-			mcc_spawndisplayname = (_groupArray select (lbCurSel MCC_UNIT_CLASS)) select 3;
-			MCC_unitInit = ctrlText MCC_INITBOX;
-			MCC_unitName = ctrlText MCC_NAMEBOX;
-		};
+		mcc_spawntype = _entry param [4, "AMMO"];
+		mcc_classtype = _entry select 0;
+		mcc_spawnname = _entry select 1;
+		mcc_spawnfaction = _entry select 2;
+		mcc_spawndisplayname = _entry select 3;
+		MCC_unitInit = ctrlText MCC_INITBOX;
+		MCC_unitName = ctrlText MCC_NAMEBOX;
 		
 		mcc_spawnwithcrew = (MCC_spawn_empty select (lbCurSel MCC_SETTING_EMPTY)) select 1;	//let's add the behavior/awerness
 		MCC_empty_index = (lbCurSel MCC_SETTING_EMPTY);
-		mcc_hc = (MCC_ZoneLocation select (lbCurSel MCC_ZONE_LOC)) select 1;
 		
 		if (!isNil "MCC_3D_makePreview") then {[mcc_spawnname, mcc_spawntype] call MCC_3D_makePreview};
 		["3d"] spawn MCCMK_fnc_spawnStartRefresh;	//(MK) On water only for a class that floats
@@ -426,11 +197,10 @@ if (mcc_missionmaker == (name player)) then
 		
 	if (_3d == 2) then //Case we adding presets
 	{	
-		_type = lbValue [MCC_UNIT_TYPE, lbCurSel MCC_UNIT_TYPE];
-		_presets = [];
-		if (_type in [0]) then {_presets = mccPresetsUnits};
-		if (_type in [1,2,3,4,5,6]) then {_presets = mccPresetsVehicle}; 
-		if (_type > 7) then {_presets = mccPresetsObjects};
+		//(MK) the presets of what is chosen (as group_change3d.sqf filled them): soldiers, vehicles or objects
+		_presets = switch (missionNamespace getVariable ["mcc_spawntype", ""]) do {case "MAN": {mccPresetsUnits}; case "VEHICLE": {mccPresetsVehicle}; case "GROUP3D"; case "DOC": {[]}; default {mccPresetsObjects}};
+		if ((lbCurSel MCC_PRESETS) < 0 || {(lbCurSel MCC_PRESETS) >= count _presets}) exitWith {};
+		profileNamespace setVariable ["MCCMK_3DPreset", lbText [MCC_PRESETS, lbCurSel MCC_PRESETS]];
 		
 		_tempText = ctrlText MCC_INITBOX;
 		_presetText = (_presets select(lbCurSel MCC_PRESETS)) select 1; 

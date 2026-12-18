@@ -16,15 +16,15 @@ private _ropes = switch (typeOf _heli) do {
 	default {[[1.3, 1.3, 0], [-1.3, 1.3, 0]]};
 };
 //(MK) the Evac's fast-rope (MCC_fnc_evacMove, "Fast-Rope"), as it is: it arrives over the point (the last waypoint, 10 m -
-// MCCMK_fnc_fastRopeInsert), a short precise hover 20 m over it, settled, doors open, two ropes, the men down at the Evac's
+// MCCMK_fnc_fastRopeInsert), a short precise hover 25 m over it, settled, doors open, two ropes, the men down at the Evac's
 // spacing, and the ropes lowered away. Only kept from before: the ropes go once every man is ON THE GROUND (the Evac waits
 // at most 10 s + 3).
 //(MK) "Fast Rope Pos" (MCCMK_fnc_heliRopePos): its approach to a waypoint 90 m past the point, then
 // carried over it and held, at the waypoint's Hover height (55 m ropes: 50 m at most). Not the rescue boat's hover.
-[_heli, [_pos select 0, _pos select 1, 0], ((missionNamespace getVariable ["MCCMK_wpHover", 20]) max 5) min 50] call MCCMK_fnc_heliRopePos;
+[_heli, [_pos select 0, _pos select 1, 0], ((missionNamespace getVariable ["MCCMK_wpHover", 25]) max 5) min 50] call MCCMK_fnc_heliRopePos;
 //(MK) the ropes go as soon as it's within 1 m of the dot and slow (the doors opened on the way in) - no further wait
 if (!alive _heli || {!alive (driver _heli)}) exitWith {};
-//(MK) "Rope animation" Harness: Advanced Rappelling's descent (a rope per man, swinging; players hold S); else MCC's own
+//(MK) the harness (Advanced Rappelling loaded, as always): its descent (a rope per man, swinging; players hold S); else MCC's own
 if !([_heli, _men] call MCCMK_fnc_ropeDescend) then {
 	private _actual = [];
 	{_actual pushBack (ropeCreate [_heli, _x, 55, [10]]); sleep 0.5} forEach _ropes;

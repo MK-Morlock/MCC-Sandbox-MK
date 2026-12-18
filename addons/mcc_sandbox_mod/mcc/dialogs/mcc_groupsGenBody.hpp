@@ -695,9 +695,21 @@ class MCCDLG_NAME
 			text = "Occupy Zone"; //--- ToDo: Localize;
 
 			x = 0.366812 * safezoneW + safezoneX;
-			y = 0.603076 * safezoneH + safezoneY;
+			y = 0.605080 * safezoneH + safezoneY;
 			w = 0.058000 * safezoneW;
-			h = 0.026000 * safezoneH;
+			h = 0.0219914 * safezoneH;
+		};
+		//(MK) Delete Zones: every zone with a tick box, several at once, and everything inside them if wanted (MCC_fnc_deleteZone "list")
+		class MCCMK_deleteZonesButton: MCCBTN_S
+		{
+			idc = 9310;
+			onButtonClick = "['list'] spawn MCC_fnc_deleteZone";
+			tooltip = "Delete several zones at once, and optionally everything inside them";
+			text = "Delete Zones";
+			x = 0.427812 * safezoneW + safezoneX;
+			y = 0.605080 * safezoneH + safezoneY;
+			w = 0.058000 * safezoneW;
+			h = 0.0219914 * safezoneH;
 		};
 		class MCC_deleteZoneButton: MCCBTN_S
 		{
@@ -708,10 +720,10 @@ class MCCDLG_NAME
 			tooltip = "Delete the zone chosen in the Zone drop-down";
 			text = "Delete Zone";
 
-			x = 0.427812 * safezoneW + safezoneX;
-			y = 0.603076 * safezoneH + safezoneY;
+			x = 0.488812 * safezoneW + safezoneX;
+			y = 0.605080 * safezoneH + safezoneY;
 			w = 0.058000 * safezoneW;
-			h = 0.026000 * safezoneH;
+			h = 0.0219914 * safezoneH;
 		};
 
 		class MCC_ambientBFBg: MCC_RscText
@@ -1119,6 +1131,24 @@ class MCCDLG_NAME
 			w = 0.013700 * safezoneW;
 			h = 0.022000 * safezoneH;
 		};
+		//(MK) full screen button, left of the cog: one square (window) / two squares (full screen) - MCCMK_fnc_consoleFull
+		class MCCMK_fullRound: MCC_displaySettingsRound
+		{
+			x = 0.899421 * safezoneW + safezoneX;
+		};
+		class MCCMK_fullIcon: MCC_displaySettingsIcon
+		{
+			idc = 94905;
+			text = "\mcc_sandbox_mod\data\mk_full_ca.paa";
+			x = 0.901421 * safezoneW + safezoneX;
+		};
+		class MCCMK_fullBtn: MCC_displaySettingsBtn
+		{
+			idc = 94906;
+			tooltip = "Full screen";
+			onButtonClick = "['toggle'] call MCCMK_fnc_consoleFull";
+			x = 0.899421 * safezoneW + safezoneX;
+		};
 		class MCC_displaySettings: MCC_RscControlsGroup
 		{
 			idc = 9170;
@@ -1353,16 +1383,18 @@ class MCCDLG_NAME
 				};
 			};
 		};
+		//(MK) the help button: under the map, on the On button's line and its shape, centred under the zone tick at the map's
+		// bottom left; its text shows in MCCMK_helpPanel, top left of the map, while the mouse is on it (MCCMK_fnc_consoleHelp)
 		class MCC_HelpRound: MCC_RscText
 		{
 			idc = -1;
 			style = 48;
-			text = "\mcc_sandbox_mod\data\btn_round_sq_n_ca.paa";	//square with rounded corners (the wide button texture looked square at this size)
+			text = "\mcc_sandbox_mod\data\btn_round_half_n_ca.paa";
 			colorText[] = {1,1,1,1};
-			x = 0.195 * safezoneW + safezoneX;
-			y = 0.095 * safezoneH + safezoneY;
-			w = 0.020625 * safezoneW;
-			h = 0.033 * safezoneH;
+			x = 0.185631 * safezoneW + safezoneX;
+			y = 0.648576 * safezoneH + safezoneY;
+			w = 0.023 * safezoneW;
+			h = 0.0219914 * safezoneH;
 		};
 		class MCC_HelpLabel: MCC_RscText
 		{
@@ -1370,23 +1402,35 @@ class MCCDLG_NAME
 			style = 2;	//(?) centred on the button both ways (structured text is drawn from the top)
 			text = "?";
 			shadow = 0;
-			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.8)";
-			x = 0.195 * safezoneW + safezoneX;
-			y = 0.095 * safezoneH + safezoneY;
-			w = 0.020625 * safezoneW;
-			h = 0.033 * safezoneH;
+			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)";
+			x = 0.185631 * safezoneW + safezoneX;
+			y = 0.648576 * safezoneH + safezoneY;
+			w = 0.023 * safezoneW;
+			h = 0.0219914 * safezoneH;
 		};
 		class MCC_Help: MCC_RscStructuredText
 		{
 			idc = -1;
-			text = "";	//(?) is the label under it; this control only opens the help
+			text = "";	//(?) is the label under it; this control only shows the help
 			colorBackground[] = {0,0,0,0};	//the rounded button under it is MCC_HelpRound
-			onMouseEnter = "[_this, true,[13,13],'mccmain'] spawn MCC_fnc_help";
+			onMouseEnter = "[true] spawn MCCMK_fnc_consoleHelp";
+			onMouseExit = "[false] spawn MCCMK_fnc_consoleHelp";
 
+			x = 0.185631 * safezoneW + safezoneX;
+			y = 0.648576 * safezoneH + safezoneY;
+			w = 0.023 * safezoneW;
+			h = 0.0219914 * safezoneH;
+		};
+		class MCCMK_helpPanel: MCC_RscStructuredText
+		{
+			idc = 94907;
+			text = "";
+			colorBackground[] = {0.11,0.12,0.13,0.96};
+			onLoad = "(_this select 0) ctrlShow false";
 			x = 0.195 * safezoneW + safezoneX;
 			y = 0.095 * safezoneH + safezoneY;
-			w = 0.020625 * safezoneW;
-			h = 0.033 * safezoneH;
+			w = 0.268125 * safezoneW;
+			h = 0.429 * safezoneH;
 		};
 		class MCC_UMKick: MCCBTN_S
 		{

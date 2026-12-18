@@ -64,6 +64,8 @@ class MCCMK_fnc_aircraftDoors	{allowedTargets=0;};
 class MCCMK_fnc_aircraftRamp	{allowedTargets=0;};
 class MCCMK_fnc_tileBuildLocal	{allowedTargets=0;};
 class MCCMK_fnc_tileRequest	{allowedTargets=0;};
+class MCCMK_fnc_mapMarks	{allowedTargets=0;};
+class MCCMK_fnc_evacGround	{allowedTargets=0;};
 class MCCMK_fnc_tileSnapshot	{allowedTargets=0;};
 class MCCMK_fnc_tileUpdateLocal	{allowedTargets=0;};
 class MCCMK_fnc_makeHQ	{allowedTargets=0;};
@@ -110,6 +112,8 @@ class MCCMK_fnc_floatLoad	{allowedTargets=2;};
 class MCCMK_fnc_sarSeat	{allowedTargets=0;};
 class MCCMK_fnc_sarClimbLocal	{allowedTargets=0;};
 class MCCMK_fnc_sarClimbReq	{allowedTargets=2;};
+class MCCMK_fnc_sarPickLocal	{allowedTargets=0;};
+class MCCMK_fnc_sarPickSet	{allowedTargets=2;};
 class MCCMK_fnc_navalBaseMarker	{allowedTargets=0;};
 class MCCMK_fnc_supplyPod	{allowedTargets=0;};
 class MCCMK_fnc_podPickup	{allowedTargets=0;};
@@ -140,6 +144,9 @@ class MCCMK_fnc_fastRopeInsert	{allowedTargets=2;};
 class MCCMK_fnc_dropDots	{allowedTargets=1;};
 class MCCMK_fnc_cargoStow	{allowedTargets=2;};
 class MCCMK_fnc_vehLights	{allowedTargets=0;};
+class MCCMK_fnc_move3D	{allowedTargets=0;};
+class MCCMK_fnc_stopEffects	{allowedTargets=0;};
+class MCCMK_fnc_weatherCycle	{allowedTargets=2;};
 //General
 class BIS_fnc_MP {allowedTargets=0;};
 

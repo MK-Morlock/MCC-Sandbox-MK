@@ -18,3 +18,4 @@ if (_i < 0) then {
 missionNamespace setVariable ["MCC_evacConsoleObj", _list param [_i, objNull]];
 _c lbSetCurSel _i;
 ["cc"] call MCCMK_fnc_evacFuelShow;
+["focus", "cc"] call MCCMK_fnc_evacGround;	//(MK) its name and ground control tick

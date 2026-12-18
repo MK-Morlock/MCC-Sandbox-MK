@@ -29,12 +29,27 @@ ARMK_RAPPEL_POINT_CLASS_HEIGHT_OFFSET = [
 
 // (MK) down only on the ground, the sea or a real surface - a rope, a rope helper or a man under him is not somewhere to land
 ARMK_nearSurface = {
-	params ["_u", "_dev"];
+	params ["_u", "_dev", ["_heli", objNull]];
 	private _p = getPosASL _u;
 	if (((_p select 2) - ((getTerrainHeightASL _p) max 0)) < 1) exitWith {true};
-	if (((getPos _u) select 2) >= 1) exitWith {false};
-	private _hits = lineIntersectsSurfaces [_p vectorAdd [0, 0, 0.5], _p vectorAdd [0, 0, -1], _u, _dev, true, 5, "GEOM", "NONE"];
-	(_hits findIf {private _o = _x select 2; isNull _o || {!((typeOf _o) in ["RopeSegment", "Land_Can_V2_F", "B_static_AA_F"]) && {!(_o isKindOf "CAManBase")}}}) >= 0
+	// (MK) looked for under his feet every time, in both the collision and the view shapes: the height the game gives
+	// above "the surface" skips some roofs, and he went down through them. Not the helicopter or what it carries, ropes,
+	// other men, the rope helpers; trees and bushes only by their collision shape.
+	private _stop = false;
+	{
+		private _lod = _x;
+		private _hits = lineIntersectsSurfaces [_p vectorAdd [0, 0, 0.5], _p vectorAdd [0, 0, -1], _u, _dev, true, 5, _lod, "NONE"];
+		private _i = _hits findIf {
+			private _o = _x select 2;
+			isNull _o || {
+				(isNull _heli || {!(_o isEqualTo _heli) && {!((attachedTo _o) isEqualTo _heli)}})
+				&& {!((typeOf _o) in ["RopeSegment", "Land_Can_V2_F", "B_static_AA_F"])} && {!(_o isKindOf "CAManBase")}
+				&& {_lod == "GEOM" || {private _n = str _o; (_n find " t_") < 0 && {(_n find " b_") < 0}}}
+			}
+		};
+		if (_i >= 0) exitWith {_stop = true; _u setVariable ["ARMK_onSurface", [_lod, (_hits select _i) select 2]]};
+	} forEach ["GEOM", "VIEW"];
+	_stop
 };
 
 ARMK_Has_Addon_Animations_Installed = {
@@ -217,7 +232,10 @@ ARMK_Play_3D_Sound = {
 };
 
 ARMK_Get_Heli_Rappel_Points = {
-	params ["_vehicle"];
+	// (MK) [helicopter, how many ropes (1-6; none: all)] -> its rope points in this order: middle right, middle left, back
+	// right, back left, front right, front left - the first that many of them
+	params ["_vehicle", ["_n", -1]];
+	private _cnt = if (_n < 0) then {6} else {(_n max 1) min 6};
 	
 	// Check for pre-defined rappel points
 	
@@ -242,14 +260,14 @@ ARMK_Get_Heli_Rappel_Points = {
 				_preDefinedRappelPointsConverted pushBack _x;
 			};
 		} forEach _preDefinedRappelPoints;
-		_preDefinedRappelPointsConverted;
+		_preDefinedRappelPointsConverted select [0, _cnt];	// (MK) the number of ropes asked for at most
 	};
 	
 	// Calculate dynamic rappel points
 	// (MK) worked out once per helicopter and kept - with its doors open the calculation could find the roof instead of
 	// the floor, and a rope point on the roof dropped the man off the rope at once
 	private _kept = _vehicle getVariable ["ARMK_rappelPts", []];
-	if (_kept isNotEqualTo []) exitWith {_kept};
+	if (_kept isNotEqualTo []) exitWith {_kept select [0, _cnt]};
 	
 	private ["_rappelPointsArray","_cornerPoints","_frontLeftPoint","_frontRightPoint","_rearLeftPoint","_rearRightPoint","_rearLeftPointFinal"];
 	private ["_rearRightPointFinal","_frontLeftPointFinal","_frontRightPointFinal","_middleLeftPointFinal","_middleRightPointFinal","_vehicleUnitVectorUp"];
@@ -336,11 +354,11 @@ ARMK_Get_Heli_Rappel_Points = {
 		};
 		if (_arFound isNotEqualTo [] && {_arStep > 0}) then {_arMoved = _arMoved + 1};
 		_rappelPoints pushBack _arFound;
-	} forEach [_middleLeftPointFinal, _middleRightPointFinal, _frontLeftPointFinal, _frontRightPointFinal, _rearLeftPointFinal, _rearRightPointFinal];
+	} forEach [_middleRightPointFinal, _middleLeftPointFinal, _rearRightPointFinal, _rearLeftPointFinal, _frontRightPointFinal, _frontLeftPointFinal];	// (MK) in this order - the ropes are taken from the start of it
 
 	_validRappelPoints = [];
 	{
-		if(count _x > 0 && count _validRappelPoints < missionNamespace getVariable ["AR_MAX_RAPPEL_POINTS_OVERRIDE",6]) then {
+		if(count _x > 0 && count _validRappelPoints < ((missionNamespace getVariable ["AR_MAX_RAPPEL_POINTS_OVERRIDE",6]) min 6)) then {
 			_validRappelPoints pushBack _x;
 		};
 	} forEach _rappelPoints;
@@ -349,7 +367,7 @@ ARMK_Get_Heli_Rappel_Points = {
 	_validRappelPoints = _validRappelPoints select {(_x select 2) <= ((getCenterOfMass _vehicle) select 2)};
 	if (_validRappelPoints isNotEqualTo []) then { _vehicle setVariable ["ARMK_rappelPts", _validRappelPoints]; };
 	if (missionNamespace getVariable ["MCC_debug", false]) then { diag_log format ["MCC MK rope: %1 rappel points worked out - %2 (roof points left out; %3 moved in under the body)", typeOf _vehicle, _validRappelPoints apply {_x apply {(round (_x * 100)) / 100}}, _arMoved] };
-	_validRappelPoints;
+	_validRappelPoints select [0, _cnt];
 };
 
 
@@ -361,7 +379,7 @@ ARMK_Rappel_From_Heli = {
 		if(_player getVariable ["ARMK_Is_Rappelling", false]) exitWith {};
 	
 		// Find next available rappel anchor
-		_rappelPoints = [_heli] call ARMK_Get_Heli_Rappel_Points;
+		_rappelPoints = [_heli, missionNamespace getVariable ["MCCMK_rappelRopes", 4]] call ARMK_Get_Heli_Rappel_Points;	// (MK) Addon Options: the number of ropes
 		// (MK) none at all: said so
 		if(count _rappelPoints == 0) exitWith {
 			if(isPlayer _player) then {
@@ -424,6 +442,8 @@ ARMK_Rappel_From_Heli = {
 ARMK_Heli_Doors = {
 	params ["_heli", "_open"];
 	if (isNull _heli) exitWith {};
+	// (MK) with MCC MK: the ramp only for a helicopter that has one, its doors if it has none (MCCMK_fnc_heliRopeDoors)
+	if (!isNil "MCCMK_fnc_heliRopeDoors") exitWith {[_heli, _open] call MCCMK_fnc_heliRopeDoors};
 	if (!isNil "MCCMK_fnc_heliDoorsAll") exitWith {[_heli, _open] call MCCMK_fnc_heliDoorsAll};
 	if (!local _heli) exitWith {[_heli, _open] remoteExec ["ARMK_Heli_Doors", _heli]};
 	{
@@ -526,7 +546,7 @@ ARMK_Client_Rappel_From_Heli = {
 		[[_player,_rappelDevice,_anchor],"ARMK_Play_Rappelling_Sounds_Global"] call ARMK_RemoteExecServer;
 		
 		if (missionNamespace getVariable ["MCC_debug", false]) then { diag_log format ["MCC MK rope: %1 on the rope - %2 rope point %3, %4 m up, %5 km/h", name _player, typeOf _heli, _rappelPoint apply {(round (_x * 100)) / 100}, round ((getPos _heli) select 2), round (speed _heli)] };
-		_bottomRopeLength = 60;
+		_bottomRopeLength = 150;
 		_bottomRope = ropeCreate [_rappelDevice, [-0.15,0,0], _bottomRopeLength];
 		_bottomRope allowDamage false;
 		_topRopeLength = 3;
@@ -605,6 +625,9 @@ ARMK_Client_Rappel_From_Heli = {
 			// (MK) the helicopter gone (deleted, or destroyed): off the rope here - its position reads as [0,0,0], the
 			// corner of the map
 			if(isNull _heli || {!alive _heli}) exitWith {_player setVariable ["ARMK_Detach_Rope",true];};
+			// (MK) got into a seat from the rope (Get in, Board Boat): off the rope here - moved on the rope again, he'd be put
+			// back out of the seat
+			if (vehicle _player != _player) exitWith {};
 			if(_player == player) then {
 				// (MK) whatever is bound to "move back" and "turbo"
 				_player setVariable ["ARMK_DECEND_PRESSED", (inputAction "MoveBack") > 0];
@@ -667,42 +690,14 @@ ARMK_Client_Rappel_From_Heli = {
 			_arMaxTop = _arMaxTop max _topRopeLength;
 			if (((_arMaxTop > 6 && {_topRopeLength <= 2.05 || {(_player distance _heli) < 3}}) || {_player == player && {_player getVariable ["ARMK_ASCEND_PRESSED", false]} && {_topRopeLength <= 2.05}}) && {((fullCrew [_heli, "", true]) findIf {isNull (_x select 0) && {((_x select 1) == "cargo") || {((_x select 1) == "turret") && {_x param [4, false]}}}}) >= 0}) then {_arSeat = true};
 			
-			// Fix player direction
-			_dir = _dir + ((360/1000) * _dirSpinFactor);
-			if(isPlayer _player) then {
-				_currentDir = getDir _player;
-				_minDir = (_dir - (_lookDirFreedom/2)) mod 360;
-				_maxDir = (_dir + (_lookDirFreedom/2)) mod 360;
-				_minDegreesToMax = 0;
-				_minDegreesToMin = 0;
-				if( _currentDir > _maxDir ) then {
-					_minDegreesToMax = (_currentDir - _maxDir) min (360 - _currentDir + _maxDir);
-				};
-				if( _currentDir < _maxDir ) then {
-					_minDegreesToMax = (_maxDir - _currentDir) min (360 - _maxDir + _currentDir);
-				};
-				if( _currentDir > _minDir ) then {
-					_minDegreesToMin = (_currentDir - _minDir) min (360 - _currentDir + _minDir);
-				};
-				if( _currentDir < _minDir ) then {
-					_minDegreesToMin = (_minDir - _currentDir) min (360 - _minDir + _currentDir);
-				};
-				if( _minDegreesToMin > _lookDirFreedom || _minDegreesToMax > _lookDirFreedom ) then {
-					if( _minDegreesToMin < _minDegreesToMax ) then {
-						_player setDir _minDir;
-					} else {
-						_player setDir _maxDir;
-					};
-				} else {
-					_player setDir (_currentDir  + ((360/1000) * _dirSpinFactor));
-				};
-			} else {
-				_player setDir _dir;
+			if (_player == player) then {
+				private _arTurn = ([0, 1] select ((inputAction "MoveRight") > 0)) - ([0, 1] select ((inputAction "MoveLeft") > 0));
+				if (_arTurn != 0) then {_player setDir ((getDir _player) + (_arTurn * 60 * _timeSinceLastUpdate))};
 			};
 			
 			_lastPosition = _newPosition;
 			
-			if(([_player, _rappelDevice] call ARMK_nearSurface) || !alive _player || vehicle _player != _player || _bottomRopeLength <= 1 || _player getVariable ["ARMK_Detach_Rope",false] || _arSeat ) exitWith {};
+			if(([_player, _rappelDevice, _heli] call ARMK_nearSurface) || !alive _player || vehicle _player != _player || _bottomRopeLength <= 1 || _player getVariable ["ARMK_Detach_Rope",false] || _arSeat ) exitWith {};
 
 			// (MK) once a frame (a fixed 0.01 s sleep stutters when the mission is busy)
 			_arFrame = diag_frameNo;
@@ -754,7 +749,7 @@ ARMK_Client_Rappel_From_Heli = {
 				case (_bottomRopeLength <= 1): {"end of the rope"};
 				default {"on the ground or a surface"};
 			};
-			diag_log format ["MCC MK rope: %1 off the rope - %2, %3 m down the rope, %4 m above the ground, rope objects there: %5", name _player, _arWhy, round (_topRopeLength - 3), round ((getPos _player) select 2), !isNull _rappelDevice && {!isNull _anchor}];
+			diag_log format ["MCC MK rope: %1 off the rope - %2, %3 m down the rope, %4 m above the ground, rope objects there: %5, stopped by %6", name _player, _arWhy, round (_topRopeLength - 3), round ((getPosATL _player) select 2), !isNull _rappelDevice && {!isNull _anchor}, _player getVariable ["ARMK_onSurface", "the ground"]];
 		};
 		ropeDestroy _topRope;
 		ropeDestroy _bottomRope;		
@@ -764,6 +759,7 @@ ARMK_Client_Rappel_From_Heli = {
 		_player setVariable ["ARMK_Is_Rappelling",nil,true];
 		_player setVariable ["ARMK_Rappelling_Vehicle", nil, true];
 		_player setVariable ["ARMK_Detach_Rope",nil];
+		_player setVariable ["ARMK_onSurface",nil];
 		
 		if(_ropeKeyDownHandler != -1) then {			
 			(findDisplay 46) displayRemoveEventHandler ["KeyDown", _ropeKeyDownHandler];
@@ -896,6 +892,7 @@ ARMK_Enable_Rappelling_Animation_Client = {
 	if(local _player) then {
 		_animationEventHandler = _player addEventHandler ["AnimChanged",{
 			params ["_player","_animation"];
+			if (vehicle _player != _player) exitWith {};	// (MK) in a seat now: its pose is left alone
 			if(call ARMK_Has_Addon_Animations_Installed) then {
 				if((toLower _animation) find "armk_" < 0) then {
 					if([_player] call ARMK_Current_Weapon_Type_Selected == "HANDGUN") then {
@@ -956,7 +953,7 @@ ARMK_Enable_Rappelling_Animation_Client = {
 		_player removeEventHandler ["AnimChanged", _animationEventHandler];
 	};
 	
-	_player switchMove "";	
+	if (vehicle _player == _player) then {_player switchMove ""};	// (MK) not in a seat - that would put him out of it
 	_player enableSimulation true;
 	if (local _player) then { _player setVariable ["ARMK_poseDone", true]; };
 	
@@ -982,9 +979,10 @@ ARMK_Rappel_From_Heli_Action = {
 
 ARMK_Rappel_From_Heli_Action_Check = {
 	params ["_player","_vehicle"];
+	if (!isNil "MCCMK_fnc_featureOn" && {!(["MCCMK_rappelMode", 0] call MCCMK_fnc_featureOn)}) exitWith {false};
 	if!([_vehicle] call ARMK_Is_Supported_Vehicle) exitWith {false};
-	if(((getPos _vehicle) select 2) < 5 ) exitWith {false};
-	if(((getPos _vehicle) select 2) > 55 ) exitWith {false};	// (MK) 60 m of rope: higher, a man would come off the end of it and fall
+	if(((getPos _vehicle) select 2) < 2 ) exitWith {false};
+	if(((getPos _vehicle) select 2) > 130 ) exitWith {false};	// (MK) 150 m of rope, offered up to 130 m: higher, a man would come off the end of it and fall
 	if(driver _vehicle == _player && isEngineOn _vehicle) exitWith {false};
 	if(speed _vehicle > 100) exitWith {false};
 	true;
@@ -1006,6 +1004,7 @@ ARMK_Rappel_AI_Heli = {
 
 ARMK_Rappel_AI_Units_From_Heli_Action_Check = {
 	params ["_player"];
+	if (!isNil "MCCMK_fnc_featureOn" && {!(["MCCMK_rappelMode", 0] call MCCMK_fnc_featureOn)}) exitWith {false};
 	if(leader _player != _player) exitWith {false}; 
 	!isNull ([_player] call ARMK_Rappel_AI_Heli)
 };
@@ -1096,25 +1095,45 @@ ARMK_Rappel_AI_Go = {
 };
 
 ARMK_Rappel_AI_Choose_Menu = {
+	// (MK) a scroll list straight under its entry: Everyone, then each man aboard, on whole-number priorities 1 apart (a
+	// fraction apart, the game put rows out of order). A man picked goes and leaves the list; Everyone closes it; so do a
+	// right click, the entry again, or 20 s
+	private _old = player getVariable ["ARMK_rapChooseActs", []];
+	{player removeAction _x} forEach _old;
+	player setVariable ["ARMK_rapChooseActs", []];
+	if (_old isNotEqualTo []) exitWith {};
 	private _arHeli = [player] call ARMK_Rappel_AI_Heli;
 	if (isNull _arHeli) exitWith {};
 	private _arAi = (units player) select {!isPlayer _x && {alive _x} && {(vehicle _x) == _arHeli} && {(driver _arHeli) != _x} && {!(_x getVariable ["ARMK_Is_Rappelling", false])}};
 	if (_arAi isEqualTo []) exitWith {};
-	ARMK_rappelChooseAll = _arAi;
-	ARMK_rappelChooseList = _arAi select [0, 8];
-	if (isNil "ANC_fnc_listMenu") exitWith {
-		ARMK_rappelChooseAll spawn { { if (alive _x && {vehicle _x != _x}) then { sleep 1; [_x] call ARMK_Rappel_AI_Go; }; } forEach _this; };
+	private _acts = [];
+	_acts pushBack (player addAction ["<t>&#160;&#160;&#160;Everyone</t>", {
+		params ["", "", "", "_a"];
+		{player removeAction _x} forEach (player getVariable ["ARMK_rapChooseActs", []]);
+		player setVariable ["ARMK_rapChooseActs", []];
+		_a spawn { { if (alive _x && {vehicle _x != _x}) then { sleep 1; [_x] call ARMK_Rappel_AI_Go; }; } forEach _this; };
+	}, _arAi, -41001, false, false, "", "true"]);
+	{
+		_acts pushBack (player addAction [format ["<t>&#160;&#160;&#160;%1</t>", name _x], {
+			params ["", "", "_id", "_a"];
+			[_a] call ARMK_Rappel_AI_Go;
+			player removeAction _id;
+			player setVariable ["ARMK_rapChooseActs", (player getVariable ["ARMK_rapChooseActs", []]) - [_id]];
+		}, _x, -41002 - _forEachIndex, false, false, "", "true"]);
+	} forEach _arAi;
+	player setVariable ["ARMK_rapChooseActs", _acts];
+	private _d = findDisplay 46;
+	if (!isNull _d && {!(_d getVariable ["ARMK_rapChooseRc", false])}) then {
+		_d setVariable ["ARMK_rapChooseRc", true];
+		_d displayAddEventHandler ["MouseButtonDown", {if ((_this select 1) == 1) then {{player removeAction _x} forEach (player getVariable ["ARMK_rapChooseActs", []]); player setVariable ["ARMK_rapChooseActs", []]}}];
 	};
-	["Who goes down?", ["Everyone"] + (ARMK_rappelChooseList apply {name _x}), {
-		params ["_i"];
-		if (_i == 0) then {
-			ARMK_rappelChooseAll spawn { { if (alive _x && {vehicle _x != _x}) then { sleep 1; [_x] call ARMK_Rappel_AI_Go; }; } forEach _this; };
-		} else {
-			private _u = ARMK_rappelChooseList param [_i - 1, objNull];
-			if (!isNull _u) then { [_u] call ARMK_Rappel_AI_Go; };
-			[] spawn { sleep 0.3; [] call ARMK_Rappel_AI_Choose_Menu; };
-		};
-	}] call ANC_fnc_listMenu;
+	[_acts] spawn {
+		params ["_acts"];
+		sleep 20;
+		private _now = player getVariable ["ARMK_rapChooseActs", []];
+		{player removeAction _x} forEach (_acts arrayIntersect _now);
+		player setVariable ["ARMK_rapChooseActs", _now - _acts];
+	};
 };
 
 ARMK_Add_Player_Actions = {
@@ -1122,31 +1141,11 @@ ARMK_Add_Player_Actions = {
 	
 	_player addAction ["Rappel Self", { 
 		[player, vehicle player] call ARMK_Rappel_From_Heli_Action;
-	}, nil, 5.19, false, true, "", "[player, vehicle player] call ARMK_Rappel_From_Heli_Action_Check"];
-	
-	_player addAction ["Rappel AI Units", { 
-		private _arH = [player] call ARMK_Rappel_AI_Heli;
-		{
-			// (MK) not the one flying it
-			if(!isPlayer _x && {!isNull _arH} && {vehicle _x == _arH} && {(driver _arH) != _x}) then {
-				sleep 1;
-				// (MK) a helicopter has 6 rope points at most. A man who finds them all taken waits for one to come free
-				// (2 minutes at most) and goes then.
-				[_x] spawn {
-					params ["_arUnit"];
-					private _arBy = time + 120;
-					while {alive _arUnit && {vehicle _arUnit != _arUnit} && {!(_arUnit getVariable ["ARMK_Is_Rappelling", false])} && {time < _arBy}} do {
-						[_arUnit, vehicle _arUnit] call ARMK_Rappel_From_Heli_Action;
-						sleep 2;
-					};
-				};
-			};
-		} forEach (units player);
-	}, nil, 5.18, false, true, "", "[player] call ARMK_Rappel_AI_Units_From_Heli_Action_Check"];
+	}, nil, -40000, false, true, "", "[player, vehicle player] call ARMK_Rappel_From_Heli_Action_Check"];	// (MK) after the evac orders (MCC MK) - Get Out and Inventory first
 	
 	_player addAction ["Rappel AI Units: choose who goes down", { 
 		[] call ARMK_Rappel_AI_Choose_Menu;
-	}, nil, 5.17, false, true, "", "[player] call ARMK_Rappel_AI_Units_From_Heli_Action_Check"];
+	}, nil, -41000, false, false, "", "[player] call ARMK_Rappel_AI_Units_From_Heli_Action_Check"];
 	
 	_player addAction ["Detach Rappel Device", { 
 		[player] call ARMK_Rappel_Detach_Action;

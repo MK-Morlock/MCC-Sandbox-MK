@@ -10,8 +10,8 @@ MCC_MarkerZoneType = "mil_join";
 
 
 //safe the zone size in the array for later use
-_zones = (missionNamespace getVariable ["MCC_zones_numbers",[]]);
-_zones set [(mcc_zone_number-1), mcc_zone_number];
+_zones = (missionNamespace getVariable ["MCC_zones_numbers",[]]) select {!isNil "_x" && {_x isEqualType 0}};	//(MK) a plain list of the zones: no gaps, each once
+_zones pushBackUnique mcc_zone_number;
 (missionNamespace setVariable ["MCC_zones_numbers",_zones]);
 
 mcc_zone_pos  set [mcc_zone_number, mcc_zone_markposition];
@@ -58,7 +58,7 @@ if (!MCC_capture_state) then
 									mcc_hc=%6;
 									MCC_Marker_dir = %7;
 									MCC_zones_numbers = (missionNamespace getVariable ['MCC_zones_numbers',[]]);
-									MCC_zones_numbers set [(mcc_zone_number-1),mcc_zone_number];
+									MCC_zones_numbers = MCC_zones_numbers select {!isNil '_x' && {_x isEqualType 0}}; MCC_zones_numbers pushBackUnique mcc_zone_number;
 									mcc_zone_pos  set [mcc_zone_number,mcc_zone_markposition];
 									mcc_zone_size set [mcc_zone_number,[mcc_zone_marker_X,mcc_zone_marker_Y]];
 									mcc_zone_dir set [mcc_zone_number,MCC_Marker_dir];

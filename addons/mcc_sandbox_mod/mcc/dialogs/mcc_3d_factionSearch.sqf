@@ -1,4 +1,4 @@
-// The 3D editor's faction search: narrows the faction list to names containing the text, as the MCC console's does
+// The 3D editor's faction search: narrows the faction list to names with a word starting with the text, as the MCC console's does
 // (MCCMK_fnc_factionFilter). Reset clears it. [mode: 0 typed, 1 reset]
 disableSerialization;
 params [["_mode", 0, [0]]];

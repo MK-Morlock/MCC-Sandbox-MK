@@ -81,8 +81,8 @@ if (!hasInterface) exitWith {};
 				_x params ["_id", "_txt", "_code", "_cond"];
 				if (_only isNotEqualTo [] && {!(_id in _only)}) then {continue};
 				// (MK) priority -8.7: the scroll menu is in descending order of priority, so Arma's own seat and light
-				// actions come first, then these - Scuttle, Request rescue... (and, being low, they are never the action
-				// the action key picks by itself). (MK) Scuttle (a
+				// actions come first, then these - Request rescue... (and, being low, they are never the action the action
+				// key picks by itself); Scuttle and Plug the leak at -3000, under the rope entries. (MK) Scuttle (a
 				// boat, a floating aircraft, a helicopter from its bay) in orange and HELD for 2 s - it can't be undone
 				// without a toolkit; Plug the leak in green
 				if (_id in ["MCCMK_fltScuttle", "MCCMK_fltScuttleHeli"]) then {
@@ -109,10 +109,13 @@ if (!hasInterface) exitWith {};
 							(findDisplay 46) displayRemoveEventHandler ["MouseButtonDown", _rc];
 							if (!isNil "MCCMK_scuttleHold" && {MCCMK_scuttleHold isEqualTo _id}) then {[missionNamespace getVariable ["MCCMK_scuttleHoldOn", player], _id] call BIS_fnc_holdActionRemove; MCCMK_scuttleHold = nil};
 						};
-					}, [_code, _txt], -8.7, false, true, "", format ["_this call {private _player = _this; %1}", _cond]]);
+					}, [_code, _txt], -3000, false, true, "", format ["_this call {private _player = _this; %1}", _cond]]);	//(MK) -3000: under the rope entries
 				} else {
 					// (Load / Unload watercraft just above Scuttle and Request rescue)
-					_ids pushBack (_u addAction [format ["<t color='%2'>%1</t>", _txt, ["#7fd4ff", "#66dd66"] select (_id == "MCCMK_fltPlug")], _code, [], [-8.7, -8.6] select (_id in ["MCCMK_fltLoad", "MCCMK_fltUnload"]), false, true, "", format ["_this call {private _player = _this; %1}", _cond]]);
+					// (MK) Request pickup rope and "choose who goes up" on whole numbers: the list opens straight under the latter
+					// (MK) Plug the leak with Scuttle, under the rope entries and their list
+					private _pri = switch (_id) do {case "MCCMK_ropeMe": {-1000}; case "MCCMK_ropeChoose": {-2000}; case "MCCMK_fltPlug": {-3000}; default {[-8.7, -8.6] select (_id in ["MCCMK_fltLoad", "MCCMK_fltUnload"])}};
+					_ids pushBack (_u addAction [format ["<t color='%2'>%1</t>", _txt, ["#7fd4ff", "#66dd66"] select (_id == "MCCMK_fltPlug")], _code, [], _pri, false, _id != "MCCMK_ropeChoose", "", format ["_this call {private _player = _this; %1}", _cond]]);
 				};
 			} forEach (call MCCMK_fnc_boardingActions);
 			_ids

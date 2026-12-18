@@ -268,7 +268,7 @@ class MCC_paradropDialogControls:MCC_RscControlsGroup
 			y = 0.098000* safezoneH;
 			w = 0.057300* safezoneW;
 			h = 0.022000* safezoneH;
-			onLBSelChanged = "if (isNil 'MCCMK_pdMem') then {MCCMK_pdMem = createHashMap}; MCCMK_pdMem set ['h', (_this select 0) lbValue (_this select 1)]; MCCMK_pdHeight = (_this select 0) lbValue (_this select 1); [0] call MCCMK_fnc_paradropOpen";
+			onLBSelChanged = "if (isNil 'MCCMK_pdMem') then {MCCMK_pdMem = createHashMap}; MCCMK_pdMem set ['h', (_this select 0) lbValue (_this select 1)]; MCCMK_pdHeight = (_this select 0) lbValue (_this select 1); publicVariable 'MCCMK_pdHeight'; [0] call MCCMK_fnc_paradropOpen";	//(MK) sent to every machine: the Commander Console's paradrop uses it
 			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.8)";
 		};
 		class MCC_pdParaManualText: MCC_RscText

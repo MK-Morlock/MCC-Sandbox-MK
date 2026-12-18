@@ -355,6 +355,7 @@ if !(_wpType in ["GETIN", "JOIN", "LEADER", "GETOUT", "GETIN NEAREST", "DISMISS"
 			};
 			private _mkFh = _wpArray param [8, 0];
 			private _mkAc = vehicle (leader _x);
+			if (_mkFh <= 0 && {_mkAc isKindOf "Helicopter"} && {isNil {_mkAc getVariable "MCCMK_flyH"}}) then {_mkFh = 25};
 			if (_mkFh > 0 && {_mkAc isKindOf "Air"} && {(count (waypoints _x)) > _mkN0}) then {
 				if (_mkPend) then {
 					private _mkPw = [_x, _mkN0 - 1];

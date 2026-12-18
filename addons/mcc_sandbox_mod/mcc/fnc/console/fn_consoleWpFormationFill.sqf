@@ -73,14 +73,14 @@ if (_wt in [28, 29]) exitWith {
 	[_fc, _key] call MCC_fnc_consoleListMemory;
 };
 //(MK) Fast-rope (30) and Rope extraction (31): the one thing to choose is the Hover height (the first box) - above the
-// ground, or the top of whatever is on the spot; 20 m to start with, the last one chosen after that. It goes to everyone
+// ground, or the top of whatever is on the spot; 25 m to start with, the last one chosen after that. It goes to everyone
 // as MCCMK_wpHover (MCCMK_fnc_fastRopeRun, MCCMK_fnc_ropeExtract read it).
 if (_wt in [30, 31]) exitWith {
 	{_x ctrlShow false} forEach [_sc, _bc, _lc, _cc, _llc, _lcb];
 	_fc ctrlShow true;
 	lbClear _fc;
 	{private _i = _fc lbAdd format ["Hover height: %1 m", _x]; _fc lbSetValue [_i, _x]} forEach [5, 10, 15, 20, 25, 30, 40, 50];
-	private _sel = ((profileNamespace getVariable ["MCCMK_wpHoverSel", 3]) max 0) min 7;
+	private _sel = ((profileNamespace getVariable ["MCCMK_wpHoverSel", 4]) max 0) min 7;
 	_fc lbSetCurSel _sel;
 	missionNamespace setVariable ["MCCMK_wpHover", _fc lbValue _sel, true];
 	if !(_fc getVariable ["MCCMK_hoverEH", false]) then {

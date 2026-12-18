@@ -3,6 +3,7 @@
 /	IN	<>
 /		0: SIDE 	Base under attack side - must be MCC start location
 /		1: STRING	Enemy faction
+/		2: ARRAY	(MK) the position attacked instead of the side's start location (an F.O.B. - MCCMK_fnc_baseAttack)
 /
 /	OUT <NOTHING>
 /=========================================================================================================*/
@@ -24,7 +25,8 @@ _side = param [0, sideLogic, [sideLogic]];
 _factionEnemy = param [1,"OPF_F",[""]];
 _enemySide = if ((toLower _factionEnemy) == toLower (missionNamespace getVariable ["MCC_campaignEnemyFaction", ""]) && {!isNil "MCC_campaignEnemySide"}) then {MCC_campaignEnemySide} else {([_factionEnemy] call MCC_fnc_factionSide) call BIS_fnc_sideType};
 
-_startLocation = missionNamespace getVariable [format ["MCC_START_%1",_side],[0,0,0]];
+_startLocation = param [2, [], [[]]];
+if (count _startLocation < 2) then {_startLocation = missionNamespace getVariable [format ["MCC_START_%1",_side],[0,0,0]]};
 
 if (str _startLocation == "[0,0,0]") exitWith {if (missionNamespace getVariable ["MCC_debug", false]) then {diag_log "MCC: MCC_fnc_attackBase error - base not found"}};
 if (_factionEnemy isEqualTo "") exitWith {if (missionNamespace getVariable ["MCC_debug", false]) then {diag_log "MCC: MCC_fnc_MWattackBase - error No enemy faction found "}};

@@ -135,19 +135,25 @@ switch (_type) do		//Which trap do we want
 _comboBox = _mccdialog displayCtrl MCC_TRAPS_OBJECT;
 lbClear _comboBox;		
 
+//(MK) A to Z; each row's value is its place in the list (trap_request reads it)
+private _trapRows = [];
+{_trapRows pushBack [_x, _forEachIndex, format ["%1", if (_type < 5) then {_x select 0} else {(_x select 3) select 0}]]} forEach _trapsArray;
+_trapRows = [_trapRows, [], {toLower (_x select 2)}] call BIS_fnc_sortBy;
 if (_type<5) then	//if object
 	{
 		{
-			_displayname = format ["%1",(_x select 0)];
+			_displayname = _x select 2;
 			_index = _comboBox lbAdd _displayname;
-		} foreach _trapsArray;
+			_comboBox lbSetValue [_index, _x select 1];
+		} foreach _trapRows;
 	} else	//If unit or vehicle
 	{
 		{
-			_displayname = format ["%1",(_x select 3)select 0];	
+			_displayname = _x select 2;	
 			_index = _comboBox lbAdd _displayname;
-			if !(_type in [7,8]) then {_comboBox lbsetpicture [_index, (_x select 3) select 1];};	//No pic for ammoboxes
-		} foreach _trapsArray;
+			_comboBox lbSetValue [_index, _x select 1];
+			if !(_type in [7,8]) then {_comboBox lbsetpicture [_index, ((_x select 0) select 3) select 1];};	//No pic for ammoboxes
+		} foreach _trapRows;
 	};
 	
 _comboBox lbSetCurSel 0;

@@ -40,6 +40,7 @@ missionNamespace setVariable ["MCC_GroupGenGroupSelected",[]];
 private _gStore = profileNamespace getVariable ["MCCMK_garage", createHashMap];
 if (_gStore isEqualType createHashMap && {count _gStore > 0}) then {[(keys _gStore) apply {[_x, _gStore get _x]}] remoteExec ["MCCMK_fnc_garageSync", 2]};
 uiNamespace setVariable ["MCC_groupGen_Dialog", _this select 0];
+["init"] call MCCMK_fnc_consoleFull;	//(MK) full screen, if it was left so
 if (isNil "MCCMK_ggHCWatch") then {
 	MCCMK_ggHCWatch = [] spawn {
 		private _t = diag_tickTime + 5;
@@ -89,6 +90,7 @@ ctrlShow [MCC_GroupGenInfo_IDC,false];
 
 //Show zones
 {str _x setMarkerAlphaLocal 0.4;(format["LABEL_%1",_x]) setMarkerAlphaLocal 0.3;} foreach (missionNamespace getVariable ["MCC_zones_numbers",[]]);
+(format ["LABEL_%1", missionNamespace getVariable ["mcc_active_zone", 0]]) setMarkerAlphaLocal 1;	//(MK) the chosen zone's number at full strength
 
 //Hide admin buttons for no-admins
 if !(serverCommandAvailable "#kick") then {
@@ -181,6 +183,10 @@ _zoneSlider sliderSetPosition (1 - (missionNamespace getVariable ["MCC_campaignT
 [] call MCC_fnc_consoleTheme;	//console colour (also applies the transparency)
 ["init"] call MCCMK_fnc_consoleTips;
 ["init"] call MCCMK_fnc_zoneToggle;
+//(MK) the Weather panel's "Changing weather" as remembered, started with the first login of the mission (not set yet on the server)
+if ((profileNamespace getVariable ["MCCMK_wxChange", 0]) > 0 && {isNil {missionNamespace getVariable "MCCMK_wxChange"}}) then {
+	[profileNamespace getVariable ["MCCMK_wxChange", 0], 60] remoteExec ["MCCMK_fnc_weatherCycle", 2];
+};
 ["init"] call MCCMK_fnc_sideFold;
 ["init"] call MCCMK_fnc_infoToggle;
 private _mkScope = (uiNamespace getVariable ["MCC_groupGen_Dialog", displayNull]) displayCtrl 3094;

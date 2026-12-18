@@ -144,17 +144,6 @@ if (tolower _planeType in ["west","east","guer","civ","logic"]) then  {
 		if (_slMax > 0 && {_om > _slMax}) then {_object setVariable ["MCCMK_origMass", _om]; _object setMass (_slMax * 0.8)};
 		if (_slMax > 0 && {_plane1 isKindOf "Heli_Transport_01_base_F"} && {_object isKindOf "LSV_01_base_F"} && {(getMass _object) > (_slMax * 0.7)}) then {_object setVariable ["MCCMK_origMass", _om]; _object setMass (_slMax * 0.7)};
 		_sling = _plane1 setSlingload _object;
-		["INFO", "supply drop", "slingload: %1 carrying %2 - mass %3 kg (sling limit %4 kg%5), rope attached %6, from %7 to %8 (%9 m), flying height %10 m", [_planeClasss, typeOf _object, round _om, _slMax, ["", format [", lightened to %1 kg while it hangs", round (getMass _object)]] select ((_object getVariable ["MCCMK_origMass", -1]) > 0), _sling, mapGridPosition _spawn, mapGridPosition _pos, round (_spawn distance2D _pos), _flyH]] call MCC_fnc_log;
-		if (missionNamespace getVariable ["MCC_debug", false]) then {
-			[_plane1, _object, +_pos] spawn {
-				params ["_pl", "_ob", "_tg"];
-				while {alive _pl && {!(_pl getVariable ["MCCMK_dropDone", false])}} do {
-					sleep 10;
-					if (!alive _pl || {_pl getVariable ["MCCMK_dropDone", false]}) exitWith {};
-					["INFO", "supply drop", "slingload: %1 - %2 m from the drop point, %3 km/h, %4 m up, cargo hanging %5, pilot's order %6, waypoint %7 of %8, damage %9, crew %10 / %11, enemies known %12", [typeOf _pl, round (_pl distance2D _tg), round (speed _pl), round ((getPosATL _pl) select 2), (getSlingLoad _pl) isEqualTo _ob, currentCommand (driver _pl), currentWaypoint (group _pl), count (waypoints (group _pl)), (round ((damage _pl) * 100)) / 100, behaviour (driver _pl), combatMode (group _pl), count ((driver _pl) targets [true, 3000])]] call MCC_fnc_log;
-				};
-			};
-		};
 
 		_wp = (group _plane1) addWaypoint [[_pos select 0, _pos select 1, 0], 0];	//Add WP
 		_wp setWaypointType "MOVE";
@@ -170,7 +159,6 @@ if (tolower _planeType in ["west","east","guer","civ","logic"]) then  {
 
 		if (_stop != "") exitWith {
 			_plane1 setVariable ["MCCMK_dropDone", true];
-			["INFO", "supply drop", "slingload: %1 - drop ended, %2, %3 m from the drop point", [_planeClasss, _stop, round (_plane1 distance2D _pos)]] call MCC_fnc_log;
 			[_ddDrop, -1] call MCCMK_fnc_dropDone;
 		};
 
@@ -213,12 +201,6 @@ if (tolower _planeType in ["west","east","guer","civ","logic"]) then  {
 			sleep 0.05;
 		};
 
-		["INFO", "supply drop", "slingload: %1 at the drop point - %2", [_planeClasss, switch (true) do {
-			case (!alive _plane1): {"helicopter destroyed"};
-			case (!alive _object): {"cargo destroyed"};
-			case (isNull (getSlingLoad _plane1)): {format ["cargo no longer hanging, %1 m from the drop point", round (_object distance2D _pos)]};
-			default {format ["released, cargo underside %1 m up, after %2 s", (round (_under * 10)) / 10, round (time - _sd0)]};
-		}]] call MCC_fnc_log;
 		_plane1 setSlingLoad objNull;
 		_plane1 setVariable ["MCCMK_dropDone", true];
 		[_ddDrop, -1] call MCCMK_fnc_dropDone;
@@ -305,7 +287,6 @@ if (tolower _planeType in ["west","east","guer","civ","logic"]) then  {
 		waitUntil {sleep 0.5; _stop = [_plane1] call _fnStop; ((_plane1 distance2D _tgt) < ([600, 2000] select _isPlaneAir)) || {_stop != ""}};
 		if (_stop != "") exitWith {
 			_plane1 setVariable ["MCCMK_dropDone", true];
-			["INFO", "supply drop", "parachute drop: %1 - drop ended, %2, %3 m from the drop point", [_planeClasss, _stop, round (_plane1 distance2D _tgt)]] call MCC_fnc_log;
 			[_ddDrop, -1] call MCCMK_fnc_dropDone;
 		};
 		[_plane1, true] call MCCMK_fnc_aircraftRamp;

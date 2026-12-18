@@ -128,7 +128,7 @@ MCCMK_sarChooseMenu = {
 			(MCCMK_sarChooseList param [_i - 1, objNull]) setVariable ["MCCMK_sarSent", true, true];
 			[] spawn {sleep 0.3; [] call MCCMK_sarChooseMenu};	// (pick again for more)
 		};
-	}] call ANC_fnc_listMenu;
+	}, "", 1] call ANC_fnc_listMenu;	// (MK) Everyone on every page
 };
 // "Climb rope": in a rope rescue, a free rope's end within 3.5 m (in the water), or aboard the boat it came down to
 MCCMK_sarRopeNear = {

@@ -35,5 +35,8 @@ _evac setDir _dir;
 
 // the faction picked in the evac menu: its own pilots fly a Taru (MCC_fnc_setEvac)
 _evac setVariable ["MCCMK_evacFaction", param [5, "", [""]]];
+_evac setVariable ["MCCMK_evacSpawned", true];	//(MK) its crew comes from the faction pools (MCC_fnc_setEvac)
 [_evac, _side, true,_campaignEvac] call MCC_fnc_setEvac;
-["INFO", "evac", "spawned %1 at grid %2 - %3 m up, on the ground %4, engine %5, side %6, crew %7, group %8", [_heliType, mapGridPosition _evac, round ((getPosATL _evac) select 2), isTouchingGround _evac, isEngineOn _evac, _side, count (crew _evac), groupId (group (driver _evac))]] call MCC_fnc_log;
+(param [6, [], [[]]]) params [["_mkFlyH", -1], ["_mkHovH", -1]];
+if (_mkFlyH > 0) then {_evac setVariable ["MCCMK_evacLastH", _mkFlyH, true]};
+if (_mkHovH > 0) then {_evac setVariable ["MCCMK_evacHov", _mkHovH, true]};

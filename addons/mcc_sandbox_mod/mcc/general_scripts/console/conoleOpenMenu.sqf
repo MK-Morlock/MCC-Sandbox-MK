@@ -55,7 +55,16 @@ if (_type == 0) then {											//Opening the conole
 	if (dialog && _commander) then
 	{
 		closedialog 0;
-		_ok = createDialog ("MCC_playerConsole" call MCC_fnc_dialogName);
+		//(MK) back to the page it was on last: F4 (the artillery) or F1 (MCCMK_consolePage)
+		if ((missionNamespace getVariable ["MCCMK_consolePage", 1]) == 4) then {
+			MCC_Console1Open = false;
+			MCC_Console2Open = false;
+			MCC_Console3Open = false;
+			MCC_Console4Open = true;
+			_nul=[1] execVM MCC_path + "bon_artillery\dialog\openMenu.sqf";
+		} else {
+			_ok = createDialog ("MCC_playerConsole" call MCC_fnc_dialogName);
+		};
 	};
 
 	//access denied
@@ -68,18 +77,10 @@ if (_type == 0) then {											//Opening the conole
 	};
 
 if (_type == 1) then {											//Switching to Artillery
-	_time = time + random 2;
-	while {_time > time && dialog} do {
-		_message = "";
-		_messageFinal = ["C","o","n","n","e","c","t","i","n","g"," ","S","t","e","e","l"," ","R","a","i","n",".",".","."];
-		for "_i" from 0 to (count _messageFinal - 1) do {
-			_message = _message + (_messageFinal select _i);
-			ctrlSetText [9105, _message];
-			sleep 0.05;
-		};
-	};
+	//(MK) no "Connecting Steel Rain..." typed out first: the artillery screen opens straight away
 	if (dialog) then {
 		closedialog 0;
+		MCCMK_consolePage = 4;	//(MK) reopens on this page next time
 		MCC_Console1Open = false;
 		MCC_Console2Open = false;
 		MCC_Console3Open = false;

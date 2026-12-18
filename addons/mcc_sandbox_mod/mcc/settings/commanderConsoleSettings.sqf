@@ -91,14 +91,14 @@
     true
 ] call CBA_Settings_fnc_init;
 
-//(MK) a waypoint given from the MCC console (Way Points window): does the group stay commandable? (MCC's own rule takes
-//it off the commander)
+//(MK) a waypoint given from the MCC console (Way Points window): does the group stay commandable? On by default (MCC's
+//own rule takes it off the commander)
 [
     "MCCMK_wpKeepCommandable",
     "CHECKBOX",
-    ["MCC console waypoints keep groups commandable", "Off (as MCC): a waypoint given from the MCC console's Way Points\nwindow takes the group off the side's commander - it is no longer\ncommandable, leaves High Command and loses its (P).\nOn: the group takes the waypoint and stays commandable."],
+    ["MCC console waypoints keep groups commandable", "On: a group given a waypoint from the MCC console's Way Points\nwindow takes it and stays commandable.\nOff (as the original MCC): the waypoint takes the group off the\nside's commander - it is no longer commandable, leaves High\nCommand and loses its (P)."],
     ["MCCMK Commander Console", "Tracking"],
-    false,
+    true,
     true
 ] call CBA_Settings_fnc_init;
 
@@ -396,6 +396,15 @@
 ] call CBA_Settings_fnc_init;
 
 [
+    "MCCMK_sarMax",
+    "SLIDER",
+    ["Rescue craft at once", "How many rescue helicopters and boats a side can have out\nat once, counted until they have left the map. A second\nhelicopter for people a full one left behind always comes."],
+    ["MCCMK Commander Console", "Search and rescue"],
+    [1, 3, 2, 0],
+    true
+] call CBA_Settings_fnc_init;
+
+[
     "MCCMK_sarClimbSpeed",
     "SLIDER",
     ["Rope climb speed", "Metres a second up a rescue rope (1 = a realistic climb,\n2-3 = more like being winched)."],
@@ -437,15 +446,6 @@
     ["Scuttle time (boats)", "Minutes a scuttled boat takes to flood (a boat floating\nupright ignores the game's leak, so it's flooded a little\nat a time; full and still afloat: it goes down)."],
     ["MCCMK Commander Console", "Water"],
     [1, 30, 5, 0],
-    true
-] call CBA_Settings_fnc_init;
-
-[
-    "MCCMK_ropeAnim",
-    "LIST",
-    ["Rope animation", "Harness: Advanced Rappelling (ships with MCC MK) - a rope\nper man, swinging with the rotor wash and the wind;\nplayers hold S to go down (Shift faster), W to climb up;\nAI go by themselves. Also 'Request pickup rope' and\n'Pickup rope: my squad'. Ladder: MCC's own (vanilla pose)."],
-    ["MCCMK Commander Console", "Ropes"],
-    [[0, 1], ["Harness (Advanced Rappelling)", "Ladder (vanilla)"], 0],
     true
 ] call CBA_Settings_fnc_init;
 

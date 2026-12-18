@@ -131,7 +131,7 @@ class MCC_3DCargoGenControls:MCC_RscControlsGroup
 			x = 0.183334 * safezoneW;
 			y = 0.186927 * safezoneH;
 			w = 0.0286458 * safezoneW;
-			h = 0.0274893 * safezoneH;
+			h = 0.0219914 * safezoneH;
 			class TextPos {left = 0; top = "((0.0274893 * safezoneH - (((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)) / 2) max 0"; right = 0; bottom = 0;};	//text centred at this height
 		};  
 		
@@ -145,7 +145,7 @@ class MCC_3DCargoGenControls:MCC_RscControlsGroup
 			x = 0.183334 * safezoneW;
 			y = 0.23091 * safezoneH;
 			w = 0.0286458 * safezoneW;
-			h = 0.0274893 * safezoneH;
+			h = 0.0219914 * safezoneH;
 			class TextPos {left = 0; top = "((0.0274893 * safezoneH - (((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)) / 2) max 0"; right = 0; bottom = 0;};	//text centred at this height
 		};  
 		
@@ -158,7 +158,7 @@ class MCC_3DCargoGenControls:MCC_RscControlsGroup
 			x = 0.183334 * safezoneW;
 			y = 0.274893 * safezoneH;
 			w = 0.0286458 * safezoneW;
-			h = 0.0274893 * safezoneH;
+			h = 0.0219914 * safezoneH;
 			class TextPos {left = 0; top = "((0.0274893 * safezoneH - (((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)) / 2) max 0"; right = 0; bottom = 0;};	//text centred at this height
 		};  
 		
@@ -172,7 +172,7 @@ class MCC_3DCargoGenControls:MCC_RscControlsGroup
 			x = 0.332292 * safezoneW;
 			y = 0.472816 * safezoneH;
 			w = 0.0572917 * safezoneW;
-			h = 0.0274893 * safezoneH;
+			h = 0.0219914 * safezoneH;
 			class TextPos {left = 0; top = "((0.0274893 * safezoneH - (((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)) / 2) max 0"; right = 0; bottom = 0;};	//text centred at this height
 		}; 
 
@@ -215,7 +215,7 @@ class MCC_3DCargoGenControls:MCC_RscControlsGroup
 			x = 0.1875 * safezoneW;
 			y = 0.472816 * safezoneH;
 			w = 0.042 * safezoneW;
-			h = 0.0274893 * safezoneH;
+			h = 0.0219914 * safezoneH;
 			class TextPos {left = 0; top = "((0.0274893 * safezoneH - (((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)) / 2) max 0"; right = 0; bottom = 0;};	//text centred at this height
 		};
 		class boxPresetLoad: MCCBTN_S
@@ -227,7 +227,7 @@ class MCC_3DCargoGenControls:MCC_RscControlsGroup
 			x = 0.2325 * safezoneW;
 			y = 0.472816 * safezoneH;
 			w = 0.042 * safezoneW;
-			h = 0.0274893 * safezoneH;
+			h = 0.0219914 * safezoneH;
 			class TextPos {left = 0; top = "((0.0274893 * safezoneH - (((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)) / 2) max 0"; right = 0; bottom = 0;};	//text centred at this height
 		};
 		class boxPresetDelete: MCCBTN_S
@@ -239,7 +239,7 @@ class MCC_3DCargoGenControls:MCC_RscControlsGroup
 			x = 0.2775 * safezoneW;
 			y = 0.472816 * safezoneH;
 			w = 0.051 * safezoneW;
-			h = 0.0274893 * safezoneH;
+			h = 0.0219914 * safezoneH;
 			class TextPos {left = 0; top = "((0.0274893 * safezoneH - (((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.7)) / 2) max 0"; right = 0; bottom = 0;};	//text centred at this height
 		};
 	 };

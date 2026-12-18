@@ -31,7 +31,7 @@ switch (_type) do
 		_rain 		=  sliderPosition ((uiNamespace getVariable "MCC_groupGen_Dialog") displayCtrl 11);	//Set rain
 		_wind 		=  sliderPosition ((uiNamespace getVariable "MCC_groupGen_Dialog") displayCtrl 14);	//Set wind
 		_Waves 		=  sliderPosition ((uiNamespace getVariable "MCC_groupGen_Dialog") displayCtrl 13);	//Set wind
-		_time		= (sliderPosition ((uiNamespace getVariable "MCC_groupGen_Dialog") displayCtrl 11225))*600;	//Set over time
+		_time		= (sliderPosition ((uiNamespace getVariable "MCC_groupGen_Dialog") displayCtrl 11225))*360;	//Set over time (MK: up to 60 minutes, as its tooltip says - it was up to 100)
 
 		_weather	= [_overcast, _wind, _Waves, _rain, _overcast, _fogLevel,_time];
 		_nul=[_type, _weather] execVM MCC_path +"mcc\general_scripts\time.sqf";

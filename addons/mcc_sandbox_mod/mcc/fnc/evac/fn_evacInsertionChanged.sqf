@@ -1,7 +1,10 @@
 params [["_ctrl", controlNull, [controlNull]], ["_index", -1, [0]], ["_where", "cc", [""]]];
 if (isNull _ctrl || {_index < 0}) exitWith {};
+if (missionNamespace getVariable ["MCC_debug", false]) then {diag_log format ["MCC MK evac: insertion chosen (%1 console) - %2", _where, _ctrl lbText _index]};	//(MK) debug
 //(MK) the Hover height box beside Flight Height, for the insertions that hover (MCCMK_fnc_hoverCombo)
-[ctrlParent _ctrl, [44, 9101] select (_where == "cc"), (_ctrl lbText _index) in ["Hover", "Fast-Rope", "Rope extraction"], (_ctrl lbText _index) == "Hover"] call MCCMK_fnc_hoverCombo;
+[ctrlParent _ctrl, [44, 9101] select (_where == "cc"), (_ctrl lbText _index) in ["Hover", "Precise Move", "Fast-Rope", "Rope extraction"], (_ctrl lbText _index) in ["Hover", "Precise Move"], (_ctrl lbText _index) == "Fast-Rope"] call MCCMK_fnc_hoverCombo;
+//(MK) a panel refilling its list (MCCMK_evacInsQuiet): the Hover height box is set above, nothing is remembered or done
+if (uiNamespace getVariable ["MCCMK_evacInsQuiet", false]) exitWith {};
 private _key = ["MCC_mccEvacInsertion", "MCC_ccEvacInsertion"] select (_where == "cc");
 if ((_ctrl lbText _index) != "RTB") exitWith {profileNamespace setVariable [_key, _ctrl lbText _index]};
 private _d = ctrlParent _ctrl;
@@ -24,14 +27,14 @@ _ctrl lbSetCurSel _sel;
 if (isNull _evac || {!alive _evac}) exitWith {["No evac selected"] call MCCMK_fnc_hint};
 private _start = _evac getVariable ["MCC_evacStartPos", []];
 if (count _start < 2) exitWith {["This evac has no start position"] call MCCMK_fnc_hint};
-if !(_evac isKindOf "Helicopter") then {_height = 5000};
+if !([_evac] call MCCMK_fnc_evacFlies) then {_height = 5000};
 private _lp = _start;
 private _onPad = true;
-if (_evac isKindOf "Helicopter") then {
+if ([_evac] call MCCMK_fnc_evacFlies) then {
 	private _r = [_evac, _start] call MCCMK_fnc_evacLandPos;
 	_lp = _r select 0;
 	_onPad = _r select 1;
 };
 [[_lp], _height, 1, [netid _evac, _evac]] remoteExec ["MCC_fnc_evacMove", _evac, false];
-[if (_onPad) then {"Evac returning to its start position"} else {format ["Evac will land at grid %1, %2 m from its start position - the start position is blocked.", mapGridPosition _lp, round (_lp distance2D _start)]}] call MCCMK_fnc_hint;
+[if (_onPad) then {"Evac is RTB"} else {format ["Evac will land at grid %1, %2 m from its start position - the start position is blocked.", mapGridPosition _lp, round (_lp distance2D _start)]}] call MCCMK_fnc_hint;
 if (_where == "cc") then {[2030] call MCC_fnc_consoleFolderClose};

@@ -25,6 +25,7 @@ switch (tolower _state) do
 
 	case "update":
 	{
+		if (isNull _module) exitWith {};	//(MK) deleted meanwhile (its mission deleted): no task to update - its name would be empty
 
 		private _owners = _module getVariable ["RscAttributeOwners",true];
 		private _taskName = _module getVariable ["taskName",""];

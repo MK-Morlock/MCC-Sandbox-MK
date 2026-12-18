@@ -89,6 +89,14 @@ if (_isCommander) then
 	if ((lbSize _ctrlListBox) == 0) then {
 		ctrlSetText [BON_ARTY_SUMMARY, "No artillery yet.\n\nAdd a battery in the MCC console's Artillery, or put a gunner from a commandable group in an artillery vehicle."];
 	};
+	//(MK) the gun (or battery) chosen last time, selected again - with its Type (bon_arti_func_dlgUpdate)
+	MCCMK_artyRange = [];
+	(missionNamespace getVariable ["MCCMK_artyRemember", []]) params [["_rData", ""], ["_rVal", -1], ["_rVeh", objNull]];
+	private _rIdx = -1;
+	for "_r" from 0 to ((lbSize _ctrlListBox) - 1) do {
+		if (_rIdx < 0 && {if (_rData == "vr") then {(_ctrlListBox lbData _r) == "vr" && {(_ctrlListBox lbValue _r) == _rVal}} else {!isNull _rVeh && {(vehicle (MCCMK_artyList param [_r, objNull])) isEqualTo _rVeh}}}) then {_rIdx = _r};
+	};
+	if (_rIdx >= 0) then {_ctrlListBox lbSetCurSel _rIdx};
 	[_ctrlListBox] spawn {
 		disableSerialization;
 		params ["_lb"];
@@ -177,3 +185,7 @@ if(not isNil "arty_LastData") then
 	sliderSetPosition [BON_ARTY_HEIGHT,(arty_LastData select 4)]; //height_disp
 	ctrlSetText [BON_ARTY_DELAYEDIT,format["%1",arty_LastData select 5]]; //firedelay
 };
+//(MK) a ruler line drawn on this map or the Commander console's (F1): its cross is the target
+if ((missionNamespace getVariable ["MCCMK_rulerLine", []]) isNotEqualTo []) then {["texts"] call MCCMK_fnc_mapMarks};
+//(MK) numbers typed into the Observer / Direction / Distance boxes move the line and its cross to match
+{(_artidialog displayCtrl _x) ctrlAddEventHandler ["EditChanged", {["boxes"] call MCCMK_fnc_mapMarks}]} forEach [BON_ARTY_XRAYEDIT, BON_ARTY_YANKEEEDIT, BON_ARTY_DIRECTION, BON_ARTY_DISTANCE];

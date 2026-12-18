@@ -82,7 +82,6 @@ private _in = (crew _heli) select {isPlayer _x};
 private _grp = group (driver _heli);
 if (_spot isEqualTo []) exitWith {
 	if (_in isNotEqualTo []) then {[_heli, format ["No clear spot to set the %1 down - holding with it.", _name]] remoteExec ["vehicleChat", _in]};
-	["INFO", "evac", "sling load: no clear spot within 400 m to set %1 down before landing - holding with it", [typeOf _load]] call MCC_fnc_log;
 	for "_i" from (count (waypoints _grp)) - 1 to 1 step -1 do {deleteWaypoint [_grp, _i]};
 	false
 };
@@ -93,7 +92,7 @@ _heli setVariable ["MCCMK_ropePosId", (_heli getVariable ["MCCMK_ropePosId", 0])
 [_heli] remoteExec ["MCCMK_fnc_heliHold", _heli];
 _heli land "NONE";
 private _low = (_heli distance2D _spot) < 600;
-if (_low) then {_heli flyInHeight 40};
+if (_low) then {_heli flyInHeight 40; _heli setVariable ["MCCMK_evacPhase", [_orderId, "", -1]]};
 for "_i" from (count (waypoints _grp)) - 1 to 0 step -1 do {deleteWaypoint [_grp, _i]};
 private _fromP = getPosATL _heli;
 private _past = if ((_fromP distance2D _spot) > 5) then {_spot getPos [90, _fromP getDir _spot]} else {_spot};
@@ -109,11 +108,10 @@ private _tMax = time + 1500;
 waitUntil {
 	sleep 0.5;
 	if (!(call _current) || {!alive _heli} || {!alive (driver _heli)} || {isNull (getSlingLoad _heli)} || {time > _tMax}) exitWith {true};
-	if (!_low && {(_heli distance2D _spot) < 600}) then {_low = true; _heli flyInHeight 40};
+	if (!_low && {(_heli distance2D _spot) < 600}) then {_low = true; _heli flyInHeight 40; _heli setVariable ["MCCMK_evacPhase", [_orderId, "", -1]]};
 	if ((_heli distance2D _spot) < 150 && {(abs (speed _heli)) < 10}) then {
 		if (_tSlow < 0) then {_tSlow = time};
 		if ((time - _tSlow) > 2) then {
-			["INFO", "evac", "sling load: %1 stopped %2 m from the set-down spot, %3 m up - coming down to set %4 down before landing", [typeOf _heli, round (_heli distance2D _spot), round ((getPos _heli) select 2), typeOf _load]] call MCC_fnc_log;
 			[_heli, _orderId, _spot] call MCCMK_fnc_slingLower;
 			private _t3 = time + 95;
 			waitUntil {sleep 0.5; !(call _current) || {!alive _heli} || {!alive (driver _heli)} || {isNull (getSlingLoad _heli)} || {time > _t3}};
@@ -127,7 +125,6 @@ if !(call _current) exitWith {false};
 if (!alive _heli || {!alive (driver _heli)}) exitWith {false};
 if (!_down) exitWith {
 	if (_in isNotEqualTo []) then {[_heli, format ["Could not set the %1 down - holding with it.", _name]] remoteExec ["vehicleChat", _in]};
-	["INFO", "evac", "sling load: %1 not set down before landing - holding with it", [typeOf _load]] call MCC_fnc_log;
 	false
 };
 for "_i" from (count (waypoints _grp)) - 1 to 1 step -1 do {deleteWaypoint [_grp, _i]};

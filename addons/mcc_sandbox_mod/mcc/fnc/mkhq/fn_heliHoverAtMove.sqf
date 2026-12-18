@@ -1,6 +1,6 @@
 /*
 	MCCMK_fnc_heliHoverAtMove - (MK) a copy of MCCMK_fnc_heliHoverAt (below, as it is) for the Evac's Hover and Precise
-	Landing and the Commander Console's rope extraction, with one change: at the takeover the pilot's move order is the
+	Landing, the Commander Console's rope extraction and a rope pickup over a boat, with one change: at the takeover the pilot's move order is the
 	SPOT itself, not where he is. On a short move (an Evac already hovering, sent a few tens of metres) the takeover
 	comes at once - close and slow already - and an order to stay where he is would hold him to the OLD spot, leaning
 	back towards it all the way. The rescue keeps MCCMK_fnc_heliHoverAt
@@ -18,7 +18,7 @@
 	The height is measured from the ground - or from the top of whatever stands on the spot (a roof, trees), so a low
 	choice can't put it into something; from the sea; or from an object's deck. 5 m at the lowest (3 m asked for: 3 m).
 */
-params [["_h", objNull], ["_spot", [0, 0, 0]], ["_hover", 20], ["_cond", {true}]];
+params [["_h", objNull], ["_spot", [0, 0, 0]], ["_hover", 25], ["_cond", {true}], ["_pilotHt", false]];	//(MK) the height left to the pilot (a rope pickup over a boat)
 if (isNull _h || {!alive _h}) exitWith {false};
 private _isObj = _spot isEqualType objNull;
 _hover = _hover max 3;
@@ -59,7 +59,11 @@ if (!alive _h || {!(call _cond)}) exitWith {false};
 private _g = group (driver _h);
 for "_w" from ((count (waypoints _g)) - 1) to 0 step -1 do {deleteWaypoint [_g, _w]};
 // (MK, this copy) and the order still standing replaced by one to the SPOT itself - he heads the way he is carried
+//(MK) not on a rope pickup over a boat: there the pilot is ordered to STOP as the hold starts (MCCMK_fnc_heliHold) - left
+// a move order, he brakes and overshoots at its point, against the carry, and it is minutes before it is held
+if !(_pilotHt && {_isObj}) then {
 _h doMove (if (_isObj) then {getPos _spot} else {[_spot select 0, _spot select 1, 0]});
+};
 private _hold = _spot;
 if (!_isObj) then {
 	private _gz = (getTerrainHeightASL _spot) max 0;
@@ -69,11 +73,13 @@ if (!_isObj) then {
 	_h setVariable ["MCCMK_hoverBase", _base];
 };
 _h flyInHeight (_hover max 5);
-[_h, _hold, _hover] remoteExec ["MCCMK_fnc_heliHold", _h];
+[_h, _hold, _hover, _pilotHt] remoteExec ["MCCMK_fnc_heliHold", _h];
 // (MK) THE PILOT'S HEIGHT MATCHED TO THE HOVER'S: once it has settled, how far the helicopter sits from the height the
 // hover wants is measured, and the pilot's flying height moved by that much, twice - the pilot and the hover measured
 // height differently.
-[_h, (_hold select 2) + _hover, (_hover max 5)] spawn {
+// (MK) a boat: measured from its deck, as the hold is (its height + 1 m)
+if (!_pilotHt) then {	//(MK) the height left to the pilot: nothing to match
+[_h, (if (_isObj) then {((getPosASL _spot) select 2) + 1} else {_hold select 2}) + _hover, (_hover max 5)] spawn {
 	params ["_h", "_wantASL", "_fly"];
 	// (MK) ONLY ONCE HELD over the spot, twice; not below 6 m under the hover height asked for, and never once it starts
 	// down onto the water
@@ -91,6 +97,7 @@ _h flyInHeight (_hover max 5);
 		};
 		sleep 4;
 	};
+};
 };
 private _th = time + 30;
 waitUntil {sleep 0.5; !alive _h || {!(call _cond)} || {time > _th} || {(_h getVariable ["MCCMK_holdState", ""]) isEqualTo "hold"}};

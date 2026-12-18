@@ -32,14 +32,6 @@ switch (_type) do {
 		_array = missionNameSpace getVariable [_arrayName,[]];
 		// Taru supply pods (MK): listed after the earned airdrops
 		private _podIdx = (lbCurSel MCC_ConsoleAirdropAvailableTextBox_IDD) - (count _array);
-		private _lc = lbCurSel MCC_ConsoleAirdropAvailableTextBox_IDD;
-		private _le = _array param [_lc max 0, [[[]], [], 0]];
-		private _lw = switch (true) do {
-			case (_podIdx >= 0 && {_podIdx < 5}): {format ["Taru pod %1", _podIdx]};
-			case (count _array == 0): {"nothing to call"};
-			default {format ["%1 - %2", (((_le select 0) param [0, []]) apply {getText (configFile >> "CfgVehicles" >> _x >> "displayName")}) joinString ", ", ["parachute", "slingload"] select ((_le param [2, 0]) isEqualTo 1)]};
-		};
-		["INFO", "supply drop", "console: list choice %1 - %2 (%3 drop(s) on the %4 list)", [_lc, _lw, count _array, side player]] call MCC_fnc_log;
 		if (_podIdx >= 0 && {_podIdx < 5}) exitWith {[_podIdx] spawn MCCMK_fnc_podRequest};
 
 		if (count _array > 0) then {

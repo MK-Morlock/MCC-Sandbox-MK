@@ -1,6 +1,6 @@
 /*
 	MCCMK_fnc_factionFilter - narrows a faction list (the MCC console's, display 2994, or the 3D editor's, 8000) by side
-	(the console's side buttons, remembered in the profile) and by search text (any part of the name). Each row carries
+	(the console's side buttons, remembered in the profile) and by search text (a word of the name starting with it). Each row carries
 	its faction's number in U_FACTIONS (lbData), which faction.sqf reads, so the chosen faction is never changed by the
 	list being narrowed. [mode: "side" / "text" / "apply", value, display]
 */
@@ -38,7 +38,7 @@ private _cur = missionNamespace getVariable ["MCC_faction_index", 0];
 private _all = missionNamespace getVariable ["U_FACTIONS", []];
 private _match = {
 	params ["_name", "_sn"];
-	(_side == "ALL" || {(toUpper _sn) == _side}) && {_txt == "" || {((toLower _name) find _txt) >= 0}}
+	(_side == "ALL" || {(toUpper _sn) == _side}) && {[_name, _txt] call MCCMK_fnc_wordMatch}
 };
 private _rows = [];
 {
@@ -53,7 +53,10 @@ if (_rows isEqualTo []) then {_rows = [_cur]};
 	_c lbSetData [_i, str _x];
 	if (_x == _cur) then {_sel = _i};
 } forEach _rows;
-// typing jumps to the first match (unless the current faction is a match)
+// typing jumps to the first name starting with the text (unless the current faction does), else the current, else the first
+if (_txt != "" && {_sel < 0 || {((toLower (_c lbText _sel)) find _txt) != 0}}) then {
+	for "_i" from 0 to ((lbSize _c) - 1) do {if (((toLower (_c lbText _i)) find _txt) == 0) exitWith {_sel = _i}};
+};
 if (_sel < 0) then {_sel = 0};
 _c lbSetCurSel _sel;
 uiNamespace setVariable ["MCCMK_factionFilling", false];

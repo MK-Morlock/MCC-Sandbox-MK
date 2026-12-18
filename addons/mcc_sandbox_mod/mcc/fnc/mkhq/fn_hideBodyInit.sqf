@@ -1,4 +1,4 @@
-if !(call MCCMK_fnc_mccActive) exitWith {_this spawn {waitUntil {sleep 2; call MCCMK_fnc_mccActive}; _this call MCCMK_fnc_hideBodyInit}};
+if !(["MCCMK_hideBodyMode", 1] call MCCMK_fnc_featureOn) exitWith {[_this, "MCCMK_hideBodyMode", 1, "MCCMK_fnc_hideBodyInit"] spawn MCCMK_fnc_featureWait};
 /*
 	MCCMK_fnc_hideBodyInit - "Hide body" on any dead body (players' too): the medic animation, then Arma's own hideBody -
 	the body sinks into the ground and is gone (the game decides what happens to the dropped weapons). Within 3 m, on
@@ -6,10 +6,12 @@ if !(call MCCMK_fnc_mccActive) exitWith {_this spawn {waitUntil {sleep 2; call M
 	(postInit, every player)
 */
 if (!hasInterface) exitWith {};
+if (!isNil "MCCMK_hbStarted") exitWith {};
+MCCMK_hbStarted = true;
 
 MCCMK_fnc_hideBodyOk = {
 	params ["_b", "_u"];
-	!isNull _b && {_b isKindOf "CAManBase"} && {!alive _b} && {isNull (attachedTo _b)} && {(vehicle _b) isEqualTo _b}
+	(["MCCMK_hideBodyMode", 1] call MCCMK_fnc_featureOn) && {!isNull _b} && {_b isKindOf "CAManBase"} && {!alive _b} && {isNull (attachedTo _b)} && {(vehicle _b) isEqualTo _b}
 		&& {(vehicle _u) isEqualTo _u} && {(_u distance _b) < 3}
 };
 MCCMK_fnc_hideBodyDo = {

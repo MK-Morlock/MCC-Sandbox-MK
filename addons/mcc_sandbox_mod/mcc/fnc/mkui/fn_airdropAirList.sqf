@@ -59,7 +59,7 @@ if ((missionNamespace getVariable ["MCC_airdropIsParachute", 0]) == 1) then {_li
 	};
 };
 private _find = toLower (trim (ctrlText (_d displayCtrl 1040)));
-if (_find != "") then {_list = _list select {((toLower (_x select 1)) find _find) >= 0}};
+if (_find != "") then {_list = _list select {[_x select 1, _find] call MCCMK_fnc_wordMatch}};	//(MK) a word starting with the text
 private _want = MCCMK_adMem getOrDefault ["air", ""];
 private _c = _d displayCtrl 1038;
 lbClear _c;
@@ -73,4 +73,7 @@ private _selAuto = 0;
 	if (_cl == _want) then {_sel = _i};
 	if (_cl == _auto) then {_selAuto = _i};
 } forEach _list;
-if (count _list > 0) then {_c lbSetCurSel ([[_sel, _selAuto] select (_sel < 0), 0] select (_find != ""))};
+//(MK) typed: the first name starting with the text (else the first row)
+private _first = 0;
+if (_find != "") then {for "_i" from 0 to ((lbSize _c) - 1) do {if (((toLower (_c lbText _i)) find _find) == 0) exitWith {_first = _i}};};
+if (count _list > 0) then {_c lbSetCurSel ([[_sel, _selAuto] select (_sel < 0), _first] select (_find != ""))};

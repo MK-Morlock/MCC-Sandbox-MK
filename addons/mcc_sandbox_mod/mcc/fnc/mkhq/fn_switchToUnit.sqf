@@ -6,7 +6,6 @@ if (isNull _u && {!isNull _from} && {_from != player} && {alive _from} && {!isPl
 	selectPlayer _from;
 	MCCMK_switchFrom = objNull;
 	[format ["Back to %1.", name _from]] call MCCMK_fnc_hint;
-	["INFO", "switch to unit", "%1 -> %2 (switched back)", [name _old, name _from]] call MCC_fnc_log;
 };
 private _why = call {
 	if (isNull _u) exitWith {"Select one squad member with an F key first."};
@@ -20,7 +19,6 @@ private _why = call {
 };
 if (_why != "") exitWith {
 	[_why] call MCCMK_fnc_hint;
-	["INFO", "switch to unit", "refused: %1", [_why]] call MCC_fnc_log;
 };
 private _old = player;
 selectPlayer _u;
@@ -29,4 +27,3 @@ if (isNil "MCCMK_switchWarned") then {
 	MCCMK_switchWarned = true;
 	[format ["You are now %1. Some mission scripts and mods follow your original soldier, not this one - switch back with Ctrl+U.", name _u]] call MCCMK_fnc_hint;
 };
-["INFO", "switch to unit", "%1 -> %2 (scripted switch)", [name _old, name _u]] call MCC_fnc_log;

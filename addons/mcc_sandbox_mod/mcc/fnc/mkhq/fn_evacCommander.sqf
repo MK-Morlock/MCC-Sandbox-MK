@@ -1,5 +1,5 @@
 params [["_h", objNull, [objNull]], ["_range", 1000]];
-if (!alive _h || {!(_h isKindOf "Helicopter")}) exitWith {};
+if (!alive _h || {!([_h] call MCCMK_fnc_evacFlies)}) exitWith {};
 private _pilot = driver _h;
 if (isNull _pilot || {!alive _pilot} || {isPlayer _pilot}) exitWith {};
 private _known = [];

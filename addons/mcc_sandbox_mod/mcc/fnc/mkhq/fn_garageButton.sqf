@@ -22,10 +22,11 @@ switch (true) do {
 		private _idc = if (_n == "HVT") then {56} else {49 + (parseNumber _n)};
 		private _list = if (_n == "HVT") then {missionNamespace getVariable ["MCC_convoyHVTcar", []]} else {missionNamespace getVariable ["U_GEN_CAR", []]};
 		private _i = lbCurSel (_d displayCtrl _idc);
+		if (_n != "HVT" && {_i >= 0}) then {_i = (_d displayCtrl _idc) lbValue _i};	//(MK) the cars are A to Z: the row's place in U_GEN_CAR
 		if (_i >= 0 && {_i < count _list}) then {_cls = (_list select _i) param [1, ""]};
 	};
 	default {
-		private _br = lbCurSel (_d displayCtrl 3010);
+		private _br = [] call MCCMK_fnc_spawnKind;
 		if ((lbCurSel (_d displayCtrl 3012)) == 1 || {_br in [0, 7]} || {_br < 0}) exitWith {};
 		private _list = missionNamespace getVariable [["U_GEN_SOLDIER", "U_GEN_CAR", "U_GEN_TANK", "U_GEN_MOTORCYCLE", "U_GEN_HELICOPTER", "U_GEN_AIRPLANE", "U_GEN_SHIP", "U_AMMO"] select _br, []];
 		private _row = call MCCMK_fnc_classRow;

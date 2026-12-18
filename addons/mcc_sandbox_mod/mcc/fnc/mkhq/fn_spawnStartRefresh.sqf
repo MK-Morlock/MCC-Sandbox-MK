@@ -10,7 +10,7 @@ if (_where == "panel") then {
 	if (isNull _d) exitWith {};
 	private _c = _d displayCtrl 3091;
 	if (isNull _c) exitWith {};
-	private _br = lbCurSel (_d displayCtrl 3010);
+	private _br = [] call MCCMK_fnc_spawnKind;
 	if ((lbCurSel (_d displayCtrl 3012)) == 1 || {!(_br in [4, 5])}) exitWith {};
 	private _list = missionNamespace getVariable [["U_GEN_HELICOPTER", "U_GEN_AIRPLANE"] select (_br == 5), []];
 	private _row = call MCCMK_fnc_classRow;
@@ -25,10 +25,16 @@ if (_where == "panel") then {
 } else {
 	private _d = uiNamespace getVariable ["MCC3D_Dialog", displayNull];
 	if (isNull _d) exitWith {};
-	private _ty = _d displayCtrl 8001;
-	private _tt = if (isNull _ty) then {""} else {_ty lbText (lbCurSel _ty)};
-	(_d displayCtrl 8036) ctrlShow (_tt in ["Helicopter", "Fixed-wing"]);
-	(_d displayCtrl 8048) ctrlShow (_tt in ["Vehicles", "Tracked/Static", "Motorcycle", "Boat"]);
+	//(MK) by the chosen class itself (the Type list is editor categories): Start for an aircraft, Lights for a ground
+	// vehicle or boat, under the same label (8051); neither for anything else
+	private _cls3 = missionNamespace getVariable ["mcc_spawnname", ""];
+	if !(_cls3 isEqualType "") then {_cls3 = ""};
+	private _veh3 = ((missionNamespace getVariable ["mcc_spawntype", ""]) isEqualTo "VEHICLE") && {isClass (configFile >> "CfgVehicles" >> _cls3)};
+	private _air3 = _veh3 && {_cls3 isKindOf "Air"};
+	(_d displayCtrl 8036) ctrlShow _air3;
+	(_d displayCtrl 8048) ctrlShow (_veh3 && {!_air3});
+	(_d displayCtrl 8051) ctrlShow _veh3;
+	(_d displayCtrl 8051) ctrlSetText (["Lights", "Start"] select _air3);
 	private _c = _d displayCtrl 8036;
 	if (isNull _c) exitWith {};
 	private _cls = missionNamespace getVariable ["mcc_spawnname", ""];

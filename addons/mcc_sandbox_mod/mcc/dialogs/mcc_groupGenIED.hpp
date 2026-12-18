@@ -300,7 +300,7 @@ class MCC_IEDDialogControls:MCC_RscControlsGroup
 			y = 0.046000* safezoneH;
 			w = 0.287646* safezoneW;
 			h = 0.020000* safezoneH;
-			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.58)";
+			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";	//(MK) the setting names' size
 		};
 		class MCC_trapsExplainTittle2: MCC_RscText
 		{
@@ -311,7 +311,7 @@ class MCC_IEDDialogControls:MCC_RscControlsGroup
 			y = 0.076000* safezoneH;
 			w = 0.287646* safezoneW;
 			h = 0.020000* safezoneH;
-			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.58)";
+			sizeEx = "(((((safezoneW / safezoneH) min 1.2) / 1.2) / 25) * 0.72)";	//(MK) the setting names' size
 		};
 		class MCC_trapsCloseButton: MCCBTN_S
 		{

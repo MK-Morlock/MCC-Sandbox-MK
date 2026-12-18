@@ -89,7 +89,7 @@ if (count _dd == 2) then {["set", _dd select 0, _spots] remoteExec ["MCCMK_fnc_d
 		for "_w" from (count waypoints _g) - 1 to 0 step -1 do {deleteWaypoint [_g, _w]};
 		_h flyInHeight 50;
 		//(MK) down to its hover height on the way in (MCCMK_fnc_heliGlide), not after it has stopped
-		[_h, _spot, 50, ((missionNamespace getVariable ["MCCMK_wpHover", 20]) max 5) min 50] spawn MCCMK_fnc_heliGlide;
+		[_h, _spot, 50, ((missionNamespace getVariable ["MCCMK_wpHover", 25]) max 5) min 50] spawn MCCMK_fnc_heliGlide;
 		{private _w = _g addWaypoint [_x, 0]; _w setWaypointType "MOVE"; _w setWaypointBehaviour "CARELESS"; _w setWaypointCombatMode "BLUE"; _w setWaypointSpeed "FULL"; _w setWaypointCompletionRadius 200} forEach _route;
 		// the Evac's way: the last waypoint ON the rope point (10 m), full speed; the rope sequence once it has arrived
 		_h setVariable ["wp_complete", false];

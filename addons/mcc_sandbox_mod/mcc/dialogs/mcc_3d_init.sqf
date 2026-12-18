@@ -38,22 +38,18 @@ ctrlMapAnimCommit ((uiNamespace getVariable "MCC3D_Dialog") displayCtrl 0);
 uiNamespace setVariable ["MCCMK_factionText_8000", ""];
 ["apply", "", 8000] call MCCMK_fnc_factionFilter;
 
-_comboBox = _mccdialog displayCtrl MCC_UNIT_TYPE;		//fill combobox CFG unit
-lbClear _comboBox;
-{
-	_displayname =  _x;
-	_index = _comboBox lbAdd _displayname;
-	_comboBox lbSetValue [_index, _forEachIndex];
-	if (_forEachIndex == 0) then {
-		private _g = _comboBox lbAdd "Infantry Groups";
-		_comboBox lbSetValue [_g, 999];
-	};
-} foreach ["Infantry", "Vehicles", "Tracked/Static", "Motorcycle", "Helicopter", "Fixed-wing", "Boat", "D.O.C", "Ammo", "Objects (Fortifications)", "Objects (Dead Bodies)", "Objects (Furniture)",
-			"Objects (Market)", "Objects (Construction)", "Objects (Signs)", "Objects (Flags)", "Objects (Military)","Objects (Small)", "Objects (Wrecks)", "Objects (Submerged)", "Objects (Tents)","Objects (Garbage)","Objects (Lamps)",
-			"Objects (Container)","Objects (Helpers)","Objects (Training)","Mines","Animals","Structures (Airport)","Structures (Military)","Structures (Cultural)","Structures (Walls)","Structures (Infrastructure)","Structures (commercial)",
-			"Structures (Industrial)","Structures (Town)","Structures (Village)","Structures (Fences)","Structures (General)","Backpacks","Intel","Items","Items (Headgear)","Items (Uniforms)","Items (Vests)","Weapons (Accessories)","Weapons (Handguns)",
-			"Weapons (Primary)","Weapons (Secondary)","Respawn Items"];
-_comboBox lbSetCurSel MCC_class_index;
+//(MK) Scope (its own, kept in the profile), the Type and Class Filter texts kept in the profile, then the Type list - Arma's editor
+// categories, the faction's groups, Eden's props, Ammo, Other, D.O.C (mcc_3d_typeFill.sqf / MCCMK_fnc_lists3D)
+private _scC = _mccdialog displayCtrl 8050;
+lbClear _scC;
+{_scC lbAdd _x} forEach ["Faction only", "Faction + DLC", "Faction + mods", "Faction + DLC + mods", "Whole side", "All sides"];
+MCC3D_scopeFill = true;
+_scC lbSetCurSel (((profileNamespace getVariable ["MCCMK_3DScope", 2]) max 0) min 5);
+MCC3D_scopeFill = false;
+(_mccdialog displayCtrl 8049) ctrlSetText (profileNamespace getVariable ["MCCMK_3DFilter", ""]);
+(_mccdialog displayCtrl 8055) ctrlSetText (profileNamespace getVariable ["MCCMK_3DTypeFilter", ""]);
+private _tf = [] execVM (MCC_path + "mcc\dialogs\mcc_3d_typeFill.sqf");
+waitUntil {scriptDone _tf};
 private _behBox = _mccdialog displayCtrl 8034;
 lbClear _behBox;
 {
@@ -69,7 +65,6 @@ _cmdBox lbSetCurSel (if (missionNamespace getVariable ["MCC_3D_cmd", false]) the
 private _searchBox = _mccdialog displayCtrl 8031;
 private _searchText = uiNamespace getVariable ["MCC3D_factionSearchText", ""];
 _searchBox ctrlSetText _searchText;
-if (_searchText != "") then {ctrlSetFocus _searchBox};
 
 _comboBox = _mccdialog displayCtrl MCC_SETTING_EMPTY;		//fill combobox Empty on/off
 lbClear _comboBox;
@@ -96,7 +91,7 @@ _comboBox lbSetCurSel mcc_hc;	//MCC_ZoneLocation_index;
 
 _comboBox = _mccdialog displayCtrl 8048;
 lbClear _comboBox;
-{_comboBox lbAdd _x} forEach ["Arma default", "Off when parked", "DRL"];
+{_comboBox lbAdd _x} forEach ["Default", "Off when parked", "DRL"];
 _comboBox lbSetCurSel ((["", "parked", "drl"] find (missionNamespace getVariable ["MCC_3D_lights", ""])) max 0);
 
 private _mem3D = {

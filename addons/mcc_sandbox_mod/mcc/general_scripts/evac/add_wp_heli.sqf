@@ -16,6 +16,7 @@ if !mcc_isloading then
 {
 	if (mcc_missionmaker == (name player)) then
 	{
+		MCCMK_evacWpPress = (missionNamespace getVariable ["MCCMK_evacWpPress", 0]) + 1;	//(MK) older watchers of these dots let go
 		deletemarkerlocal "evac_marker1";
 		deletemarkerlocal "evac_marker2";
 		deletemarkerlocal "evac_marker3";
@@ -23,7 +24,7 @@ if !mcc_isloading then
 		if (([MCC_EVAC_INSERTION] call MCCMK_fnc_evacLandingIndex) == 7) exitWith {
 			if ((lbCurSel MCC_EVAC_SELECTED) == -1) exitWith {};
 			private _paraEvac = (missionNamespace getvariable [format ["MCC_evacVehicles_%1", call MCC_fnc_evacSide],[]]) param [lbCurSel MCC_EVAC_SELECTED, objNull];
-			if (isNull _paraEvac || {!(_paraEvac isKindOf "Helicopter")}) exitWith {["Paradrop needs a helicopter"] call MCCMK_fnc_hint};
+			if (isNull _paraEvac || {!([_paraEvac] call MCCMK_fnc_evacFlies)}) exitWith {["Paradrop needs a helicopter or a VTOL plane"] call MCCMK_fnc_hint};
 			private _paraHeight = MCC_evacFlyInHight_array select (lbCurSel MCC_EVAC_FLIGHTHIGHT) select 1;
 			MCC_evacFlyInHight_index = lbCurSel MCC_EVAC_FLIGHTHIGHT;
 			private _line = ["wait"] call MCC_fnc_evacParaLine;
@@ -53,7 +54,7 @@ if !mcc_isloading then
 		_evac = _evacVehicles select (lbCurSel MCC_EVAC_SELECTED);
 
 		//Incase we moving helicopter
-		if (_evac iskindof "helicopter") then
+		if ([_evac] call MCCMK_fnc_evacFlies) then
 		{
 			_flyInHight =  MCC_evacFlyInHight_array select (lbCurSel MCC_EVAC_FLIGHTHIGHT) select 1;
 			MCC_evacFlyInHight_index = lbCurSel MCC_EVAC_FLIGHTHIGHT;
@@ -64,6 +65,7 @@ if !mcc_isloading then
 		};
 
 		_landing = [MCC_EVAC_INSERTION] call MCCMK_fnc_evacLandingIndex;	//(MK) by its text: the lists differ
+		if (_flyInHight == 5000 && {_landing == 16}) then {_landing = 0};	//(MK) a car's or boat's Move: the plain move order, engine left alone
 		if (_landing == 14 && {!isNull (getSlingLoad _evac)}) exitWith {["Sling load: this helicopter already carries a load - use Sling load drop first"] call MCCMK_fnc_hint; {deleteMarkerLocal _x} forEach ["evac_marker1", "evac_marker2", "evac_marker3"]};
 		if (_landing == 15 && {isNull (getSlingLoad _evac)}) exitWith {["Sling load drop: nothing is slung under this helicopter"] call MCCMK_fnc_hint; {deleteMarkerLocal _x} forEach ["evac_marker1", "evac_marker2", "evac_marker3"]};
 		if (_landing == 14) exitWith {["open", _evac, _point1, _flyInHight] call MCCMK_fnc_evacSlingPick};
@@ -82,6 +84,8 @@ if !mcc_isloading then
 		else
 		{
 			[[_point1], _flyInHight, _landing, [netid _evac,_evac]] remoteExec ["MCC_fnc_evacMove", _evac, false];
+			//(MK) the dot goes on a newer order, a landing there, or a car / boat arriving (MCCMK_fnc_evacMark)
+			["watch", _evac, _point1, "", ["evac_marker1"], "MCCMK_evacWpPress", MCCMK_evacWpPress] spawn MCCMK_fnc_evacMark;
 		};
 	}
 	else

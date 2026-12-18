@@ -358,6 +358,7 @@ class CP_RscMapControl : RscMapControl
 	scaleMax = 1;
 	scaleMin = 0.001;
 	moveOnEdges = 1;
+	colorOutside[] = {0.439,0.514,0.620,1};	//(MK) beyond the map's edge: the colour of the open sea, not white
 };
 
 class CP_RscSlider

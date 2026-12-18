@@ -1,16 +1,58 @@
-params [["_sel", -1, [0]]];
+params [["_sel", -1, [0]], ["_types", false, [false]]];
 disableSerialization;
+if (missionNamespace getVariable ["MCCMK_adTypeBusy", false]) exitWith {};	//(MK) our own Type list refill fires its event
 isNil {
 	private _d = uiNamespace getVariable ["MCC_groupGen_Dialog", displayNull];
 	if (isNull _d) exitWith {};
 	if (isNil "MCCMK_adMem") then {MCCMK_adMem = createHashMap};
 	if (isNil "MCCMK_massCache") then {MCCMK_massCache = createHashMap};
 	if (isNil "MCCMK_vivCache") then {MCCMK_vivCache = createHashMap};
+	if (isNil "MCCMK_edCat") then {MCCMK_edCat = createHashMap};
 	private _cType = _d displayCtrl 1031;
 	private _cAir = _d displayCtrl 1038;
 	private _c = _d displayCtrl 1032;
+	//(MK) a class's Arma editor category by its display name (MCC's old kind name if it has none - as the Spawn panel)
+	private _fnCat = {
+		params ["_cl", "_fb"];
+		private _n = MCCMK_edCat getOrDefault [_cl, ""];
+		if (_n == "") then {
+			private _sub = getText (configFile >> "CfgVehicles" >> _cl >> "editorSubcategory");
+			if (_sub != "") then {_n = getText (configFile >> "CfgEditorSubcategories" >> _sub >> "displayName")};
+			if (_n == "") then {_n = _fb};
+			MCCMK_edCat set [_cl, _n];
+		};
+		_n
+	};
+	private _vehLists = [["U_GEN_CAR", "Car", "Vehicles"], ["U_GEN_TANK", "Tank", "Tracked/Static"], ["U_GEN_MOTORCYCLE", "", "Motorcycle"], ["U_GEN_SHIP", "Ship", "Boat"]];
+	private _fnVehs = {	//(MK) the faction's cars, tracked vehicles, motorcycles and ships, each checked as its own kind
+		private _out = [];
+		{
+			_x params ["_key", "_kind", "_fb"];
+			{
+				if ((_x isEqualType []) && {(_x select 1) isEqualType ""} && {_kind == "" || {(_x select 1) isKindOf _kind}}) then {_out pushBack [_x, [_x select 1, _fb] call _fnCat]};
+			} forEach (missionNamespace getVariable [_key, []]);
+		} forEach _vehLists;
+		_out
+	};
+	//(MK) _types: (re)fill the Type list first - the editor categories of those vehicles, Ammo and (Slingload only) Taru
+	// Pods, A to Z; each row's data is its category, "\ammo" or "\pods"; the row chosen last is kept
+	if (_types) then {
+		private _keep = MCCMK_adMem getOrDefault ["type", ""];
+		if !(_keep isEqualType "") then {_keep = ""};
+		private _rows = [["Ammo", "\ammo"]];
+		if ((missionNamespace getVariable ["MCC_airdropIsParachute", 0]) == 1) then {_rows pushBack ["Taru Pods", "\pods"]};
+		{_rows pushBackUnique [_x select 1, _x select 1]} forEach (call _fnVehs);
+		_rows = [_rows, [], {toLower (_x select 0)}] call BIS_fnc_sortBy;
+		MCCMK_adTypeBusy = true;
+		lbClear _cType;
+		{_cType lbSetData [_cType lbAdd (_x select 0), _x select 1]} forEach _rows;
+		_cType lbSetCurSel ((_rows findIf {(_x select 1) == _keep}) max 0);
+		MCCMK_adTypeBusy = false;
+	};
 	private _type = if (_sel >= 0) then {_sel} else {lbCurSel _cType};
-	if (_type < 0) exitWith {["INFO", "supply drop", "list: not filled - no type chosen (call %1, type list %2 entries)", [_sel, lbSize _cType]] call MCC_fnc_log};
+	private _row = if (_type >= 0) then {_cType lbData _type} else {""};
+	private _isVeh = !(_row in ["\ammo", "\pods"]);
+	if (_type < 0) exitWith {};
 	private _airI = lbCurSel _cAir;
 	private _air = if (_airI >= 0) then {_cAir lbData _airI} else {""};
 	private _mode = missionNamespace getVariable ["MCC_airdropIsParachute", 0];
@@ -20,10 +62,10 @@ isNil {
 		[3, 0] execVM (MCC_path + "mcc\general_scripts\CAS\airdropReq.sqf");
 		(_d displayCtrl 1037) lbSetCurSel 0;
 	};
-	private _sig = format ["%1|%2|%3", _type, _mode, _air];
+	private _sig = format ["%1|%2|%3", _row, _mode, _air];
 	private _old = _c getVariable ["MCC_airdropSig", ""];
 	if (_old != "" && {lbCurSel _c >= 0}) then {MCCMK_adMem set ["class|" + _old, _c lbData (lbCurSel _c)]};
-	MCCMK_adMem set ["type", _type];
+	MCCMK_adMem set ["type", _row];
 	MCCMK_adMem set ["air", _air];
 	MCCMK_adMem set ["mode", _mode];
 	MCCMK_adAircraft = _air;
@@ -35,12 +77,9 @@ isNil {
 		if (_carrier == "") then {_carrier = [_sideS] call MCCMK_fnc_supplyAutoHeli; MCCMK_adMem set ["auto|" + toLower _sideS, _carrier]};
 	};
 	private _cfgCar = configFile >> "CfgVehicles" >> _carrier;
-	private _arr = switch (_type) do {
-		case 0: {missionNamespace getVariable ["U_GEN_CAR", []]};
-		case 1: {missionNamespace getVariable ["U_GEN_TANK", []]};
-		case 2: {missionNamespace getVariable ["U_GEN_MOTORCYCLE", []]};
-		case 3: {missionNamespace getVariable ["U_GEN_SHIP", []]};
-		case 5: {	//(MK) Taru pods - slingload only (Arma's own sling loading), in the livery set for the side; no livery in the
+	private _arr = switch (true) do {
+		case (_isVeh): {((call _fnVehs) select {(_x select 1) == _row}) apply {_x select 0}};	//(MK) the vehicles of the chosen editor category
+		case (_row == "\pods"): {	//(MK) Taru pods - slingload only (Arma's own sling loading), in the livery set for the side; no livery in the
 			// names (one per side), and no pictures (the pods' config picture is broken: "picturething not found")
 			if (_mode != 1) then {[]} else {	// (not listed under Parachute)
 				private _sd = switch (toLower _sideS) do {case "east": {east}; case "guer": {resistance}; default {west}};
@@ -60,8 +99,6 @@ isNil {
 			}
 		};
 	};
-	private _kind = ["Car", "Tank", "", "Ship", ""] param [_type, ""];
-	if (_kind != "") then {_arr = _arr select {(_x isEqualType []) && {(_x select 1) isEqualType ""} && {(_x select 1) isKindOf _kind}}};
 	private _fnc_mass = {
 		params ["_cl"];
 		private _m = MCCMK_massCache getOrDefault [_cl, -1];
@@ -75,7 +112,7 @@ isNil {
 		};
 		_m
 	};
-	if (_mode == 0 && {_type < 4}) then {
+	if (_mode == 0 && {_isVeh}) then {
 		if !(isClass (_cfgCar >> "VehicleTransport" >> "Carrier")) then {_arr = []} else {
 			private _need = (_arr select {(_x isEqualType []) && {getNumber (configFile >> "CfgVehicles" >> (_x select 1) >> "VehicleTransport" >> "Cargo" >> "canBeTransported") == 1}}) apply {_x select 1};
 			_need = _need select {!((_carrier + "|" + _x) in MCCMK_vivCache)};
@@ -99,21 +136,20 @@ isNil {
 		private _maxSling = if (_carrier isKindOf "Helicopter") then {getNumber (_cfgCar >> "slingLoadMaxCargoMass")} else {0};
 		_arr = if (_maxSling <= 0) then {[]} else {
 			_arr select {
-				(_x isEqualType []) && {count (getArray (configFile >> "CfgVehicles" >> (_x select 1) >> "slingLoadCargoMemoryPoints")) > 0} && {_type == 5 || {([_x select 1] call _fnc_mass) <= _maxSling}}	//(MK) Taru pods: any (lightened while slung)
+				(_x isEqualType []) && {count (getArray (configFile >> "CfgVehicles" >> (_x select 1) >> "slingLoadCargoMemoryPoints")) > 0} && {_row == "\pods" || {([_x select 1] call _fnc_mass) <= _maxSling}}	//(MK) Taru pods: any (lightened while slung)
 			}
 		};
 	};
 	lbClear _c;
 	{
 		private _i = _c lbAdd format ["%1", (_x select 3) select 0];
-		if (_type < 4) then {_c lbSetPicture [_i, (_x select 3) select 1]};
+		if (_isVeh) then {_c lbSetPicture [_i, (_x select 3) select 1]};
 		_c lbSetData [_i, _x select 1];
-	} forEach _arr;
+	} forEach ([_arr, [], {toLower format ["%1", (_x select 3) select 0]}] call BIS_fnc_sortBy);	//(MK) A to Z
 	private _want = MCCMK_adMem getOrDefault ["class|" + _sig, ""];
 	private _pick = 0;
 	if (_want != "") then {for "_i" from 0 to ((lbSize _c) - 1) do {if ((_c lbData _i) == _want) exitWith {_pick = _i}}};
 	_c lbSetCurSel _pick;
 	_c setVariable ["MCC_airdropSig", _sig];
-	["INFO", "supply drop", "list: call %1 - type %2 (%3), %4, aircraft %5 (carrier %6) - MCC ammo list %7 entries, %8 listed, MCC start-up done %9", [_sel, _type, _cType lbText _type, ["parachute", "slingload"] param [_mode, str _mode], [_air, "auto"] select (_air == ""), _carrier, count (missionNamespace getVariable ["U_AMMO", []]), lbSize _c, missionNamespace getVariable ["MCC_initMenuDone", false]]] call MCC_fnc_log;
 	[] call MCCMK_fnc_airdropLive;
 };

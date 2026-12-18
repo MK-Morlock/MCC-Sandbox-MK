@@ -49,6 +49,8 @@ if (isnil format ["MCC_START_%1",playerSide]) exitWith {
 //Call Daynight cycle if using RTS
 if !(missionNamespace getVariable ["MCC_fnc_dayCycle_isRunning",false]) then {
 	[playerSide,sideLogic] remoteExec ["MCC_fnc_dayCycle",2];
+	//(MK) "RTS time speed" (CBA): set with the first base outside a campaign (0: left as it is)
+	if ((missionNamespace getVariable ["MCCMK_rtsTimeSpeed", 0]) > 0) then {(missionNamespace getVariable ["MCCMK_rtsTimeSpeed", 0]) remoteExec ["setTimeMultiplier", 2]};
 };
 
 //Camera effects

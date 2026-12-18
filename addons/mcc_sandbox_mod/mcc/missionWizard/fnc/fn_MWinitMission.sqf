@@ -266,7 +266,9 @@ if (typeName _wholeMap == typeName true ) then {
 		MWMissionArea = MCC_worldArea;
 
 		//First time? Let's map the island
-		if (isnil "MCC_MWcityLocations") then {
+		//(MK) again after a zone mission, which leaves only that zone's locations in these lists
+		if (isnil "MCC_MWcityLocations" || {!(missionNamespace getVariable ["MCCMK_MWlocsWholeMap", false])}) then {
+			MCCMK_MWlocsWholeMap = true;
 			MCC_MWcityLocations     = [getpos MWMissionArea,(worldSize * 0.75) max 15000,"city"] call MCC_fnc_MWbuildLocations;
 			MCC_MWmilitaryLocations = [getpos MWMissionArea,(worldSize * 0.75) max 15000,"mil"] call MCC_fnc_MWbuildLocations;
 			MCC_MWhillsLocations 	= [getpos MWMissionArea,(worldSize * 0.75) max 15000,"hill"] call MCC_fnc_MWbuildLocations;
@@ -313,6 +315,7 @@ if (typeName _wholeMap == typeName true ) then {
 		_markerPos = getpos MWMissionArea;
 
 		//Let's map the area
+		MCCMK_MWlocsWholeMap = false;	//(MK) the lists now hold this zone's locations only
 		MCC_MWcityLocations     = [_markerPos,_radius,"city"] call MCC_fnc_MWbuildLocations;
 		MCC_MWmilitaryLocations = [_markerPos,_radius,"mil"] call MCC_fnc_MWbuildLocations;
 		MCC_MWhillsLocations 	= [_markerPos,_radius,"hill"] call MCC_fnc_MWbuildLocations;
@@ -837,6 +840,7 @@ if (_weatherChange != 0) then {
 	if !(_weatherChange in [2,3,4]) then {
 		private _monthFactor = [];
 		["clear",false] remoteExec ["MCC_fnc_ppEffects",0,false];
+		missionNamespace setVariable ["MCCMK_wxTouched", (missionNamespace getVariable ["MCCMK_wxTouched", 0]) + 1, true];	//(MK) the mission's own weather: Stop Effects doesn't undo it
 
 		_monthFactor = [1,1,0.8,0.8,0.6,0.4,0.2,0.2,0.4,0.6,0.8,1] select ((MCC_date select 1)-1);
 					//     1 , 2,  3   , 4    , 5     , 6    , 7   , 8    , 9    , 10   , 11   , 12
@@ -1075,6 +1079,8 @@ publicVariable format ["MCC_missionsInfo_%1", _sidePlayer];
 MCC_MWisGenerating = false;
 publicVariable "MCC_MWisGenerating";
 
+//(MK) its name and zones recorded now (Delete Zones shows them at once)
+["zones", [_registryId, format ["%1%2 %3", ["", "Campaign: "] select _campaignMission, _missionName1 select 0, _missionName2 select 0]]] call MCC_fnc_generatedMissions;
 //Finish the record after the objectives and their AI have had time to spawn
 [_registryId, format ["%1%2 %3", ["", "Campaign: "] select _campaignMission, _missionName1 select 0, _missionName2 select 0], _missionCenter, _sidePlayer] spawn {
 	params ["_id", "_name", "_center", "_pSide"];

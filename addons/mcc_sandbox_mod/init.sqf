@@ -20,7 +20,7 @@ if (MCC_isMode) then {
 };
 
 //-------------------- RPT diagnostics banner (search the RPT for "MCC [") --------------------
-["BUILD", "init.sqf", "MCC init started - build: MCC Sandbox MK 1.0.8 | game %1 | mission %2 on %3 | server=%4 dedicated=%5 interface=%6 | ACE=%7 CBA=%8 debug=%9", [productVersion select 2, missionName, worldName, isServer, isDedicated, hasInterface, MCC_isACE, MCC_isCBA, MCC_debug]] call MCC_fnc_log;
+["BUILD", "init.sqf", "MCC init started - build: MCC Sandbox MK 1.0.9 | game %1 | mission %2 on %3 | server=%4 dedicated=%5 interface=%6 | ACE=%7 CBA=%8 debug=%9", [productVersion select 2, missionName, worldName, isServer, isDedicated, hasInterface, MCC_isACE, MCC_isCBA, MCC_debug]] call MCC_fnc_log;
 if (!is3DEN) then {
 	private _all = ("true" configClasses (configFile >> "CfgPatches")) apply {configName _x};
 	_all call BIS_fnc_activateAddons;
@@ -438,8 +438,8 @@ if (isnil "MCC_ConsoleAirdropArrayGUER") then {MCC_ConsoleAirdropArrayGUER	= []}
 MCC_CASConsoleFirstTime = true;
 
 
-MCC_evacFlyInHight_array = [["20m",20],["50m",50],["100m",100],["150m",150],["200m",200],["300m",300],["400m",400],["500m",500]];
-MCC_evacFlyInHight_index = 1;
+MCC_evacFlyInHight_array = [["25m",25],["50m",50],["100m",100],["125m",125],["150m",150],["200m",200],["300m",300],["400m",400],["500m",500]];
+MCC_evacFlyInHight_index = 0;
 
 MCC_UMunitsNames = [];
 MCC_UMUnit = 0;

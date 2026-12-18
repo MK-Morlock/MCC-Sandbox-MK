@@ -13,8 +13,11 @@ if (_type in [1, 2] && {((_size select 0) min (_size select 1)) < 5}) exitWith {
 if (_type == 1) exitWith
 {
 	mcc_zone_number = call MCC_fnc_nextZoneNumber;
-	MCC_zones_numbers = (missionNamespace getVariable ["MCC_zones_numbers",[]]);
-	MCC_zones_numbers set [count MCC_zones_numbers, mcc_zone_number];
+	MCC_zones_numbers = (missionNamespace getVariable ["MCC_zones_numbers",[]]) select {!isNil "_x" && {_x isEqualType 0}};
+	MCC_zones_numbers pushBackUnique mcc_zone_number;
+	//(MK) its place and size now, so the zone list shows it at once (a number used by a deleted zone was hidden until then)
+	mcc_zone_pos set [mcc_zone_number, _pos];
+	mcc_zone_size set [mcc_zone_number, [_size select 0, _size select 1]];
 	mcc_zone_markposition = _pos;
 	mcc_zone_marker_X = _size select 0;
 	mcc_zone_marker_Y = _size select 1;
@@ -50,6 +53,7 @@ if (mcc_active_zone != mcc_zone_number) then
 	_previusZone setMarkerColorLocal "colorBlack";
 	_previusZone setMarkerBrushLocal "Solid";
 	_previusZone setMarkerAlphalocal 0.2;
+	(format ["LABEL_%1", mcc_active_zone]) setMarkerAlphaLocal 0.3;	//(MK) its number dimmed again
 	MCC_zone_index = mcc_zone_number - 1;
 };
 
@@ -60,6 +64,7 @@ if (_type == 0) then
 	mcc_zone_markername	setMarkerColorLocal "colorYellow";
 	mcc_zone_markername setMarkerBrushLocal "Solid";
 	mcc_zone_markername setMarkerAlphalocal 0.2;
+	(format ["LABEL_%1", mcc_zone_markername]) setMarkerAlphaLocal 1;	//(MK) the chosen zone's number at full strength, as when it is drawn or moved
 	mcc_active_zone = mcc_zone_number;
 };
 if (_type == 0) then {
